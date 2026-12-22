@@ -1,0 +1,12 @@
+node_modules/
+.next/
+contracts/aegis-evidence/.tools/
+contracts/aegis-evidence/target/
+.env*.local
+.env
+*.log
+report.json
+.DS_Store
+
+audit-ui-2026-12-22/
+proof-output.json

@@ -1,0 +1,70 @@
+{
+ "label": "Stored validation specimen. Inputs observed live 2026-12-22T19:50:03Z (Orbit reserves, Horizon book) plus windowVolume inferred from 19:40:42Z headline. Deterministic recomputation, not a live claim.",
+ "observedAt": "2026-12-22T19:50:03Z",
+ "pool": "Orbit",
+ "poolId": "CAE7QVOMBLZ53CDRGK3UNRRHG5EZ5NQA7HHTFASEMYBWHG6MDFZTYHXC",
+ "status": "Admin Frozen (4)",
+ "oraclePrice": 1.08302579761179,
+ "referencePrice": 1.0841639,
+ "bids": [
+  {
+   "price": 1.0841639,
+   "amount": 5411.2309624
+  },
+  {
+   "price": 1.0838709,
+   "amount": 51374.9748227
+  },
+  {
+   "price": 1.0828409,
+   "amount": 200701.6470913
+  }
+ ],
+ "asks": [
+  {
+   "price": 1.0847061,
+   "amount": 4719.8510237
+  },
+  {
+   "price": 1.0849553,
+   "amount": 49486.8449196
+  },
+  {
+   "price": 1.0859857,
+   "amount": 189490.7959096
+  },
+  {
+   "price": 1.0876971,
+   "amount": 173.765372
+  },
+  {
+   "price": 1.089,
+   "amount": 18.0995475
+  },
+  {
+   "price": 1.09117,
+   "amount": 590.0000001
+  },
+  {
+   "price": 1.1061911,
+   "amount": 54.240176
+  },
+  {
+   "price": 1.1331489,
+   "amount": 100
+  }
+ ],
+ "windowVolumeAt1940Inferred": 0.001108,
+ "windowVolumeAt1950Observed": 0.0197491,
+ "windowTrades": 1,
+ "poolBorrowableCashUsd": 189811.258412,
+ "poolBorrowableUtilCapUsd": 180311.2544612799,
+ "config": {
+  "cap": 250000,
+  "cFactor": 0.9,
+  "lFactor": 1.0,
+  "oracleType": "dex-vwap",
+  "guardType": "previous-window"
+ },
+ "borrowAsset": "oUSD (lFactor 1.0, maxUtil 0.95, supplied ~190000, borrowed ~188.82)"
+}

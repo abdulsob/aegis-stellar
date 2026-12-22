@@ -1,0 +1,441 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+
+// Magnitude-aware money: never $0 for a real sub-dollar cost, never $-0.
+const $ = (n: any) => {
+  if (n == null || !isFinite(n)) return '—';
+  const abs = Math.abs(n);
+  const body = abs < 1 ? abs.toFixed(4) : abs < 100 ? abs.toFixed(2) : Math.round(abs).toLocaleString('en-GB');
+  if (parseFloat(body.replace(/,/g, '')) === 0) return '$0';
+  return (n < 0 ? '-$' : '$') + body;
+};
+const price = (n: any) => (n == null || !isFinite(n) ? '—' : '$' + Number(n).toFixed(4));
+const pct = (n: any, dp = 1) => (n == null || !isFinite(n) ? '—' : (n * 100).toFixed(dp) + '%');
+const fmtDate = (iso: any) => {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return String(iso);
+  const f = (tz: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: tz }).format(d);
+  return `${f('Africa/Lagos')} WAT (${f('UTC')} UTC)`;
+};
+const ORACLE_LABEL: Record<string, string> = {
+  'dex-vwap': 'Single Stellar DEX market price (VWAP)',
+  'multi-source': 'Multiple independent sources',
+};
+const GUARD_LABEL: Record<string, string> = {
+  'previous-window': 'Against previous price window only',
+  reference: 'Against independent reference price',
+  none: 'No deviation guard',
+};
+const plain = (s: string) => String(s).replace(/>=/g, '≥').replace(/(\d)x\b/g, '$1×')
+  .replace(/dex-vwap/g, 'single-DEX VWAP').replace(/previous-window/g, 'previous-price-window')
+  .replace(/multi-source not-cheap/g, 'multiple independent sources, not cheaply manipulable');
+
+const CONTRACT_ID = 'CCNSA73PPIKJL4NTMLPZYAZIP2NRYQSXASOIWIFHMTHKSX7VEMNIELT2';
+const RECORD_TX = '428b51836bc3a5e2c770c027681cf2863f144f9a525b5eedb777f4473aa6c1df';
+const RECORDED_HASH = '826e13174c0629f024ac22a448b43cecd2ece6dfcdcf1a3cb6f073f108aa4f1a';
+const EXPLORER = 'https://stellar.expert/explorer/testnet';
+
+const GROUPS: { label: string; views: View[] }[] = [
+  { label: 'Discover', views: ['overview', 'investigations'] },
+  { label: 'Assess and verify', views: ['assess', 'results', 'verify'] },
+  { label: 'Prove', views: ['reports', 'evidence'] },
+];
+type View = 'overview' | 'assess' | 'results' | 'investigations' | 'verify' | 'reports' | 'evidence';
+const LABELS: Record<View, string> = {
+  overview: 'Overview', assess: 'New Assessment', results: 'Assessment Results',
+  investigations: 'Investigations', verify: 'Verification', reports: 'Reports', evidence: 'On-chain Evidence',
+};
+const STAGES = [
+  'Connecting to Stellar mainnet…',
+  'Discovering and verifying Blend pools live…',
+  'Inspecting the oracle and Stellar DEX liquidity…',
+  'Stress-testing the configuration…',
+  'Applying safeguards and reverifying…',
+];
+
+function CopyButton({ value, label }: { value: string; label: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button className="btn ghost small-btn" aria-label={`Copy ${label}`}
+      onClick={async () => { try { await navigator.clipboard.writeText(value); setDone(true); setTimeout(() => setDone(false), 2000); } catch { setDone(false); } }}>
+      {done ? 'Copied' : 'Copy'}
+    </button>
+  );
+}
+function HashRow({ label, value, href }: { label: string; value: string; href?: string }) {
+  return (
+    <div className="hashrow">
+      <p className="small hashlabel">{label}</p>
+      <div className="hashline"><code className="hash">{value}</code><CopyButton value={value} label={label} />
+        {href && <a className="btn ghost small-btn" href={href} target="_blank" rel="noreferrer">View on explorer</a>}</div>
+    </div>
+  );
+}
+function NextStep({ text, onClick }: { text: string; onClick: () => void }) {
+  return <div className="nextstep"><button className="btn" onClick={onClick}>{text} →</button></div>;
+}
+
+export default function Page() {
+  const [view, setView] = useState<View>('overview');
+  const [live, setLive] = useState<any>(null);
+  const [replay, setReplay] = useState<any>(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState('');
+  const [stage, setStage] = useState(0);
+  const [cap, setCap] = useState(250000);
+  const [cf, setCf] = useState(0.9);
+  const [oracle, setOracle] = useState('dex-vwap');
+  const [guard, setGuard] = useState('previous-window');
+  const [formErr, setFormErr] = useState('');
+  const [genuine, setGenuine] = useState<any>(null);
+  const [tamper, setTamper] = useState<any>(null);
+  const [reports, setReports] = useState<any>(null);
+  const prefilled = useRef(false);
+
+  async function loadLive() {
+    setBusy('live'); setErr(''); setStage(0);
+    try {
+      const r = await fetch('/api/live'); const j = await r.json();
+      if (!r.ok) throw new Error(j.detail || j.error || 'Live assessment failed');
+      setLive(j);
+      fetch('/api/reports').then(x => x.json()).then(setReports).catch(() => {});
+    } catch (e: any) { setErr(e.message || 'Live assessment failed'); }
+    setBusy('');
+  }
+  useEffect(() => {
+    if (busy !== 'live') return;
+    const t = setInterval(() => setStage(s => Math.min(s + 1, STAGES.length - 1)), 3500);
+    return () => clearInterval(t);
+  }, [busy]);
+  useEffect(() => {
+    loadLive();
+    fetch('/api/replay').then(r => r.json()).then(setReplay).catch(() => {});
+    fetch('/api/reports').then(r => r.json()).then(setReports).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Prefill the form from the live focus condition once, never overwriting edits.
+  useEffect(() => {
+    if (live?.config && !prefilled.current) {
+      prefilled.current = true;
+      setCap(live.config.cap); setCf(live.config.cFactor);
+      setOracle(live.config.oracleType); setGuard(live.config.guardType);
+    }
+  }, [live]);
+
+  const d = live; const b = d?.before, a = d?.after;
+
+  function validateForm(): string {
+    if (!Number.isFinite(cap) || cap <= 0) return 'Supply cap must be a positive number of units.';
+    if (cap > 10000000) return 'Supply cap looks too large — enter at most 10,000,000 units.';
+    if (!Number.isFinite(cf) || cf < 0 || cf > 1) return 'Collateral factor must be between 0 and 1.';
+    return '';
+  }
+  async function runReplay() {
+    const v = validateForm(); setFormErr(v); if (v) return;
+    setBusy('replay');
+    try {
+      const r = await fetch('/api/replay', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ config: { cap, cFactor: cf, lFactor: d?.config?.lFactor ?? 1, oracleType: oracle, guardType: guard } }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.detail || j.error || 'Assessment failed');
+      setReplay(j); setView('results');
+    } catch (e: any) { setFormErr(e.message || 'Assessment failed'); }
+    setBusy('');
+  }
+  async function verify(kind: 'genuine' | 'tamper') {
+    if (!d) return;
+    const copy = JSON.parse(JSON.stringify(d)); delete copy.reportHashSha256;
+    if (kind === 'tamper') copy.before.verdict = copy.before.verdict === 'PASS' ? 'FAIL' : 'PASS';
+    const r = await fetch('/api/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ report: copy, hash: d.reportHashSha256 }) });
+    const j = await r.json();
+    if (kind === 'genuine') setGenuine(j); else setTamper(j);
+  }
+  function downloadReport() {
+    if (!d) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url; link.download = `aegis-live-report-${d.reportId || 'report'}.json`; link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const loading = !d && !err;
+  const liveGate = (
+    <>
+      {err && <div className="card"><p className="note">Live assessment failed: {err}</p>
+        <button className="btn" onClick={loadLive} disabled={busy === 'live'}>{busy === 'live' ? 'Retrying…' : 'Retry live assessment'}</button></div>}
+      {loading && <div className="card" aria-live="polite"><p className="sub">{STAGES[stage]}</p>
+        <div className="skeleton" /><div className="skeleton short" />
+        <p className="small">Live mainnet reads usually take 10–20 seconds. No wallet or account is needed.</p></div>}
+    </>
+  );
+
+  const warnWhy = a ? (() => {
+    const reasons = (a.findings || []).map((f: any) => plain(f.text).replace(/\.$/, ''));
+    const base = a.verdict === 'PASS'
+      ? 'With safeguards, every implemented test passes under the stated assumptions — that is not a claim of universal safety.'
+      : `After safeguards, ${reasons.length ? reasons.join('; ') : 'residual findings remain'} — so the configuration is not yet acceptable without watching that residual risk.`;
+    return base;
+  })() : '';
+
+  const conditionalWording = d && b.verdict !== 'PASS' ? `Aegis identified a conditional configuration exposure in Blend's ${d.focus.pool} pool. If borrowing resumes and the concentrated USTRY ask liquidity withdraws, the model estimates approximately ${$(d.headline.netExtractionUsd)} in potential net extraction before unverified ${d.borrowAsset?.asset || 'borrowed-asset'} exit costs. The pool is currently ${d.focus.statusLabel}, so this is not a claim of an active exploit. Aegis identifies the exposure at the configuration level and tests safeguards before borrowing can resume. If the configuration changes, the pool unfreezes, or liquidity improves, Aegis reassesses from fresh live data — this finding is not hardcoded.` : '';
+
+  return <>
+    <header>
+      <div className="logo">Aegis<span>.</span></div>
+      <nav aria-label="Aegis views">
+        {GROUPS.map(g => (
+          <span className="navgroup" key={g.label}>
+            <span className="navlabel">{g.label}</span>
+            {g.views.map(v => (
+              <button key={v} className={view === v ? 'on' : ''} aria-current={view === v ? 'page' : undefined}
+                onClick={() => setView(v)}>{LABELS[v]}</button>
+            ))}
+          </span>
+        ))}
+      </nav>
+    </header>
+    <main>
+      {view === 'overview' && <section>
+        <p className="small eyebrow">DISCOVER · ASSESS AND VERIFY · PROVE — STELLAR NETWORK ASSESSMENT, LIVE-FIRST</p>
+        <h1 className="hero">Can this collateral configuration be trusted — before funds are exposed?</h1>
+        <p className="sub">Aegis connects to Stellar mainnet, discovers Blend pools itself, inspects oracle and liquidity conditions, stress-tests dangerous combinations, recommends safeguards and verifies whether they work. Advisory and verification only — Aegis does not block transactions on pools it does not operate.</p>
+        {liveGate}
+        {d && <>
+          <div className="card">
+            <div className="cardhead"><h2>Live assessment · {d.protocol}</h2><span className={`verdict ${b.verdict}`}>{b.verdict}</span></div>
+            <p className="small">{fmtDate(d.fetchedAt)} · configuration verdict — see frozen-status note below</p>
+            <div className="pair">
+              <div><p className="small pairlabel">ESTIMATED COST TO MOVE + SUSTAIN ORACLE PRICE (SIMULATED)</p><div className="big amber">{$(d.headline.costToMoveOracleUsd)}</div></div>
+              <div><p className="small pairlabel">GROSS EXTRACTABLE VALUE (SIMULATED, CAPPED BY BORROWING LIQUIDITY)</p><div className="big FAIL">{$(d.headline.borrowableAtInflatedPriceUsd)}</div></div>
+            </div>
+            <p className="sub">Potential net extraction after surrendered collateral, before unverified {d.borrowAsset?.asset || 'borrowed-asset'} exit costs: <b>{$(d.headline.netExtractionUsd)}</b>. Available borrowing liquidity in the focus pool: {$(d.headline.availableBorrowingLiquidityUsd)}. The sustaining cost is a floor-print estimate (repeated self-trade capture per oracle window at a labelled 0.5% cost rate); it excludes the capital needed to clear the ask book ({$(d.headline.askClearingCostUsd)} of asks sit below the target price) and to acquire collateral. This pair alone does not decide the verdict — assumptions are listed on Assessment Results.</p>
+            <p>Focus condition Aegis found itself: <b>{d.focus.pool}</b> · USTRY collateral factor <b>{d.focus.cFactor}</b> · supply cap <b>{d.focus.supplyCap.toLocaleString('en-GB')}</b> · oracle <b>{price(d.focus.oraclePrice)}</b> · pool status <b>{d.focus.statusLabel}</b></p>
+            <p className="note">{conditionalWording || d.currentExploitability}</p>
+            <p><b>Should this configuration be accepted?</b> {b.policyVerdict}</p>
+            <p className="small">{b.verdictMeaning}</p>
+            <div className="actions">
+              <button className="btn" onClick={() => setView('investigations')}>Open the finding →</button>
+              <button className="btn ghost" onClick={loadLive} disabled={busy === 'live'}>{busy === 'live' ? STAGES[stage] : 'Run live assessment again'}</button>
+            </div>
+          </div>
+          <div className="card"><h2>Discovered Blend pools <span className="tag obs">OBSERVED LIVE</span></h2>
+            <div className="scroll"><table><tbody>
+              <tr><th>Pool</th><th>Status</th><th className="hide-phone">Reserves</th><th>USTRY c-factor</th><th className="hide-phone">Verified</th></tr>
+              {d.pools.map((p: any) => {
+                const u = p.reserves?.find((r: any) => r.asset === 'USTRY');
+                return <tr key={p.id}><td><b>{p.name}</b><span className="small block">{p.reserves?.length ?? '—'} reserves · {p.verifiedLive ? 'verified live via SDK/RPC' : 'failed: ' + p.error}</span></td>
+                  <td>{p.statusLabel || '—'}</td><td className="hide-phone">{p.reserves?.length ?? '—'}</td>
+                  <td>{u ? u.cFactor : 'not listed'}</td><td className="hide-phone">{p.verifiedLive ? 'live via SDK/RPC' : 'failed: ' + p.error}</td></tr>;
+              })}
+            </tbody></table></div><p className="small">{d.registrySource}</p></div>
+          <NextStep text="Next: the finding Aegis ranked first" onClick={() => setView('investigations')} />
+        </>}
+      </section>}
+
+      {view === 'assess' && <section><h1>New Assessment</h1>
+        <p className="sub">Assess a proposed configuration before approval. The values below are <b>prefilled from the live {d?.focus?.pool || 'focus'} condition</b>{d ? <> (cap {d.config.cap.toLocaleString('en-GB')}, collateral factor {d.config.cFactor})</> : ' once the live assessment loads'} — change them to test safeguards. This form replays those values against the YieldBlox-shaped reconstruction market, a known failure, so configurations can be compared; it does not re-run the live {d?.focus?.pool || 'focus'} market. The live before-and-after is on Verification.</p>
+        <div className="card"><h2>How the components connect</h2>
+          <div className="chain">{['Collateral asset · USTRY', 'Stellar DEX liquidity', 'Oracle price', 'Blend valuation', 'Borrowing capacity', 'Liquidation exit'].map((n, i) =>
+            <span className="chainitem" key={n}><span className="node">{n}</span>{i < 5 && <span className="arrow">→</span>}</span>)}</div>
+          <label htmlFor="cap">Supply cap — maximum units accepted as collateral</label>
+          <input id="cap" type="number" min="1" max="10000000" value={cap} onChange={e => setCap(+e.target.value)} />
+          <label htmlFor="cf">Collateral factor (0–1)</label>
+          <input id="cf" type="number" step="0.05" min="0" max="1" value={cf} onChange={e => setCf(+e.target.value)} />
+          <label htmlFor="oracle">Oracle</label>
+          <select id="oracle" value={oracle} onChange={e => setOracle(e.target.value)}>
+            <option value="dex-vwap">{ORACLE_LABEL['dex-vwap']}</option>
+            <option value="multi-source">{ORACLE_LABEL['multi-source']}</option></select>
+          <label htmlFor="guard">Deviation guard</label>
+          <select id="guard" value={guard} onChange={e => setGuard(e.target.value)}>
+            <option value="previous-window">{GUARD_LABEL['previous-window']}</option>
+            <option value="reference">{GUARD_LABEL['reference']}</option></select>
+          {formErr && <p className="note" role="alert">{formErr}</p>}
+          <div className="actions">
+            <button className="btn" onClick={runReplay} disabled={busy === 'replay'}>{busy === 'replay' ? 'Assessing…' : 'Assess this configuration'}</button>
+            <button className="btn ghost" onClick={() => { loadLive(); setView('overview'); }}>Run live assessment</button>
+          </div>
+        </div>
+        <NextStep text="Next: why the live configuration fails" onClick={() => setView('results')} />
+      </section>}
+
+      {view === 'results' && <section><h1>Assessment Results</h1>
+        {liveGate}
+        {d && <>
+          <div className="card">
+            <div className="cardhead"><h2>Live focus: {d.focus.pool} · USTRY</h2><span className={`verdict ${b.verdict}`}>{b.verdict}</span></div>
+            <p className="small">{b.verdictMeaning} Assessed {fmtDate(d.fetchedAt)}.</p>
+            <p className="note">{conditionalWording || d.currentExploitability}</p>
+
+            <h2>1 · Observed condition <span className="tag obs">OBSERVED</span></h2>
+            <p className="sub">{d.focus.pool} lists USTRY with collateral factor {d.focus.cFactor}, supply cap {d.focus.supplyCap.toLocaleString('en-GB')} units, pool status {d.focus.statusLabel}. Oracle price {price(d.focus.oraclePrice)}; best executable bid {price(d.observed.bestBid?.price)} across {d.observed.bidLevels} bid levels; latest USTRY/USDC trade {fmtDate(d.observed.latestTradeTs)}.</p>
+            <table><tbody>
+              <tr><td>Oracle price</td><td className="num">{price(b.metrics.oraclePrice)}</td></tr>
+              <tr><td>Best executable bid</td><td className="num">{price(d.observed.bestBid?.price)}</td></tr>
+              <tr><td>Bid depth within 20% of oracle</td><td className="num">{$(b.metrics.depth.within20pctUsd)}</td></tr>
+              <tr><td>Depth concentration (top 3 bids)</td><td className="num">{pct(b.metrics.depth.top3Share, 2)}</td></tr>
+              <tr><td>Latest USTRY/USDC trade</td><td className="num">{fmtDate(d.observed.latestTradeTs)}</td></tr>
+            </tbody></table>
+
+            <h2 className="spaced">2 · Identified exposure <span className="tag high">IDENTIFIED</span></h2>
+            {b.findings.length ? b.findings.map((f: any) =>
+              <p key={f.id}><span className={`tag ${f.severity === 'critical' ? 'crit' : f.severity === 'high' ? 'high' : 'med'}`}>{f.severity.toUpperCase()}</span> {plain(f.text)}</p>)
+              : <p className="sub">No findings under implemented tests.</p>}
+            <p className="small">Severity: CRITICAL can break the pool under the simulation; HIGH materially weakens a safeguard; MEDIUM is a concentration or coverage weakness to fix before approval.</p>
+
+            <h2 className="spaced">3 · Simulated consequence <span className="tag sim">SIMULATED · {b.scenario.targetMultiple}× oracle inflation</span></h2>
+            <p className="sub">{plain(d.classification.simulatedConsequence)}</p>
+            <table><tbody>
+              <tr><td>Honest borrow capacity</td><td className="num">{$(b.metrics.honestBorrow)}</td></tr>
+              <tr><td>Cost to move + sustain oracle price</td><td className="num">{$(b.metrics.sustainingCost)}</td></tr>
+              <tr><td>Gross extraction at inflated price</td><td className="num">{$(b.metrics.effectiveBorrow)}</td></tr>
+              <tr><td>Potential net extraction after surrendered collateral, before unverified {d.borrowAsset?.asset || 'borrowed-asset'} exit costs</td><td className="num">{$(b.metrics.netExtractionUsd)}</td></tr>
+              <tr><td>Ask-book clearing capital below target price</td><td className="num">{$(b.metrics.askClearing?.costUsd)}</td></tr>
+              <tr><td>Liquidity coverage (depth ÷ honest capacity; preventive threshold ≥2×)</td><td className="num">{isFinite(b.metrics.coverage) ? b.metrics.coverage.toFixed(2) + '×' : '—'}</td></tr>
+              <tr><td>Liquidation shortfall</td><td className="num">{b.metrics.liquidationShortfall > 0 ? $(b.metrics.liquidationShortfall) : '$0 (none in this simulation)'}</td></tr>
+            </tbody></table>
+
+            <h2 className="spaced">4 · Verified vulnerability</h2>
+            <p className="note">{d.classification.verifiedVulnerability}</p>
+
+            <h2 className="spaced">Assumptions and confidence</h2>
+            <p className="sub">{b.confidence.level}. Oracle inflated {b.scenario.targetMultiple}×; manipulation cost rate {b.scenario.costRate * 100}% of cycled notional.</p>
+            <ul className="assumptions">{b.confidence.assumptions.map((x: string) => <li key={x}>{plain(x)}</li>)}</ul>
+            <p className="small">{plain(d.oracleMechanism)}</p>
+            <div className="actions">
+              <button className="btn ghost" onClick={downloadReport}>Download this report (JSON)</button>
+              <button className="btn ghost" onClick={() => setView('reports')}>Open in Reports</button>
+            </div>
+          </div>
+          {replay && <div className="card"><h2>YieldBlox replay — engine test case</h2><p className="small">{replay.label}</p>
+            <p>Verdict <b className={replay.before.verdict}>{replay.before.verdict}</b> · cost to move + sustain oracle {$(replay.headline.costToMoveOracleUsd)} · gross extraction at inflated price {$(replay.headline.borrowableAtInflatedPriceUsd)}</p></div>}
+          <NextStep text="Next: apply safeguards and reverify" onClick={() => setView('verify')} />
+        </>}
+      </section>}
+
+      {view === 'investigations' && <section><h1>Investigations</h1>
+        {liveGate}
+        {d && <>
+          <div className="card"><h2>Conditions worth examining, ranked by Aegis</h2>
+            {d.conditions.map((c: any, i: number) =>
+              <p key={c.poolId + c.asset}><b>#{i + 1} {c.pool}</b> · {c.asset} · c-factor {c.cFactor} · cap {c.supplyCap.toLocaleString('en-GB')} · oracle {price(c.oraclePrice)} · {c.statusLabel}<br />
+                <span className="small">{c.note}</span></p>)}
+            {(() => {
+              const excluded = d.pools.filter((p: any) => p.verifiedLive && !p.reserves?.some((r: any) => r.asset === 'USTRY'));
+              return excluded.length ? <p className="small">Not ranked: {excluded.map((p: any) => p.name).join(', ')} — no USTRY reserve, so this oracle-to-liquidity exposure does not arise there. All {d.pools.length} discovered pools are listed on Overview.</p> : null;
+            })()}
+          </div>
+          <div className="card"><h2>Identified exposure — {d.focus.pool}</h2>
+            {b.findings.length ? b.findings.map((f: any) =>
+              <p key={f.id}><span className={`tag ${f.severity === 'critical' ? 'crit' : f.severity === 'high' ? 'high' : 'med'}`}>{f.severity.toUpperCase()}</span> {plain(f.text)}</p>)
+              : <p className="sub">No findings under implemented tests.</p>}
+            <p className="small">Severity: CRITICAL can break the pool under the simulation; HIGH materially weakens a safeguard; MEDIUM is a concentration or coverage weakness. The ≥2× coverage threshold means executable bid depth within 20% of the oracle must be at least twice honest borrow capacity.</p>
+            <h2 className="spaced">SDF standards mapping</h2><p className="small">{d.sdfSource}</p>
+            <table><tbody>{d.sdfStandardsMap.map((s: any) => <tr key={s.standard}><td>{s.standard}</td><td>{plain(s.check)}</td></tr>)}</tbody></table>
+          </div>
+          <NextStep text="Next: why this configuration fails" onClick={() => setView('results')} />
+        </>}
+      </section>}
+
+      {view === 'verify' && <section><h1>Verification</h1>
+        <p className="sub">Prevention demonstrated: safeguards applied to the live {d?.focus?.pool || 'focus'} configuration, same scenario retested, before and after.</p>
+        {liveGate}
+        {d && <>
+          <div className="card">
+            <div className="scroll"><table><tbody>
+              <tr><th></th><th>Current / proposed</th><th>With safeguards</th></tr>
+              <tr><td>Supply cap</td><td className="num">{b.config.cap.toLocaleString('en-GB')}</td><td className="num">{a.config.cap.toLocaleString('en-GB')}</td></tr>
+              <tr><td>Collateral factor</td><td className="num">{b.config.cFactor}</td><td className="num">{a.config.cFactor}</td></tr>
+              <tr><td>Oracle</td><td>{ORACLE_LABEL[b.config.oracleType] || b.config.oracleType}</td><td>{ORACLE_LABEL[a.config.oracleType] || a.config.oracleType}</td></tr>
+              <tr><td>Deviation guard</td><td>{GUARD_LABEL[b.config.guardType] || b.config.guardType}</td><td>{GUARD_LABEL[a.config.guardType] || a.config.guardType}</td></tr>
+              <tr><td>Verdict</td><td className={b.verdict}><b>{b.verdict}</b></td><td className={a.verdict}><b>{a.verdict}</b></td></tr>
+              <tr><td>Gross extraction (simulated)</td><td className="num">{$(b.metrics.effectiveBorrow)}</td><td className="num">{$(a.metrics.effectiveBorrow)}</td></tr>
+              <tr><td>Potential net extraction after surrendered collateral, before unverified {d.borrowAsset?.asset || 'borrowed-asset'} exit costs</td><td className="num">{$(b.metrics.netExtractionUsd)}</td><td className="num">{$(a.metrics.netExtractionUsd)}</td></tr>
+              <tr><td>Cost to move + sustain oracle</td><td className="num">{$(b.metrics.sustainingCost)}</td><td>{a.metrics.sustainingCost == null ? 'No cheap self-trade path modelled (multi-source oracle)' : $(a.metrics.sustainingCost)}</td></tr>
+              <tr><td>Attacker profit (potential net extraction − sustaining cost)</td><td className="num">{$(b.metrics.attackerProfit)}</td><td className="num">{$(a.metrics.attackerProfit)}</td></tr>
+              <tr><td>Liquidity coverage (threshold ≥2×)</td><td className="num">{isFinite(b.metrics.coverage) ? b.metrics.coverage.toFixed(2) + '×' : '—'}</td><td className="num">{isFinite(a.metrics.coverage) ? a.metrics.coverage.toFixed(2) + '×' : '—'}</td></tr>
+              <tr><td>Depth concentration (top 3 bids)</td><td className="num">{pct(b.metrics.depth.top3Share, 2)}</td><td className="num">{pct(a.metrics.depth.top3Share, 2)}</td></tr>
+            </tbody></table></div>
+            <p className="small">Reading the profit row: before safeguards the attacker nets {$(b.metrics.attackerProfit)} in the simulation. With safeguards the reference-anchored guard caps the modelled price move at 1.1× and the reduced cap cuts extraction to {$(a.metrics.effectiveBorrow)} gross / {$(a.metrics.netExtractionUsd)} potential net (before unverified {d.borrowAsset?.asset || 'borrowed-asset'} exit costs), so simulated profit falls to {$(a.metrics.attackerProfit)}{a.metrics.attackerProfit < 0 ? ' — negative means the modelled attack loses money' : ''}. Safeguards do not help the attacker; every extraction figure falls.</p>
+            <h2 className="spaced">Recommended safeguards</h2>
+            {d.recommendations.map((r: string) => <p key={r}>• {plain(r)}</p>)}
+            <p className="note"><b>Why {a.verdict}, not PASS:</b> {warnWhy} PASS would mean implemented tests passed under stated assumptions, never universally safe.</p>
+          </div>
+          <NextStep text="Next: verify the evidence on Soroban" onClick={() => setView('evidence')} />
+        </>}
+      </section>}
+
+      {view === 'reports' && <section><h1>Reports</h1>
+        {liveGate}
+        <div className="card">
+          <p className="sub">Every assessment produces a structured report identified by its SHA-256 hash, so it can be checked for tampering. {reports?.storage?.includes('Supabase') && !reports.storage.includes('fallback')
+            ? 'Reports are stored permanently.'
+            : 'Reports are kept for this session; permanent storage is being connected.'}</p>
+          {d && <>
+            <table><tbody>
+              <tr><td>Live report</td><td>{d.focus.pool} · <b className={b.verdict}>{b.verdict}</b> · {fmtDate(d.fetchedAt)}</td></tr>
+              <tr><td>Methodology</td><td>version {b.methodVersion}</td></tr>
+            </tbody></table>
+            <HashRow label="Live report SHA-256 (this session's assessment)" value={d.reportHashSha256} />
+            <div className="actions">
+              <button className="btn" onClick={downloadReport}>Open / download live report (JSON)</button>
+              <a className="btn ghost" href={`/api/reports?hash=${d.reportHashSha256}`} target="_blank" rel="noreferrer">Open stored copy</a>
+            </div>
+          </>}
+          {d?.history && <>
+            <h2 className="spaced">What changed since the previous assessment?</h2>
+            <p className="sub">{d.history.available
+              ? <>Previous assessment {fmtDate(d.history.previousFetchedAt)}: {d.history.previousVerdict} → now {d.history.currentVerdict}. Change in simulated attacker profit: {$(d.history.exposureChange.attackerProfitUsd)}. {d.history.safeguardsImplemented}</>
+              : 'No previous assessment for this pool in this session yet. Run the live assessment again later to compare change over time.'}</p>
+          </>}
+          {reports?.reports?.length > 0 && <>
+            <h2 className="spaced">Reports from this session</h2>
+            {reports.reports.map((r: any) => (
+              <div className="hashrow" key={r.hash}>
+                <p className="small hashlabel">{r.mode === 'live' ? 'Live assessment' : 'YieldBlox replay (reconstruction)'} · verdict {r.verdict}{r.focusPool ? ` · ${r.focusPool}` : ''}{r.fetchedAt ? ` · ${fmtDate(r.fetchedAt)}` : ''}</p>
+                <div className="hashline"><code className="hash">{r.hash}</code><CopyButton value={r.hash} label="report hash" />
+                  <a className="btn ghost small-btn" href={`/api/reports?hash=${r.hash}`} target="_blank" rel="noreferrer">Open report</a></div>
+              </div>
+            ))}
+          </>}
+          <h2 className="spaced">What these reports do not claim</h2>
+          {(d?.limits || [
+            'Advisory and verification only; Aegis does not block transactions on pools it does not operate.',
+            'PASS means implemented tests passed under stated assumptions; never universally safe.',
+          ]).map((l: string) => <p className="sub" key={l}>• {l}</p>)}
+        </div>
+        <NextStep text="Next: verify the evidence on Soroban" onClick={() => setView('evidence')} />
+      </section>}
+
+      {view === 'evidence' && <section><h1>On-chain Evidence</h1>
+        <div className="card"><h2>Soroban evidence registry (testnet)</h2>
+          <p className="sub">A report's hash, verdict code and methodology version can be recorded on Soroban testnet so anyone can verify the assessment was not altered. The registry records evidence; it does not secure Blend and it is not enforcement.</p>
+          <h2 className="spaced">Already recorded on-chain</h2>
+          <p className="sub">An earlier live report was recorded in this transaction. Its hash is the recorded one — it will not match a fresh live report, because live market data changes between runs.</p>
+          <HashRow label="Recorded report SHA-256 (on-chain)" value={RECORDED_HASH} />
+          <HashRow label="Record transaction (Soroban testnet)" value={RECORD_TX} href={`${EXPLORER}/tx/${RECORD_TX}`} />
+          <HashRow label="Evidence registry contract (Soroban testnet)" value={CONTRACT_ID} href={`${EXPLORER}/contract/${CONTRACT_ID}`} />
+          <h2 className="spaced">This session's live report</h2>
+          {liveGate}
+          {d && <>
+            <p className="sub">{d.reportHashSha256 === RECORDED_HASH
+              ? 'This session\u2019s report hash matches the recorded hash.'
+              : 'This session\u2019s live report is new and has not been recorded on-chain yet, so its hash differs from the recorded hash above. That difference is expected — verify it with the two checks below.'}</p>
+            <HashRow label="Current live report SHA-256 (not yet recorded on-chain)" value={d.reportHashSha256} />
+            <h2 className="spaced">Check it yourself</h2>
+            <p className="sub">1. Verify the genuine report — the hash must match. 2. Tamper with the verdict and verify again — it must fail. 3. Open the record transaction on the explorer to see the earlier recorded hash.</p>
+            <div className="actions">
+              <button className="btn" onClick={() => verify('genuine')}>Verify genuine report</button>
+              <button className="btn ghost" onClick={() => verify('tamper')}>Negative control: tamper the verdict and verify</button>
+            </div>
+            {genuine && <p className="note">Genuine report — verification valid: <b>{String(genuine.valid)}</b>. {genuine.meaning}</p>}
+            {tamper && <p className="note">Tampered report — verification valid: <b>{String(tamper.valid)}</b>. {tamper.meaning}</p>}
+          </>}
+        </div>
+        <NextStep text="Back to the start: live discovery" onClick={() => setView('overview')} />
+      </section>}
+    </main>
+    <footer>
+      <p className="small">Aegis — preventive DeFi security for Stellar/Blend · methodology version {b?.methodVersion ?? 1} · advisory and verification only, never enforcement, never a claim of universal safety. Evidence registry on Soroban testnet; live data read from Stellar mainnet.</p>
+    </footer>
+  </>;
+}

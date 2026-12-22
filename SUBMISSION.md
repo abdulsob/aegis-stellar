@@ -1,0 +1,29 @@
+# DoraHacks submission prep — Stellar Hacks: Full Orbit
+Deadline 29 Dec 2026 21:00 WAT, submit prep 28 Dec. No submission without founder.
+Title: Aegis — Preventive DeFi Security for Stellar
+One-liner: Aegis discovers live Blend pools, finds oracle-to-liquidity
+exposures before they are exploited, tests safeguards, and proves the
+assessment on Soroban.
+Story: YieldBlox lost ~$10M to a configuration, not a contract bug. Aegis is
+live-first: open it, it discovers Blend pools on Stellar mainnet, ranks
+conditions worth examining, quantifies cost-to-move-oracle vs realistically
+extractable value, gives a policy verdict with safeguards, reverifies
+before/after, records the report hash on Soroban testnet. YieldBlox replay
+is supporting validation only.
+Judging map: Working product (30) live app, one-command run, 14 tests,
+deployed Soroban registry with recorded hash. Innovation (25) preventive
+cross-layer investigator, not dashboard/audit/incident replay. Market fit
+(25) Blend pool operators deciding collateral onboarding; SDF security
+standards mapping. Code quality (20) deterministic server-side engine,
+methodology v1, honest limits, RLS storage foundation.
+Links: live Vercel URL (pending), public GitHub (pending), Soroban contract
+CCNSA73PPIKJL4NTMLPZYAZIP2NRYQSXASOIWIFHMTHKSX7VEMNIELT2, record tx
+428b51836bc3a5e2c770c027681cf2863f144f9a525b5eedb777f4473aa6c1df, demo video (pending).
+Live finding (22 Dec 2026): conditional configuration exposure in
+Blend Orbit, ~$160,277 potential net extraction before unverified oUSD
+exit costs if borrowing resumes and ask liquidity withdraws; pool Admin
+Frozen, not an active-exploit claim; FAIL before safeguards, WARN after
+(99.94% top-3 bid concentration, 2.00x coverage). Reassessed live, never
+hardcoded.
+Checklist: repo public, Vercel production, README one-command, contract/tx in
+submission, replay labelled, PASS language honest, ID/W-8BEN if win (14 days).

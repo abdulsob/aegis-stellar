@@ -1,0 +1,127 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aegis — Preventive DeFi Security</title>
+<style>
+:root{--bg:#10151c;--panel:#161e28;--panel2:#1b2532;--line:#273444;--text:#e8eef4;--muted:#93a3b3;--cyan:#35c4d8;--red:#f0564f;--amber:#f0a832;--green:#3ecf7a}
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);margin:0}
+header{display:flex;align-items:center;gap:28px;padding:14px 28px;border-bottom:1px solid var(--line);background:#0d1219;flex-wrap:wrap}
+.logo{font-size:22px;font-weight:700;letter-spacing:.5px}.logo span{color:var(--cyan)}
+nav{display:flex;gap:6px;flex-wrap:wrap}nav button{background:none;border:0;color:var(--muted);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:15px}
+nav button.on{background:var(--panel2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+nav button.primary{color:#06222a;background:var(--cyan);font-weight:600}
+main{max-width:1060px;margin:auto;padding:28px}h1{font-size:26px;margin:0 0 6px}h2{font-size:18px;margin:0 0 12px}
+.sub{color:var(--muted);line-height:1.55}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin:16px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){.grid{grid-template-columns:1fr}}
+label{display:block;margin:14px 0 5px;color:var(--muted);font-size:14px}
+input,select{width:100%;padding:10px;background:#0d1219;color:var(--text);border:1px solid var(--line);border-radius:9px;font-size:15px}
+.btn{margin-top:18px;padding:12px 20px;border-radius:9px;border:0;background:var(--cyan);color:#06222a;font-weight:600;cursor:pointer;font-size:15px}
+.btn.ghost{background:none;color:var(--cyan);box-shadow:inset 0 0 0 1px var(--cyan)}
+table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+.verdict{font-size:30px;font-weight:800;letter-spacing:1px}.FAIL{color:var(--red)}.WARN{color:var(--amber)}.PASS{color:var(--green)}
+.tag{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:700;letter-spacing:.4px}
+.tag.obs{background:#12303a;color:var(--cyan)}.tag.sim{background:#33270f;color:var(--amber)}.tag.crit{background:#3a1715;color:var(--red)}.tag.high{background:#33270f;color:var(--amber)}.tag.med{background:#2c2c14;color:#e3d94e}
+.chain{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--muted);line-height:1.6}
+.node{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 12px;color:var(--text);font-size:14px}
+details{margin:10px 0}summary{cursor:pointer;color:var(--cyan)}code{word-break:break-all;color:var(--muted);font-size:13px}
+.hidden{display:none}.note{border-left:3px solid var(--amber);padding:8px 14px;background:#1d1a10;border-radius:0 9px 9px 0;color:#e8dcc0;line-height:1.55}
+</style></head><body>
+<header><div class="logo">Aegis<span>.</span></div>
+<nav id="nav">
+<button data-v="overview">Overview</button>
+<button data-v="assess" class="primary on">New Assessment</button>
+<button data-v="results">Results</button>
+<button data-v="verify">Verification</button>
+<button data-v="reports">Reports</button>
+<button data-v="evidence">Evidence</button>
+</nav></header>
+<main>
+<section id="v-overview" class="hidden"><h1>Overview</h1>
+<p class="sub">Aegis helps you establish whether a DeFi protocol, asset or proposed configuration is safe enough to proceed — before funds are exposed to preventable risk. Advisory and verification only: Aegis does not block transactions on pools it does not operate.</p>
+<div class="grid"><div class="card"><h2>Connected</h2><table>
+<tr><td>Ecosystem</td><td>Stellar</td></tr><tr><td>Protocol</td><td>Blend (YieldBlox pool, read-only)</td></tr>
+<tr><td>Capability</td><td>Oracle-to-market-liquidity collateral verification</td></tr></table></div>
+<div class="card"><h2>Assessments</h2><table>
+<tr><td>YieldBlox replay (reconstruction)</td><td class="FAIL"><b>FAIL</b></td></tr>
+<tr><td>Live USTRY configuration</td><td>Run <code>npm run demo:live</code></td></tr>
+<tr><td>Monitoring</td><td><span class="tag sim">PLANNED</span> continuous reassessment, not in this release</td></tr></table></div></div>
+<button class="btn" onclick="show('assess')">Start a new assessment</button></section>
+
+<section id="v-assess"><h1>New Assessment</h1>
+<p class="sub">A protocol wants to accept an asset as collateral. Set the proposed configuration; Aegis examines how the connected components interact and tests whether the configuration withstands adverse conditions.</p>
+<div class="card"><h2>How the components connect</h2><div class="chain">
+<span class="node">Collateral asset · USTRY</span>→<span class="node">Stellar DEX liquidity</span>→<span class="node">Oracle price</span>→<span class="node">Blend valuation</span>→<span class="node">Borrowing capacity</span>→<span class="node">Liquidation exit</span></div>
+<p class="sub" id="label"></p></div>
+<div class="card"><h2>Proposed configuration</h2>
+<label>Supply cap — maximum units accepted as collateral</label><input id="cap" type="number" value="250000">
+<label>Collateral factor — share of value counted toward borrowing (0–1)</label><input id="cf" type="number" step="0.05" min="0" max="1" value="0.8">
+<label>Oracle — where the price comes from</label><select id="oracle">
+<option value="dex-vwap">Single Stellar DEX market (VWAP)</option><option value="multi-source">Multiple independent sources</option></select>
+<label>Deviation guard — how sudden price moves are checked</label><select id="guard">
+<option value="previous-window">Against the previous price window only</option><option value="reference">Against an independent reference price</option></select>
+<button class="btn" id="run">Run assessment</button></div></section>
+
+<section id="v-results" class="hidden"><h1>Results</h1><div id="out"></div>
+<div class="card"><h2>Investigation</h2><div id="invest"></div></div></section>
+
+<section id="v-verify" class="hidden"><h1>Verification</h1>
+<p class="sub">Prevention must be demonstrated, not just recommended. Aegis applies its safeguards and retests the revised configuration against the same scenario.</p>
+<div id="compare"><p class="sub">Run an assessment first.</p></div>
+<button class="btn" id="apply">Apply safeguards &amp; reverify</button></section>
+
+<section id="v-reports" class="hidden"><h1>Reports</h1>
+<div class="card"><p class="sub">Full machine-readable report (findings, evidence, assumptions, before/after) is written to <code>report.json</code> by <code>npm run demo</code>. Methodology and formula validation: <code>METHODOLOGY.md</code>.</p>
+<div id="reportSummary"></div></div></section>
+
+<section id="v-evidence" class="hidden"><h1>Evidence</h1>
+<div class="card"><h2>On-chain record</h2>
+<p class="sub">The report hash, verdict and methodology version are recorded in the Aegis evidence registry on Soroban testnet, so anyone can verify the assessment was not altered after the fact. The registry records evidence; it does not secure Blend.</p>
+<div id="hash"><p class="sub">Run verification to generate the report hash.</p></div>
+<details><summary>What is recorded</summary><p class="sub">Assessment hash (SHA-256) · verdict · methodology version · timestamp. The detailed report stays off-chain; its hash is the proof.</p></details></div></section>
+</main>
+<script type="module">
+import {assess,recommend} from '../src/sim.mjs';
+const fx=await (await fetch('../fixtures/yieldblox-replay.json')).json();
+label.textContent=fx.label;
+const $=n=>'$'+Math.round(n).toLocaleString();
+let before=null,after=null;
+window.show=v=>{document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));
+document.getElementById('v-'+v).classList.remove('hidden');
+document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))};
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+const cfg=()=>({cap:+cap.value,cFactor:+cf.value,lFactor:0.95,oracleType:oracle.value,guardType:guard.value});
+function render(r){
+out.innerHTML=`<div class="card"><div class="verdict ${r.verdict}">${r.verdict}</div>
+<p class="sub">${r.verdictMeaning}</p>
+<h2 style="margin-top:16px">What was observed <span class="tag obs">OBSERVED</span></h2><table>
+<tr><td>Oracle price</td><td>$${r.metrics.oraclePrice}</td></tr>
+<tr><td>Bid depth within 20% of oracle</td><td>${$(r.metrics.depth.within20pctUsd)}</td></tr>
+<tr><td>Depth concentration (top 3 bids)</td><td>${(r.metrics.depth.top3Share*100).toFixed(0)}%</td></tr></table>
+<h2 style="margin-top:16px">What was simulated <span class="tag sim">SIMULATED · 10x oracle inflation scenario</span></h2><table>
+<tr><td>Honest borrow capacity</td><td>${$(r.metrics.honestBorrow)}</td></tr>
+<tr><td>Attack extraction</td><td>${$(r.metrics.effectiveBorrow)}</td></tr>
+<tr><td>Attacker profit after estimated manipulation cost</td><td>${$(r.metrics.attackerProfit)}</td></tr>
+<tr><td>Liquidity coverage</td><td>${r.metrics.coverage.toFixed(2)}x</td></tr>
+<tr><td>Liquidation shortfall</td><td>${$(r.metrics.liquidationShortfall)}</td></tr></table>
+<details><summary>Assumptions &amp; uncertainty</summary><p class="sub">Manipulation cost rate ${(r.scenario.costRate*100)}% of cycled notional (labelled assumption). Pool borrowable funds are a scenario assumption. AMM liquidity excluded; bid depth can be withdrawn. Multi-source oracle capture is modelled as not cheap, not proven impossible.</p></details></div>`;
+invest.innerHTML=r.findings.length?r.findings.map(f=>
+`<p><span class="tag ${f.severity==='critical'?'crit':f.severity==='high'?'high':'med'}">${f.severity.toUpperCase()}</span> ${f.text}</p>`).join('')
+:'<p class="sub">No findings under the implemented tests.</p>';
+reportSummary.innerHTML=`<table><tr><td>Verdict</td><td class="${r.verdict}"><b>${r.verdict}</b></td></tr>
+<tr><td>Methodology</td><td>v${r.methodVersion}</td></tr><tr><td>Findings</td><td>${r.findings.length}</td></tr></table>`;}
+run.onclick=()=>{before=assess(fx,cfg());render(before);show('results')};
+apply.onclick=async()=>{if(!before){before=assess(fx,cfg())}
+const rec=recommend(fx,cfg(),before);after=assess(fx,rec.revised);
+compare.innerHTML=`<div class="card"><table><tr><th></th><th>Proposed</th><th>Revised</th></tr>
+<tr><td>Supply cap</td><td>${before.config.cap.toLocaleString()}</td><td>${after.config.cap.toLocaleString()}</td></tr>
+<tr><td>Oracle</td><td>${before.config.oracleType}</td><td>${after.config.oracleType}</td></tr>
+<tr><td>Guard</td><td>${before.config.guardType}</td><td>${after.config.guardType}</td></tr>
+<tr><td>Verdict</td><td class="${before.verdict}"><b>${before.verdict}</b></td><td class="${after.verdict}"><b>${after.verdict}</b></td></tr>
+<tr><td>Attacker profit</td><td>${$(before.metrics.attackerProfit)}</td><td>${$(after.metrics.attackerProfit)}</td></tr>
+<tr><td>Liquidity coverage</td><td>${before.metrics.coverage.toFixed(2)}x</td><td>${after.metrics.coverage.toFixed(2)}x</td></tr></table>
+<h2 style="margin-top:16px">Safeguards applied</h2>${rec.actions.map(a=>`<p>• ${a}</p>`).join('')}
+<p class="note">Residual risk remains visible: verdict ${after.verdict}, not a claim of universal safety.</p></div>`;
+const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify({before,after})));
+hash.innerHTML=`<p>Report SHA-256</p><code>${[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('')}</code>
+<p class="sub">Recorded via the Soroban testnet evidence registry — contract and transaction in <code>contracts/aegis-evidence/DEPLOYMENT.md</code>.</p>`;
+show('verify')};
+before=assess(fx,cfg());render(before);
+</script></body></html>
