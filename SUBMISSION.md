@@ -31,3 +31,31 @@ Frozen, not an active-exploit claim; FAIL before safeguards, WARN after
 hardcoded.
 Checklist: repo public, Vercel production, README one-command, contract/tx in
 submission, replay labelled, PASS language honest, ID/W-8BEN if win (14 days).
+
+## Bug-hunt layer and proactive flagging
+
+Every investigation now maps its connected parts (pool, reserves/assets,
+oracle, liquidity venues, factory/router/backstop, issuers, dependencies)
+with live evidence and named unknowns, then runs an 18-check bug-hunt
+library for overlooked configurations: stale oracle market, deviation-guard
+gaps, thin VWAP window, cap/borrowable exceeding executable liquidity,
+maker/LP concentration, admin-state transitions, factor anomalies,
+utilisation near max, reserve anomalies, liquidation incentive vs depth,
+oracle divergence, issuer freeze/clawback flags, single dependencies,
+contract TTL/upgrade/admin unknowns, duplicate/unknown dependencies and
+profitable manipulation. Each check carries basis (observed/inferred/
+assumption), evidence, invalidation and remediation; unknown is never a
+pass. Configuration damage scenarios and liquidation price-shock stress
+quantify what combinations cause damage. A compare workspace diffs two
+configurations/reports side by side. Follow-up questions answer from
+computed evidence (deterministic; optional Groq reasoning only if a
+server-side key already exists, labelled).
+
+Proactive flagging: Aegis watches discovered/registered pools and rechecks
+configuration, liquidity, oracle, concentration and admin state on a
+cron-compatible schedule (`/api/flags/recheck`, daily Vercel cron), flagging
+material changes only in a walletless in-app flags feed with severity,
+what changed, evidence and invalidation. Watchlist subscribe needs no
+wallet or account. No email/Telegram integration exists; none is claimed.
+Flag history persists via Supabase migration `202612230003_aegis_flags.sql`
+when configured, otherwise a labelled in-memory feed.
