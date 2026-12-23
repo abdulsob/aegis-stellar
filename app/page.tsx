@@ -72,6 +72,15 @@ function HashRow({ label, value, href }: { label: string; value: string; href?: 
     </div>
   );
 }
+function StatusChip({ label }: { label: string }) {
+  const k = /frozen/i.test(label) ? 'frozen' : /ice/i.test(label) ? 'ice' : /active/i.test(label) ? 'active' : 'unknown';
+  return <span className={`status-chip ${k}`}><span className="chip-dot" />{label}</span>;
+}
+function CompareBar({ label, value, max, tone }: { label: string; value: number; max: number; tone: string }) {
+  const w = max > 0 && isFinite(value) ? Math.max(0.6, Math.min(100, (Math.abs(value) / max) * 100)) : 0.6;
+  return <div className="compare-row"><div className="compare-head"><span>{label}</span><b className={tone}>{$(value)}</b></div>
+    <div className="compare-track" role="img" aria-label={`${label}: ${$(value)}`}><div className={`compare-fill ${tone}`} style={{ width: w + '%' }} /></div></div>;
+}
 function NextStep({ text, onClick }: { text: string; onClick: () => void }) {
   return <div className="nextstep"><button className="btn" onClick={onClick}>{text} →</button></div>;
 }
@@ -221,11 +230,17 @@ export default function Page() {
             <div className="cardhead"><h2>Live assessment · {d.protocol}</h2><span className={`verdict ${displayVerdict}`}>{displayVerdict}</span></div>
             {poolFrozen && b.verdict !== 'PASS' && <div className="condition-banner"><span className="condition-pill">POOL FROZEN</span><div><b>Conditional configuration exposure</b><p>Borrowing is currently unavailable. This is not an active-exploit finding.</p></div></div>}
             <p className="small">{fmtDate(d.fetchedAt)} · {poolFrozen ? 'conditional configuration assessment' : 'live configuration assessment'}</p>
-            <div className="pair">
-              <div><p className="small pairlabel">ESTIMATED COST TO MOVE + SUSTAIN ORACLE PRICE (SIMULATED)</p><div className="big amber">{$(d.headline.costToMoveOracleUsd)}</div></div>
-              <div><p className="small pairlabel">GROSS EXTRACTABLE VALUE (SIMULATED, CAPPED BY BORROWING LIQUIDITY)</p><div className="big FAIL">{$(d.headline.borrowableAtInflatedPriceUsd)}</div></div>
+            <div className="hero-exposure">
+              <p className="small pairlabel">POTENTIAL NET EXTRACTION · SIMULATED · CONDITIONAL ON BORROWING RESUMING{poolFrozen ? ' · POOL CURRENTLY FROZEN' : ''}</p>
+              <div className="hero-number">{$(d.headline.netExtractionUsd)}</div>
+              <p className="hero-sub">After surrendered collateral, before unverified {d.borrowAsset?.asset || 'borrowed-asset'} exit costs. {poolFrozen ? 'Not an active exploit: borrowing is currently unavailable.' : 'Simulated consequence, not realised loss.'}</p>
             </div>
-            <p className="sub">Potential net extraction after surrendered collateral, before unverified {d.borrowAsset?.asset || 'borrowed-asset'} exit costs: <b>{$(d.headline.netExtractionUsd)}</b>. Available borrowing liquidity in the focus pool: {$(d.headline.availableBorrowingLiquidityUsd)}. The sustaining cost is a floor-print estimate (repeated self-trade capture per oracle window at a labelled 0.5% cost rate); it excludes the capital needed to clear the ask book ({$(d.headline.askClearingCostUsd)} of asks sit below the target price) and to acquire collateral. This pair alone does not decide the verdict — assumptions are listed on Assessment Results.</p>
+            <div className="compare" aria-label="Attack cost compared with simulated extraction">
+              <CompareBar label="Cost to move + sustain oracle price (simulated)" value={d.headline.costToMoveOracleUsd} max={d.headline.borrowableAtInflatedPriceUsd} tone="amber" />
+              <CompareBar label="Gross extractable value, capped by borrowing liquidity (simulated)" value={d.headline.borrowableAtInflatedPriceUsd} max={d.headline.borrowableAtInflatedPriceUsd} tone="FAIL" />
+              <CompareBar label="Potential net extraction, before unverified exit costs" value={d.headline.netExtractionUsd} max={d.headline.borrowableAtInflatedPriceUsd} tone="cyan-text" />
+            </div>
+            <p className="sub"> Available borrowing liquidity in the focus pool: {$(d.headline.availableBorrowingLiquidityUsd)}. The sustaining cost is a floor-print estimate (repeated self-trade capture per oracle window at a labelled 0.5% cost rate); it excludes the capital needed to clear the ask book ({$(d.headline.askClearingCostUsd)} of asks sit below the target price) and to acquire collateral. This pair alone does not decide the verdict — assumptions are listed on Assessment Results.</p>
             <p>Focus condition Aegis found itself: <b>{d.focus.pool}</b> · USTRY collateral factor <b>{d.focus.cFactor}</b> · supply cap <b>{d.focus.supplyCap.toLocaleString('en-GB')}</b> · oracle <b>{price(d.focus.oraclePrice)}</b> · pool status <b>{d.focus.statusLabel}</b></p>
             <p className="note">{conditionalWording || d.currentExploitability}</p>
             <p><b>Should this configuration be accepted?</b> {b.policyVerdict}</p>
@@ -241,7 +256,7 @@ export default function Page() {
               {d.pools.map((p: any) => {
                 const u = p.reserves?.find((r: any) => r.asset === 'USTRY');
                 return <tr key={p.id}><td><b>{p.name}</b><span className="small block">{p.reserves?.length ?? '—'} reserves · {p.verifiedLive ? 'verified live via SDK/RPC' : 'failed: ' + p.error}</span></td>
-                  <td>{p.statusLabel || '—'}</td><td className="hide-phone">{p.reserves?.length ?? '—'}</td>
+                  <td>{p.statusLabel ? <StatusChip label={p.statusLabel} /> : '—'}</td><td className="hide-phone">{p.reserves?.length ?? '—'}</td>
                   <td>{u ? u.cFactor : 'not listed'}</td><td className="hide-phone">{p.verifiedLive ? 'live via SDK/RPC' : 'failed: ' + p.error}</td></tr>;
               })}
             </tbody></table></div><p className="small">{d.registrySource}</p></div>
@@ -335,7 +350,7 @@ export default function Page() {
         {d && <>
           <div className="card"><h2>Conditions worth examining, ranked by Aegis</h2>
             {d.conditions.map((c: any, i: number) =>
-              <p key={c.poolId + c.asset}><b>#{i + 1} {c.pool}</b> · {c.asset} · c-factor {c.cFactor} · cap {c.supplyCap.toLocaleString('en-GB')} · oracle {price(c.oraclePrice)} · {c.statusLabel}<br />
+              <p className="rank-row" key={c.poolId + c.asset}><span className="rank-num">#{i + 1}</span> <b>{c.pool}</b> · {c.asset} · c-factor {c.cFactor} · cap {c.supplyCap.toLocaleString('en-GB')} · oracle {price(c.oraclePrice)} · {c.statusLabel}<br />
                 <span className="small">{c.note}</span></p>)}
             {(() => {
               const excluded = d.pools.filter((p: any) => p.verifiedLive && !p.reserves?.some((r: any) => r.asset === 'USTRY'));
@@ -359,6 +374,15 @@ export default function Page() {
         {liveGate}
         {d && <>
           <div className="card">
+            <div className="transform" aria-label="Verdict transformation with safeguards">
+              <div className="transform-side"><span className="small pairlabel">CURRENT / PROPOSED</span><div className={`transform-verdict ${b.verdict}`}>{b.verdict}</div><span className="small">potential net {$(b.metrics.netExtractionUsd)}</span></div>
+              <div className="transform-arrow" aria-hidden="true">→</div>
+              <div className="transform-side safeguarded"><span className="small pairlabel">WITH SAFEGUARDS</span><div className={`transform-verdict ${a.verdict}`}>{a.verdict}</div><span className="small">potential net {$(a.metrics.netExtractionUsd)}</span></div>
+            </div>
+            <div className="compare" aria-label="Simulated attacker profit before and after safeguards">
+              <CompareBar label="Attacker profit before safeguards (simulated)" value={b.metrics.attackerProfit} max={Math.max(Math.abs(b.metrics.attackerProfit), Math.abs(a.metrics.attackerProfit))} tone="FAIL" />
+              <CompareBar label="Attacker profit with safeguards (simulated; negative loses money)" value={a.metrics.attackerProfit} max={Math.max(Math.abs(b.metrics.attackerProfit), Math.abs(a.metrics.attackerProfit))} tone="PASS" />
+            </div>
             <div className="scroll"><table><tbody>
               <tr><th></th><th>Current / proposed</th><th>With safeguards</th></tr>
               <tr><td>Supply cap</td><td className="num">{b.config.cap.toLocaleString('en-GB')}</td><td className="num">{a.config.cap.toLocaleString('en-GB')}</td></tr>
@@ -427,6 +451,12 @@ export default function Page() {
       {view === 'evidence' && <section><h1>On-chain Evidence</h1>
         <div className="card"><h2>Soroban evidence registry (testnet)</h2>
           <p className="sub">A report's hash, verdict code and methodology version can be recorded on Soroban testnet so anyone can verify the assessment was not altered. The registry records evidence; it does not secure Blend and it is not enforcement.</p>
+          <ol className="timeline">
+            <li><b>Assess live</b><span>Fresh Stellar mainnet data, simulated consequence separated from observed condition.</span></li>
+            <li><b>Hash the report</b><span>SHA-256 over the structured report; any change breaks the hash.</span></li>
+            <li><b>Record on Soroban testnet</b><span>Hash, verdict code and methodology version recorded as evidence.</span></li>
+            <li><b>Verify independently</b><span>Genuine report must match; tampered verdict must fail.</span></li>
+          </ol>
           <h2 className="spaced">Already recorded on-chain</h2>
           <p className="sub">An earlier live report was recorded in this transaction. Its hash is the recorded one — it will not match a fresh live report, because live market data changes between runs.</p>
           <HashRow label="Recorded report SHA-256 (on-chain)" value={RECORDED_HASH} />
