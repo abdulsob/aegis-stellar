@@ -82,7 +82,7 @@ function CompareBar({ label, value, max, tone }: { label: string; value: number;
     <div className="compare-track" role="img" aria-label={`${label}: ${$(value)}`}><div className={`compare-fill ${tone}`} style={{ width: w + '%' }} /></div></div>;
 }
 
-function ShieldMark(){return <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.5 20 5.5v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10v-6L12 2.5Z" stroke="#fff" strokeWidth="1.7" fill="rgba(255,255,255,.14)"/><path d="m8.2 12.2 2.6 2.6 5-5.4" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"/></svg>;}
+function ShieldMark(){return <svg width="40" height="40" viewBox="0 0 64 64" fill="none" role="img" aria-label="Aegis Shield-A logo"><path d="M32 4 L54 12 V30 C54 45 45 54 32 60 C19 54 10 45 10 30 V12 Z" fill="none" stroke="#1a3cff" strokeWidth="5" strokeLinejoin="round"/><path d="M32 16 L43 42 H36.5 L32 30 L27.5 42 H21 Z" fill="#0b1020"/><rect x="24" y="44" width="16" height="4" rx="2" fill="#d97706"/></svg>;}
 // Log-scale exposure graphic: sustaining cost vs gross vs potential net, live values.
 function ExposureScale({cost,gross,net}:{cost:number;gross:number;net:number}){
   const vals=[{l:'Sustain cost',v:cost,c:'#9a6206'},{l:'Gross extractable',v:gross,c:'#c62f3b'},{l:'Potential net',v:net,c:'#1d3fe0'}];
@@ -228,7 +228,7 @@ export default function Page() {
 
   return <div className="app-shell">
     <aside className="sidebar">
-      <div className="brand-lockup"><div className="brand-mark"><ShieldMark /></div><div><div className="logo">Aegis<span>.</span></div><div className="brand-caption">PROTOCOL INTELLIGENCE</div></div></div>
+      <div className="brand-lockup"><div className="brand-mark"><ShieldMark /></div><div><div className="logo">AEGIS</div><div className="brand-caption">PREVENTIVE DEFI SECURITY</div></div></div>
       <div className="sidebar-kicker">WORKSPACE</div>
       <nav aria-label="Aegis views" className="side-nav">
         {GROUPS.map(g => (

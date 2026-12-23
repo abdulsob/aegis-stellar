@@ -12,9 +12,9 @@ p{margin:10px 0;overflow-wrap:break-word}.sub{color:var(--muted);max-width:72ch}
 code,.hash{font-family:var(--font-mono);font-size:12px;overflow-wrap:anywhere;color:var(--text)}
 .app-shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
 .sidebar{position:sticky;top:0;height:100vh;padding:24px 18px;display:flex;flex-direction:column;gap:24px;background:var(--panel);border-right:1px solid var(--line)}
-.brand-lockup{display:flex;gap:12px;align-items:center}.brand-mark{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:12px;background:var(--accent)}
-.logo{font-family:var(--font-inter);font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1;color:var(--ink)}.logo span{color:var(--accent)}
-.brand-caption{margin-top:4px}.sidebar-kicker{padding:0 8px}
+.brand-lockup{display:flex;gap:12px;align-items:center}.brand-mark{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;background:transparent}
+.logo{font-family:var(--font-inter);font-size:24px;font-weight:800;letter-spacing:.18em;line-height:1;color:var(--ink)}.logo span{color:var(--accent)}
+.brand-caption{margin-top:4px;font-size:8.5px;letter-spacing:.14em;white-space:nowrap}.sidebar-kicker{padding:0 8px}
 .side-nav{display:flex;flex-direction:column;gap:20px}.navgroup{display:flex;flex-direction:column;gap:2px}.navlabel{padding:0 10px 6px}
 .side-nav button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 12px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted);text-align:left;font-weight:550}
 .side-nav button:hover{color:var(--ink);background:var(--panel2)}

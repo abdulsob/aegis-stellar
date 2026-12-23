@@ -5,7 +5,7 @@ const inter = Inter({ subsets: ['latin'], weight: ['400','500','600','700','800'
 // Display face modelled on premium DeFi risk/security products: Sentora uses Zalando Sans Medium for headers; Chaos Labs uses AT Aero Medium (commercial) with Aeonik Fono + Inter. Zalando Sans is the freely licensable equivalent character: modern, symmetrical, forward.
 const display = Zalando_Sans({ subsets: ['latin'], weight: ['500','600','700'], variable: '--font-display', display: 'swap' });
 const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400','500'], variable: '--font-mono', display: 'swap' });
-export const metadata = { title: 'Aegis — Preventive DeFi Security', description: 'Establish whether a proposed collateral configuration is safe enough to proceed, before funds are exposed.' };
+export const metadata = { icons: { icon: '/icon.svg' }, title: 'Aegis — Preventive DeFi Security', description: 'Establish whether a proposed collateral configuration is safe enough to proceed, before funds are exposed.' };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return <html lang="en" className={`${inter.variable} ${display.variable} ${mono.variable}`}><body>{children}</body></html>;
 }
