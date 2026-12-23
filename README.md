@@ -47,8 +47,14 @@ Production: https://aegis-stellar-abdulsobs-projects.vercel.app
 (public, no wallet/account; live assessment on open).
 
 ## What it does
-1. **Discover** — curated Blend pool registry, each pool verified live via
-   Blend SDK + Soroban RPC on every request (SDK exposes no enumeration;
+1. **Discover** — Blend testnet pools discovered live via backstop
+   `reward_zone()` + pool-factory `deploy` events; Soroswap pairs enumerated
+   via factory `all_pairs_length/all_pairs(i)`; Aquarius pools via router
+   `get_pools(sorted tokens)` — all keyless RPC simulation. Mainnet Blend
+   curated registry auto-verified live per request (enumeration is partial:
+   emissions subset + RPC retention; no complete on-chain registry exists).
+   Phoenix has no published testnet deployment — labelled absent. See
+   RESOLVE_LIMITS.md. (Blend SDK exposes no enumeration;
    source labelled in-app). YieldBlox, Fixed, Fixed v2.1, Orbit.
 2. **Inspect** — collateral/liquidation factors, supply caps, oracle prices,
    pool status, available borrowing liquidity.
@@ -110,3 +116,10 @@ Blend SDK + Stellar RPC + Horizon · Supabase Postgres/Storage ·
 Soroban testnet evidence. Env: see `.env.example` (no secrets in repo).
 
 Methodology: METHODOLOGY.md. Submission prep: SUBMISSION.md.
+
+
+## Network configuration (explicit)
+- Operating environment: **Stellar Testnet**, walletless (no Freighter, no user signing).
+- Investigation data layer: Testnet Horizon + Soroban RPC testnet (contracts, assets, AMM liquidity pools discovered live).
+- Evidence layer: Soroban testnet contract `CCNSA73PPIKJL4NTMLPZYAZIP2NRYQSXASOIWIFHMTHKSX7VEMNIELT2`; backend-controlled signer server-side only, secret never in browser/repo.
+- Mainnet Orbit/YieldBlox findings are **labelled mainnet historical regression specimens**, not testnet demo data. Where a protocol is absent on testnet, Aegis says so; mainnet data is never quietly substituted.
