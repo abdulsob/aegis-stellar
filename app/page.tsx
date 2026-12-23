@@ -194,7 +194,7 @@ export default function Page() {
           </div>
         ))}
       </nav>
-      <div className="sidebar-bottom"><span className="status-dot" /> STELLAR MAINNET <span className="network-live">LIVE DATA</span></div>
+      <div className="sidebar-bottom"><span className={`status-dot ${d ? "" : "status-idle"}`} /> STELLAR MAINNET <span className="network-live">{d ? "LIVE DATA" : busy === "live" ? "CONNECTING" : "NOT CONNECTED"}</span></div>
     </aside>
     <div className="workspace">
       <header className="topbar">
