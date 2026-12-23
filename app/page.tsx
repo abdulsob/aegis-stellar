@@ -37,14 +37,14 @@ const RECORDED_HASH = '826e13174c0629f024ac22a448b43cecd2ece6dfcdcf1a3cb6f073f10
 const EXPLORER = 'https://stellar.expert/explorer/testnet';
 
 const GROUPS: { label: string; views: View[] }[] = [
-  { label: 'Discover', views: ['overview', 'investigations'] },
+  { label: 'Discover', views: ['overview', 'investigations', 'flags'] },
   { label: 'Assess and verify', views: ['assess', 'results', 'verify'] },
   { label: 'Prove', views: ['reports', 'evidence'] },
 ];
-type View = 'overview' | 'assess' | 'results' | 'investigations' | 'verify' | 'reports' | 'evidence';
+type View = 'overview' | 'assess' | 'results' | 'investigations' | 'flags' | 'verify' | 'reports' | 'evidence';
 const LABELS: Record<View, string> = {
   overview: 'Overview', assess: 'New Assessment', results: 'Assessment Results',
-  investigations: 'Investigations', verify: 'Verification', reports: 'Reports', evidence: 'On-chain Evidence',
+  investigations: 'Investigations', flags: 'Flags', verify: 'Verification', reports: 'Reports', evidence: 'On-chain Evidence',
 };
 const STAGES = [
   'Loading mainnet regression specimen (labelled)…',
@@ -111,6 +111,63 @@ function DepthViz({depthUsd,top3,coverage,bidLevels,askLevels}:{depthUsd:number;
   </svg><p className="viz-note">{bidLevels} bid levels and {askLevels} ask levels observed on Horizon at assessment time. Concentrated depth can be withdrawn; coverage at exactly the threshold leaves no margin.</p></div>;
 }
 
+
+function HuntPanel({ hunt, title }: { hunt: any; title: string }) {
+  const [open, setOpen] = useState(false);
+  if (!hunt) return null;
+  const checks = hunt.checks || [];
+  return <div className="hunt">
+    <div className="cardhead"><h3>{title}</h3><span className="tag crit">{hunt.triggered} TRIGGERED</span><span className="tag med">{hunt.unknown} UNKNOWN</span></div>
+    <p className="small">{hunt.reading}</p>
+    <h4>Connected parts</h4>
+    <div className="parts">{hunt.connectedParts.nodes.map((n: any) =>
+      <div className="part" key={n.id}><span className="pairlabel">{n.kind}</span><b>{n.label}</b><span className="small">{n.evidence} ({n.basis})</span></div>)}</div>
+    {hunt.connectedParts.edges.length > 0 && <p className="small">{hunt.connectedParts.edges.map((e: any) => `${String(e.from).slice(0,18)} —${e.relation}→ ${String(e.to).slice(0,18)}`).join(' · ')}</p>}
+    <p className="small"><b>Unknowns:</b> {hunt.connectedParts.unknowns.join(' ')}</p>
+    <h4>Bug-hunt checks — little things that can spell doom</h4>
+    {(open ? checks : checks.filter((c: any) => c.status === 'triggered')).map((c: any) =>
+      <div className="check" key={c.id}><p><span className={`tag ${c.severity === 'critical' ? 'crit' : c.severity === 'high' ? 'high' : 'med'}`}>{c.severity.toUpperCase()}</span>
+      <span className={`tag ${c.status === 'triggered' ? 'crit' : c.status === 'clear' ? 'obs' : 'med'}`}>{c.status.toUpperCase()}</span> <b>{c.title}</b> <span className="small">({c.basis})</span></p>
+      <p className="small">{plain(c.evidence)}</p>
+      <p className="small"><b>Invalidated by:</b> {c.invalidation} <b>Remediation:</b> {c.remediation}</p></div>)}
+    <button className="btn ghost small-btn" onClick={() => setOpen(!open)}>{open ? 'Show triggered only' : `Show all ${checks.length} checks (incl. clear/unknown)`}</button>
+    {hunt.damageScenarios?.scenarios?.length > 0 && <><h4 className="spaced">Configuration damage scenarios</h4>
+      <div className="scroll"><table><thead><tr><th>Scenario</th><th>Change</th><th>Verdict</th><th className="num">Attacker profit</th><th className="num">Potential net*</th><th className="num">Coverage</th></tr></thead>
+      <tbody>{hunt.damageScenarios.scenarios.map((x: any) => <tr key={x.name}><td><b>{x.name}</b></td><td className="small">{x.change}</td>
+        <td className={x.verdict}><b>{x.verdict}</b></td><td className="num">{$(x.attackerProfitUsd)}</td><td className="num">{$(x.netExtractionUsd)}</td><td className="num">{x.coverage ?? '—'}×</td></tr>)}</tbody></table></div>
+      <p className="small">*Potential net after surrendered collateral, before unverified exit costs. {hunt.damageScenarios.limits}</p></>}
+    {hunt.liquidation?.shocks?.length > 0 && <><h4 className="spaced">Liquidation stress (price shocks)</h4>
+      <div className="scroll"><table><thead><tr><th>Price drop</th><th className="num">Collateral value</th><th className="num">Health proxy</th><th className="num">Executable proceeds</th><th className="num">Shortfall</th></tr></thead>
+      <tbody>{hunt.liquidation.shocks.map((x: any) => <tr key={x.priceDropPct}><td>-{x.priceDropPct}%</td><td className="num">{$(x.collateralValueUsd)}</td>
+        <td className="num">{x.healthProxy ?? '—'}</td><td className="num">{$(x.executableProceedsUsd)}</td><td className="num">{$(x.shortfallVsDebtUsd)}</td></tr>)}</tbody></table></div>
+      <p className="small">{hunt.liquidation.limits}</p></>}
+  </div>;
+}
+function ComparePanel({ options }: { options: { label: string; data: any }[] }) {
+  const avail = options.filter(o => o.data);
+  const [ai, setAi] = useState(0); const [bi, setBi] = useState(1); const [out, setOut] = useState<any>(null); const [err, setErr] = useState('');
+  if (avail.length < 2) return <div className="card"><h2>Compare workspace</h2><p className="sub">Run a second assessment (generic check or replay) to compare configurations side by side.</p></div>;
+  async function run() {
+    setErr('');
+    const r = await fetch('/api/compare', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ a: avail[Math.min(ai, avail.length - 1)].data, b: avail[Math.min(bi, avail.length - 1)].data }) });
+    const j = await r.json(); if (!r.ok) setErr(j.error || 'Compare failed'); else setOut(j);
+  }
+  return <div className="card"><h2>Compare workspace — two configurations / reports</h2>
+    <div className="inv-row">
+      <label className="sr-only" htmlFor="cmp-a">First report</label>
+      <select id="cmp-a" value={ai} onChange={e => setAi(+e.target.value)}>{avail.map((o, i) => <option key={o.label} value={i}>{o.label}</option>)}</select>
+      <label className="sr-only" htmlFor="cmp-b">Second report</label>
+      <select id="cmp-b" value={bi} onChange={e => setBi(+e.target.value)}>{avail.map((o, i) => <option key={o.label} value={i}>{o.label}</option>)}</select>
+      <button className="btn" onClick={run}>Compare</button></div>
+    {err && <p className="note" role="alert">{err}</p>}
+    {out && <><div className="scroll"><table><thead><tr><th>Field</th><th>{out.a.label} ({out.a.verdict})</th><th>{out.b.label} ({out.b.verdict})</th><th className="num">Delta</th></tr></thead>
+      <tbody>{out.rows.map((r: any) => <tr key={r.field}><td>{r.field}</td><td className="num">{$(r.a)}</td><td className="num">{$(r.b)}</td><td className="num">{r.delta == null ? '—' : $(r.delta)}</td></tr>)}</tbody></table></div>
+      <p className="small">Findings only in A: {out.findingsOnlyA.join(', ') || 'none'} · only in B: {out.findingsOnlyB.join(', ') || 'none'}<br />
+      Triggered checks only in A: {out.checksOnlyA.join(', ') || 'none'} · only in B: {out.checksOnlyB.join(', ') || 'none'}<br />{out.reading}</p></>}
+  </div>;
+}
+
 function NextStep({ text, onClick }: { text: string; onClick: () => void }) {
   return <div className="nextstep"><button className="btn" onClick={onClick}>{text} →</button></div>;
 }
@@ -135,6 +192,16 @@ export default function Page() {
   const [gErr, setGErr] = useState('');
   const [invQuery,setInvQuery]=useState(''); const [inv,setInv]=useState<any>(null); const [invErr,setInvErr]=useState(''); const [followQ,setFollowQ]=useState(''); const [followA,setFollowA]=useState('');
   const prefilled = useRef(false);
+  const [flags, setFlags] = useState<any>(null); const [watchTarget, setWatchTarget] = useState(''); const [flagMsg, setFlagMsg] = useState(''); const [followSrc, setFollowSrc] = useState('');
+  async function loadFlags(){ try{ const r=await fetch('/api/flags'); setFlags(await r.json()); }catch{} }
+  async function runRecheck(specimen=false){ setBusy('recheck'); setFlagMsg('');
+    try{ const r=await fetch('/api/flags/recheck'+(specimen?'?specimen=1':''),{method:'POST'}); const j=await r.json();
+      if(!r.ok) throw new Error(j.detail||j.error||'Recheck failed');
+      setFlagMsg(`Rechecked ${j.target}: ${j.newFlags.length} new material flag(s)${j.baseline?' (baseline established)':''}.`); await loadFlags();
+    }catch(e:any){ setFlagMsg(e.message); } setBusy(''); }
+  async function subscribe(){ if(!watchTarget.trim())return;
+    const r=await fetch('/api/flags/watch',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({target:watchTarget})});
+    const j=await r.json(); setFlagMsg(j.error||`Watching ${j.subscribed.target}. ${j.delivery}`); await loadFlags(); }
 
   async function loadLive() {
     setBusy('live'); setErr(''); setStage(0);
@@ -152,9 +219,12 @@ export default function Page() {
     return () => clearInterval(t);
   }, [busy]);
   useEffect(() => {
+    const v = new URLSearchParams(window.location.search).get('view');
+    if (v && ['overview','assess','results','investigations','flags','verify','reports','evidence'].includes(v)) setView(v as View);
     loadLive();
     fetch('/api/replay').then(r => r.json()).then(setReplay).catch(() => {});
     fetch('/api/reports').then(r => r.json()).then(setReports).catch(() => {});
+    loadFlags();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // Keep the active view visible in the horizontal nav on tablet/mobile.
@@ -215,7 +285,7 @@ export default function Page() {
   async function runFollow(){
     if(!followQ.trim())return;
     const r=await fetch('/api/investigate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question:followQ,context:inv?.assessment||d||{}})});
-    const j=await r.json(); setFollowA(j.answer||j.detail||'No answer available.');
+    const j=await r.json(); setFollowA(j.answer||j.detail||'No answer available.'); setFollowSrc(j.source||'');
   }
   async function verify(kind: 'genuine' | 'tamper') {
     if (!d) return;
@@ -312,13 +382,14 @@ export default function Page() {
               <p><b>Phoenix:</b> <span className="small">{inv.presence.phoenix?.evidence}</span></p></>}
             {inv.pool&&<><h3>{inv.pool.name||inv.contract?.classification}</h3><p className="small">{inv.pool.supportLevel} · adapter {inv.pool.adapter} · reserves {(inv.pool.reserves||[]).join(' / ')}</p>{inv.pool.findings?.map((f:string,i:number)=><p key={i}>{f}</p>)}</>}
             {inv.kind==='amm-pool'&&<><h3>{inv.classification}</h3><p className="small">{inv.supportLevel} · adapter {inv.adapter}</p>{inv.findings.map((f:string,i:number)=><p key={i}>{f}</p>)}</>}
+            {(inv.hunt||inv.assessment?.hunt||inv.pool?.hunt)&&<HuntPanel hunt={inv.hunt||inv.assessment?.hunt||inv.pool?.hunt} title="Bug hunt: connected parts and overlooked configurations" />}
             {inv.next&&<p className="small">{inv.next}</p>}
             <div className="inv-row">
               <label className="sr-only" htmlFor="follow-q">Follow-up question</label>
               <input id="follow-q" value={followQ} onChange={e=>setFollowQ(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')runFollow();}} placeholder="Follow up: is it exploitable today? what safeguards? evidence?" />
               <button className="btn ghost" onClick={runFollow}>Ask</button>
             </div>
-            {followA&&<p className="note">{followA}</p>}
+            {followA&&<><p className="note" style={{whiteSpace:'pre-wrap'}}>{followA}</p>{followSrc&&<p className="small">Source: {followSrc}</p>}</>}
             <p className="small">Adapters: Blend full · Soroswap testnet · Aquarius testnet · Stellar classic AMM · generic configuration · unknown contract (existence/wasm only). Phoenix testnet absent/unverified. Aegis discloses what it cannot yet analyse; financial semantics are never guessed.</p>
           </div>}
         </div>
@@ -485,6 +556,7 @@ export default function Page() {
             <h2 className="spaced">4 · Verified vulnerability</h2>
             <p className="note">{d.classification.verifiedVulnerability}</p>
 
+            <HuntPanel hunt={d.hunt} title="Bug hunt: connected parts, damage scenarios, liquidation stress" />
             <h2 className="spaced">Assumptions and confidence</h2>
             <p className="sub">{b.confidence.level}. Oracle inflated {b.scenario.targetMultiple}×; manipulation cost rate {b.scenario.costRate * 100}% of cycled notional.</p>
             <ul className="assumptions">{b.confidence.assumptions.map((x: string) => <li key={x}>{plain(x)}</li>)}</ul>
@@ -507,6 +579,7 @@ export default function Page() {
             </tbody></table>
             <h2 className="spaced">Recommended safeguards</h2>
             {generic.recommendations.map((r:string)=><p key={r}>• {plain(r)}</p>)}
+            <HuntPanel hunt={generic.hunt} title="Bug hunt for this configuration" />
             <HashRow label="Generic assessment report SHA-256" value={generic.reportHashSha256} />
             <p className="small">{generic.before.verdictMeaning}</p>
           </div>}
@@ -536,6 +609,7 @@ export default function Page() {
             <h2 className="spaced">SDF standards mapping</h2><p className="small">{d.sdfSource}</p>
             <table><tbody>{d.sdfStandardsMap.map((s: any) => <tr key={s.standard}><td>{s.standard}</td><td>{plain(s.check)}</td></tr>)}</tbody></table>
           </div>
+          <ComparePanel options={[{label:'Live focus assessment',data:d},{label:'Generic configuration check',data:generic},{label:'YieldBlox replay',data:replay}]} />
           <NextStep text="Next: why this configuration fails" onClick={() => setView('results')} />
         </>}
       </section>}
@@ -576,6 +650,31 @@ export default function Page() {
           </div>
           <NextStep text="Next: verify the evidence on Soroban" onClick={() => setView('evidence')} />
         </>}
+      </section>}
+
+
+      {view === 'flags' && <section><h1>Flags — proactive bug hunting</h1>
+        <p className="sub">You will not always come and investigate. Aegis watches discovered and registered pools, rechecks configuration, liquidity, oracle, concentration and admin state on schedule, and flags <b>material changes only</b> — admin transitions, verdict changes, cap/c-factor moves, oracle moves ≥10%, coverage crossing 2×, concentration jumps, new damaging configurations. No spam flags.</p>
+        <div className="card"><h2>Watch a pool, protocol or contract — walletless</h2>
+          <div className="inv-row">
+            <label className="sr-only" htmlFor="watch-target">Watch target</label>
+            <input id="watch-target" value={watchTarget} onChange={e=>setWatchTarget(e.target.value)} placeholder="Pool name, protocol, or contract address (C…)" />
+            <button className="btn" onClick={subscribe}>Watch</button>
+            <button className="btn ghost" onClick={()=>runRecheck(false)} disabled={busy==='recheck'}>{busy==='recheck'?'Rechecking live…':'Recheck now'}</button>
+            <button className="btn ghost" onClick={()=>runRecheck(true)} disabled={busy==='recheck'}>Specimen: simulated change</button>
+          </div>
+          {flagMsg&&<p className="note" aria-live="polite">{flagMsg}</p>}
+          <p className="small">{flags?.delivery || 'In-app flags feed. No email/Telegram integration exists; none is claimed.'} Storage: {flags?.storage || 'loading…'}. Scheduled recheck: daily cron-compatible endpoint /api/flags/recheck.</p>
+          {flags?.watchlist?.length>0&&<p className="small">Watching: {flags.watchlist.map((w:any)=>w.target).join(' · ')}</p>}
+          {flags?.lastSnapshot&&<p className="small">Last snapshot: {flags.lastSnapshot.target} · {flags.lastSnapshot.verdict} · {flags.lastSnapshot.statusLabel} · coverage {flags.lastSnapshot.coverage}× · {fmtDate(flags.lastSnapshot.at)}</p>}
+        </div>
+        <div className="card"><h2>Flags feed</h2>
+          {flags?.flags?.length ? flags.flags.map((f:any)=><div className="check" key={f.id}>
+            <p><span className={`tag ${f.severity==='critical'?'crit':f.severity==='high'?'high':'med'}`}>{f.severity.toUpperCase()}</span> <b>{f.title}</b> <span className="small">{f.target} · {fmtDate(f.at)}{f.simulated?' · SIMULATED specimen, not a live event':''}</span></p>
+            <p className="small"><b>What changed:</b> {f.whatChanged}<br/><b>Evidence:</b> {f.evidence}<br/><b>Invalidated by:</b> {f.invalidation}</p></div>)
+          : <p className="sub">No flags yet. Run a recheck to establish the baseline; standing critical checks flag immediately, later material changes flag against the baseline.</p>}
+        </div>
+        <NextStep text="Next: investigate a flagged pool" onClick={() => setView('overview')} />
       </section>}
 
       {view === 'reports' && <section><h1>Reports</h1>
