@@ -179,26 +179,34 @@ export default function Page() {
 
   const conditionalWording = d && b.verdict !== 'PASS' ? `Aegis identified a conditional configuration exposure in Blend's ${d.focus.pool} pool. If borrowing resumes and the concentrated USTRY ask liquidity withdraws, the model estimates approximately ${$(d.headline.netExtractionUsd)} in potential net extraction before unverified ${d.borrowAsset?.asset || 'borrowed-asset'} exit costs. The pool is currently ${d.focus.statusLabel}, so this is not a claim of an active exploit. Aegis identifies the exposure at the configuration level and tests safeguards before borrowing can resume. If the configuration changes, the pool unfreezes, or liquidity improves, Aegis reassesses from fresh live data — this finding is not hardcoded.` : '';
 
-  return <>
-    <header>
-      <div className="logo">Aegis<span>.</span></div>
-      <nav aria-label="Aegis views">
+  return <div className="app-shell">
+    <aside className="sidebar">
+      <div className="brand-lockup"><div className="brand-mark">A</div><div><div className="logo">Aegis<span>.</span></div><div className="brand-caption">PROTOCOL INTELLIGENCE</div></div></div>
+      <div className="sidebar-kicker">WORKSPACE</div>
+      <nav aria-label="Aegis views" className="side-nav">
         {GROUPS.map(g => (
-          <span className="navgroup" key={g.label}>
+          <div className="navgroup" key={g.label}>
             <span className="navlabel">{g.label}</span>
             {g.views.map(v => (
               <button key={v} className={view === v ? 'on' : ''} aria-current={view === v ? 'page' : undefined}
-                onClick={() => setView(v)}>{LABELS[v]}</button>
+                onClick={() => setView(v)}><span className="nav-indicator" />{LABELS[v]}</button>
             ))}
-          </span>
+          </div>
         ))}
       </nav>
-    </header>
-    <main>
+      <div className="sidebar-bottom"><span className="status-dot" /> STELLAR MAINNET <span className="network-live">LIVE DATA</span></div>
+    </aside>
+    <div className="workspace">
+      <header className="topbar">
+        <div><div className="topbar-kicker">AEGIS / STELLAR SECURITY</div><div className="topbar-title">{LABELS[view]}</div></div>
+        <div className="topbar-status"><span className="status-dot" /> Advisory &amp; verification</div>
+      </header>
+      <main>
       {view === 'overview' && <section>
-        <p className="small eyebrow">DISCOVER · ASSESS AND VERIFY · PROVE — STELLAR NETWORK ASSESSMENT, LIVE-FIRST</p>
-        <h1 className="hero">Can this collateral configuration be trusted — before funds are exposed?</h1>
-        <p className="sub">Aegis connects to Stellar mainnet, discovers Blend pools itself, inspects oracle and liquidity conditions, stress-tests dangerous combinations, recommends safeguards and verifies whether they work. Advisory and verification only — Aegis does not block transactions on pools it does not operate.</p>
+        <div className="overview-intro"><div><p className="small eyebrow">NETWORK OVERVIEW <span className="eyebrow-divider">/</span> STELLAR MAINNET</p>
+        <h1 className="hero">Understand risk before capital is exposed.</h1>
+        <p className="sub">Live protocol discovery, cross-layer risk analysis and independently verifiable safeguards for DeFi.</p></div>
+        <div className="intro-badge"><span className="status-dot" /><div><b>LIVE-FIRST</b><span>On-chain data · Advisory only</span></div></div></div>
         {liveGate}
         {d && <>
           <div className="card">
@@ -437,5 +445,6 @@ export default function Page() {
     <footer>
       <p className="small">Aegis — preventive DeFi security for Stellar/Blend · methodology version {b?.methodVersion ?? 1} · advisory and verification only, never enforcement, never a claim of universal safety. Evidence registry on Soroban testnet; live data read from Stellar mainnet.</p>
     </footer>
-  </>;
+    </div>
+  </div>;
 }
