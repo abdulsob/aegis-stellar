@@ -161,6 +161,8 @@ export default function Page() {
   }
 
   const loading = !d && !err;
+  const connectionLabel = d ? 'LIVE DATA' : busy === 'live' ? 'CONNECTING' : err ? 'UNAVAILABLE' : 'NOT CONNECTED';
+  const connectionClass = d ? '' : 'status-idle';
   const liveGate = (
     <>
       {err && <div className="card"><p className="note">Live assessment failed: {err}</p>
@@ -196,12 +198,12 @@ export default function Page() {
           </div>
         ))}
       </nav>
-      <div className="sidebar-bottom"><span className={`status-dot ${d ? "" : "status-idle"}`} /> STELLAR MAINNET <span className="network-live">{d ? "LIVE DATA" : busy === "live" ? "CONNECTING" : "NOT CONNECTED"}</span></div>
+      <div className="sidebar-bottom" aria-live="polite"><span className={`status-dot ${connectionClass}`} /> STELLAR MAINNET <span className="network-live">{connectionLabel}</span></div>
     </aside>
     <div className="workspace">
       <header className="topbar">
         <div><div className="topbar-kicker">AEGIS / STELLAR SECURITY</div><div className="topbar-title">{LABELS[view]}</div></div>
-        <div className="topbar-status"><span className="status-dot" /> Advisory &amp; verification</div>
+        <div className="topbar-status"><span className="status-dot status-idle" /> Advisory only · No transaction enforcement</div>
       </header>
       <main>
       {view === 'overview' && <section>
@@ -266,7 +268,7 @@ export default function Page() {
             <button className="btn ghost" onClick={() => { loadLive(); setView('overview'); }}>Run live assessment</button>
           </div>
         </div>
-        <NextStep text="Next: why the live configuration fails" onClick={() => setView('results')} />
+        <NextStep text="Next: inspect the live assessment" onClick={() => setView('results')} />
       </section>}
 
       {view === 'results' && <section><h1>Assessment Results</h1>
