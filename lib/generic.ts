@@ -43,14 +43,14 @@ export async function genericAssessment(input: GenericInput) {
   const quote = { code: input.quoteCode || USDC.code, issuer: input.quoteIssuer || (input.quoteCode ? '' : USDC.issuer) };
   const sell = assetParams('selling', input.assetCode, input.assetIssuer || '');
   const buy = assetParams('buying', quote.code, quote.issuer);
-  const obRes = await fetch(`https://horizon.stellar.org/order_book?${sell}&${buy}&limit=200`, { cache: 'no-store' });
+  const obRes = await fetch(`https://horizon-testnet.stellar.org/order_book?${sell}&${buy}&limit=200`, { cache: 'no-store' });
   if (!obRes.ok) throw new Error(`Horizon order book read failed (${obRes.status}). Check the asset code and issuer.`);
   const ob = await obRes.json();
   const bids = (ob.bids || []).map((b: any) => ({ price: parseFloat(b.price), amount: parseFloat(b.amount) }));
   const asks = (ob.asks || []).map((b: any) => ({ price: parseFloat(b.price), amount: parseFloat(b.amount) }));
   const base = assetParams('base', input.assetCode, input.assetIssuer || '');
   const counter = assetParams('counter', quote.code, quote.issuer);
-  const trRes = await fetch(`https://horizon.stellar.org/trades?${base}&${counter}&limit=200&order=desc`, { cache: 'no-store' });
+  const trRes = await fetch(`https://horizon-testnet.stellar.org/trades?${base}&${counter}&limit=200&order=desc`, { cache: 'no-store' });
   const tr = trRes.ok ? await trRes.json() : { _embedded: { records: [] } };
   const recs = tr._embedded?.records || [];
   const now = Date.now();
@@ -66,7 +66,7 @@ export async function genericAssessment(input: GenericInput) {
   const rec = recommend(market, config, before);
   const after = assess(market, rec.revised);
   return { kind: 'generic', mode: 'generic', fetchedAt: new Date().toISOString(),
-    network: 'Stellar Mainnet', protocol: input.protocol.trim(), pool: input.pool.trim(),
+    network: 'Stellar Testnet', protocol: input.protocol.trim(), pool: input.pool.trim(),
     asset: { code: input.assetCode, issuer: input.assetIssuer || null },
     quoteAsset: quote,
     sourceLabel: `User-supplied configuration assessed against live Horizon ${input.assetCode}/${quote.code} order book and trailing 300s trades. ${input.protocol.trim()} has no live Aegis adapter yet; configuration values are as supplied by the user, market liquidity is observed live. AMM liquidity excluded.`,

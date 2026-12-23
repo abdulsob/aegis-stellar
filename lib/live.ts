@@ -1,4 +1,6 @@
-// Live-first discovery + inspection. Server-side only, mainnet read-only, no keys.
+// MAINNET REGRESSION SPECIMEN (labelled): Blend Orbit/YieldBlox historical
+// finding. Operating environment is Testnet (lib/network.ts); this path is
+// never presented as testnet data. Server-side only, read-only, no keys.
 // Blend SDK has no pool enumeration, so Aegis starts from a curated registry of
 // known Blend pool contracts and verifies each one live via SDK/RPC on every
 // assessment. Registry source labelled; pools that fail to load are reported.

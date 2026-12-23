@@ -1,0 +1,66 @@
+// Layer 3 — Investigation engine entry. Routes a question, search, or pasted
+// contract to discovery + the right adapter. Follow-up answers are
+// deterministic, drawn only from assessment data already computed.
+import { searchTargets, inspectContract, discoverAsset, isContractId } from './discovery';
+import { ADAPTERS } from './adapters';
+import { liveAssessment } from './live';
+import { discoverAmmPools, investigateAmmPool } from './amm';
+import { protocolPresence, soroswapPair, aquariusPool, TESTNET } from './protocols';
+
+export async function investigate(query: string) {
+  const q = (query || '').trim();
+  if (!q) throw new Error('Describe what you want to investigate, search a protocol or pool, or paste a contract address.');
+  if (isContractId(q)) {
+    const contract = await inspectContract(q);
+    const base: any = { kind: 'contract', query: q, contract, adapters: ADAPTERS };
+    if (contract.adapter === 'blend') base.assessment = await liveAssessment();
+    else {
+      // Try verified Soroban AMM adapters before unknown classification.
+      try { base.pool = await soroswapPair(q); base.contract = {...contract, classification:'Soroswap pair (testnet)', adapter:'soroswap', capability:'Soroswap adapter: pair tokens, reserves and LP supply read live via keyless RPC simulation.'}; }
+      catch { try { base.pool = await aquariusPool(q); base.contract = {...contract, classification:'Aquarius pool (testnet)', adapter:'aquarius', capability:'Aquarius adapter: pool tokens, reserves and total shares read live via keyless RPC simulation.'}; }
+        catch {} }
+    }
+    if (!base.pool && contract.adapter !== 'blend') base.next = 'Use the generic configuration check (New Assessment) with this contract\u2019s parameters, labelled user-supplied, or ask a follow-up about what Aegis can and cannot read.';
+    return base;
+  }
+  if (/^[a-f0-9]{64}$/i.test(q)) return { query:q, ...(await investigateAmmPool(q)), adapters:ADAPTERS };
+  const found = searchTargets(q);
+  let ammPools:any[]=[];
+  if(/amm|liquidity pool|soroswap|aquarius|phoenix/i.test(q)){ try{ ammPools=await discoverAmmPools(); }catch{} }
+  const assetMatch = q.match(/\b([A-Za-z0-9]{2,12})\b/);
+  let assets: any[] = [];
+  if (/asset|issuer|token/i.test(q) && assetMatch) {
+    try { assets = await discoverAsset(assetMatch[1]); } catch {}
+  }
+  const wantsBlend = /blend|orbit|yieldblox|fixed|lending pool/i.test(q);
+  let presence:any=null;
+  if (/blend|soroswap|aquarius|phoenix|protocol|discover|find/i.test(q)) {
+    try { presence = await protocolPresence(); } catch(e:any){ presence={error:e.message}; }
+  }
+  return { kind: 'search', query: q, ...found, assets, ammPools, presence, adapters: ADAPTERS,
+    assessment: wantsBlend ? await liveAssessment() : null,
+    next: wantsBlend ? 'Blend assessment loaded below. Ask a follow-up without restarting.'
+      : 'Pick a target, paste a contract address, or run the generic configuration check for any protocol, pool or asset issuer.' };
+}
+
+export function followUp(question: string, ctx: any) {
+  const q = (question || '').toLowerCase();
+  const a = ctx?.assessment || ctx;
+  const b = a?.before, h = a?.headline;
+  const money = (n: any) => n == null ? 'not available' : '$' + Number(n).toLocaleString('en-GB', { maximumFractionDigits: 4 });
+  if (/frozen|exploit|live|today|now/.test(q))
+    return a?.currentExploitability || 'Current exploitability was not assessed for this target. A frozen pool is not an active exploit; conditional exposure is assessed if borrowing resumes.';
+  if (/cost|manipulat|oracle/.test(q))
+    return `Sustaining a manipulated oracle price is modelled at ${money(h?.costToMoveOracleUsd)} under the labelled assumptions. ${a?.oracleMechanism || 'Oracle mechanism: see assessment source label.'}`;
+  if (/extract|profit|borrow|net/.test(q))
+    return `Gross extractable ${money(h?.borrowableAtInflatedPriceUsd)}; potential net extraction ${money(h?.netExtractionUsd)} after surrendered collateral, before unverified exit costs. Simulated, conditional.`;
+  if (/safeguard|fix|warn|pass|fail|verdict/.test(q))
+    return `Verdict before safeguards: ${b?.verdict || 'not assessed'}; after safeguards: ${a?.after?.verdict || 'not assessed'}. Recommendations: ${(a?.recommendations || []).join(' ') || 'none recorded.'} PASS means tests passed under stated assumptions, never universal safety.`;
+  if (/liquid|depth|book|ask|bid/.test(q))
+    return `Observed liquidity: ${a?.observed?.bidLevels ?? '—'} bid levels, ${a?.observed?.askLevels ?? '—'} ask levels, best bid ${a?.observed?.bestBid?.price ?? 'none'}. Ask-clearing cost ${money(h?.askClearingCostUsd)}. Concentrated depth can be withdrawn.`;
+  if (/evidence|hash|proof|verify/.test(q))
+    return `Evidence hash for this investigation: ${a?.hash || a?.reportHash || 'see Reports view'}. Verify genuine and tampered reports in Verification; recorded Soroban evidence is in On-chain Evidence.`;
+  if (/adapter|unknown|read|limit|cover/.test(q))
+    return ADAPTERS.map(x => `${x.name}: reads ${x.reads.join('; ')}. Limits: ${x.limits.join('; ')}.`).join('\n');
+  return 'I answer follow-ups from the assessment data already computed: try asking about frozen/exploitability, oracle cost, extraction, safeguards/verdict, liquidity, evidence, or adapter limits. Nothing is fabricated beyond the assessment.';
+}
