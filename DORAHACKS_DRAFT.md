@@ -28,7 +28,7 @@ claim. Safeguards move FAIL to WARN (99.94% top-3 bid concentration,
 
 Market: Stellar DeFi protocol/pool operators, asset issuers listing
 collateral, risk/governance/audit teams; wallets/exchanges evaluating
-exposure. Wedge Blend live today; expansion other Stellar protocols,
+exposure. Blend discovered live; any Stellar protocol/pool/asset issuer can check now (user-supplied configuration, live Horizon liquidity, labelled);
 then chains. Current coverage labelled honestly; no customers claimed.
 
 Links: Live https://aegis-stellar-abdulsobs-projects.vercel.app ·

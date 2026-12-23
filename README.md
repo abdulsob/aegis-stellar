@@ -12,8 +12,7 @@ listing collateral, and risk, governance and audit teams. Wallets and
 exchanges can use the same evidence to evaluate exposure before supporting
 an asset. First wedge: Blend lending pools on Stellar (live today).
 Expansion path: other Stellar lending/DEX protocols, then other chains —
-the cross-layer method is chain-agnostic, current live coverage is Blend
-only and is labelled as such in-app. Why now: YieldBlox lost ~$10M in
+the cross-layer method is chain-agnostic, Blend pools are discovered live; any other Stellar protocol, pool operator or asset issuer can check a configuration now in New Assessment — user-supplied parameters assessed against live Horizon order-book liquidity, labelled honestly where no live adapter exists. AMM liquidity excluded. Why now: YieldBlox lost ~$10M in
 Feb 2026 to a configuration, not a contract bug; every new collateral
 listing, cap raise, oracle change or pool unfreeze re-opens the same
 question, and today it is answered by spreadsheets and audits that do not

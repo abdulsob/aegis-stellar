@@ -15,7 +15,7 @@ deployed Soroban registry with recorded hash. Innovation (25) preventive
 cross-layer investigator, not dashboard/audit/incident replay. Market fit
 (25) Stellar DeFi protocol/pool operators, asset issuers listing
 collateral, risk/governance/audit teams, wallets/exchanges evaluating
-exposure; Blend wedge live, expansion Stellar protocols then chains;
+exposure; Blend discovered live; any Stellar protocol/pool/asset issuer can check now via user-supplied configuration against live Horizon liquidity (labelled, no fabricated adapter);
 SDF security standards mapping. No customers claimed. Code quality (20) deterministic server-side engine,
 methodology v1, honest limits, RLS storage foundation.
 Links: live https://aegis-stellar-abdulsobs-projects.vercel.app,
