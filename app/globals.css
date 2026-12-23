@@ -320,3 +320,13 @@ input,select { background:#0a141e; border-color:#2b3e4d; }
   .overview-intro .hero { font-size:35px; max-width:100%; }
   .intro-badge { margin-top:16px; min-width:0; width:max-content; }
 }
+
+
+/* Final workspace refinements */
+.topbar { min-height: 0; flex-wrap: nowrap; }
+.status-dot.status-idle { background: #718391; box-shadow: 0 0 0 4px rgba(113,131,145,.10); }
+.network-live { white-space: nowrap; }
+@media (max-width: 600px) {
+  .topbar { min-height: 56px; }
+  .topbar-status { white-space: nowrap; font-size: 8px; }
+}
