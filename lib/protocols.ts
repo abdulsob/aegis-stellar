@@ -6,6 +6,7 @@
 import { rpc, Contract, TransactionBuilder, Networks, Account, scValToNative, nativeToScVal, Address, xdr } from '@stellar/stellar-sdk';
 import { PoolV2 } from '@blend-capital/blend-sdk';
 import { blendDeployHistory, lpConcentration, aquariusShareToken } from './indexer';
+import { enrichHunt } from './bughunt';
 
 export const TESTNET = {
   blend: { poolFactoryV2:'CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6',
@@ -113,14 +114,14 @@ export async function soroswapPair(id:string){
   const [t0,t1,reserves,supply,name]=await Promise.all([
     sim(id,'token_0'),sim(id,'token_1'),sim(id,'get_reserves'),sim(id,'total_supply'),sim(id,'name')]);
   const concentration=await lpConcentration(id,str(supply),'Soroswap LP token').catch((e:any)=>({error:e.message,complete:false,completenessLabel:'Holder concentration unavailable: '+e.message}));
-  return { kind:'soroswap-pair', adapter:'soroswap', id, name:String(name), concentration,
+  return enrichHunt({ kind:'soroswap-pair', adapter:'soroswap', id, name:String(name), concentration,
     token0:String(t0), token1:String(t1),
     reserves:(reserves as any[]).map(str), lpTotalSupply:str(supply),
     supportLevel:'fully investigated (AMM-appropriate analysis)',
     findings:[`Reserves observed live via pair get_reserves(): ${(reserves as any[]).map(str).join(' / ')} (token_0/token_1 base units).`,
       `LP token is the pair contract; total supply ${str(supply)}. Per-holder share = balance(holder)/total_supply, readable keyless for a named holder.`,
       `LP holder concentration: ${(concentration as any).completenessLabel||'unavailable'}${(concentration as any).top1Pct!=null?`; top holder ${(concentration as any).top1Pct}%, top 3 ${(concentration as any).top3Pct}%, top 10 ${(concentration as any).top10Pct}%`:''}. Source: stellar.expert testnet holders, sum verified against on-chain supply.`],
-    evidence:{source:'Soroban RPC simulation, Soroswap testnet factory/pair, keyless',fetchedAt:new Date().toISOString()} };
+    evidence:{source:'Soroban RPC simulation, Soroswap testnet factory/pair, keyless',fetchedAt:new Date().toISOString()} });
 }
 
 export async function aquariusDiscovery(){
@@ -147,13 +148,13 @@ export async function aquariusPool(id:string){
       ? {complete:false,poolType:st.poolType,completenessLabel:'Concentrated-liquidity pool: positions are not fungible LP tokens; holder concentration not enumerable complete keyless, not claimed.'}
       : {...await lpConcentration(st.shareToken,str(shares),'Aquarius pool share token'),poolType:st.poolType,shareToken:st.shareToken};
   }catch(e:any){ concentration={error:e.message,complete:false,completenessLabel:'Holder concentration unavailable: '+e.message}; }
-  return { kind:'aquarius-pool', adapter:'aquarius', id, concentration,
+  return enrichHunt({ kind:'aquarius-pool', adapter:'aquarius', id, concentration,
     tokens:(tokens as any[]).map(String), reserves:(reserves as any[]).map(str),
     totalShares:str(shares), supportLevel:'fully investigated (AMM-appropriate analysis)',
     findings:[`Reserves observed live via pool get_reserves(): ${(reserves as any[]).map(str).join(' / ')}.`,
       `Total LP shares ${str(shares)}. Per-holder share readable for a named holder via share token balance.`,
       `LP holder concentration: ${concentration.completenessLabel}${concentration.top1Pct!=null?`; top holder ${concentration.top1Pct}%, top 3 ${concentration.top3Pct}%, top 10 ${concentration.top10Pct}%`:''}.`],
-    evidence:{source:'Soroban RPC simulation, Aquarius testnet router/pool, keyless',fetchedAt:new Date().toISOString()} };
+    evidence:{source:'Soroban RPC simulation, Aquarius testnet router/pool, keyless',fetchedAt:new Date().toISOString()} });
 }
 
 export async function protocolPresence(){

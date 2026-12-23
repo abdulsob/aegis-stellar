@@ -6,6 +6,7 @@
 // a live Aegis adapter are assessed as user-supplied configurations against
 // live Stellar DEX liquidity.
 import { assess, recommend, type Config, type Market } from './engine';
+import { enrichHunt, issuerFlags } from './bughunt';
 
 export interface GenericInput {
   protocol: string; pool: string; assetCode: string; assetIssuer: string;
@@ -65,7 +66,7 @@ export async function genericAssessment(input: GenericInput) {
   const before = assess(market, config);
   const rec = recommend(market, config, before);
   const after = assess(market, rec.revised);
-  return { kind: 'generic', mode: 'generic', fetchedAt: new Date().toISOString(),
+  return enrichHunt({ kind: 'generic', marketSnapshot: market, issuerFlags: input.assetIssuer ? await issuerFlags(input.assetIssuer,'testnet').catch(()=>null) : null, mode: 'generic', fetchedAt: new Date().toISOString(),
     network: 'Stellar Testnet', protocol: input.protocol.trim(), pool: input.pool.trim(),
     asset: { code: input.assetCode, issuer: input.assetIssuer || null },
     quoteAsset: quote,
@@ -80,5 +81,5 @@ export async function genericAssessment(input: GenericInput) {
       netExtractionUsd: before.metrics.netExtractionUsd, askClearingCostUsd: before.metrics.askClearing.costUsd,
       availableBorrowingLiquidityUsd: input.poolBorrowableUsd ?? null, honestBorrowUsd: before.metrics.honestBorrow,
       attackerProfitUsd: before.metrics.attackerProfit,
-      reading: 'Simulated consequence under stated assumptions. Potential net extraction is after surrendered collateral, before unverified exit costs. Configuration user-supplied; liquidity observed live on Horizon.' } };
+      reading: 'Simulated consequence under stated assumptions. Potential net extraction is after surrendered collateral, before unverified exit costs. Configuration user-supplied; liquidity observed live on Horizon.' } });
 }

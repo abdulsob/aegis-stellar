@@ -1,4 +1,5 @@
 import { classicLpConcentration } from './indexer';
+import { enrichHunt } from './bughunt';
 // Stellar classic AMM adapter (Horizon liquidity pools, keyless, live).
 // Soroswap/Aquarius Soroban pools: no verified keyless pools API confirmed
 // (Soroswap aggregator requires API key) — not claimed. Classic AMM pools
@@ -25,7 +26,7 @@ export async function investigateAmmPool(id: string) {
   const [a, b] = pool.reserves;
   const ratio = a && b && b.amount > 0 ? a.amount / b.amount : null;
   const concentration = await classicLpConcentration(id, pool.totalShares).catch((e:any)=>({error:e.message,complete:false,completenessLabel:'Holder concentration unavailable: '+e.message}));
-  return { kind: 'amm-pool', concentration, adapter: 'stellar-amm', classification: 'Stellar classic AMM liquidity pool',
+  return enrichHunt({ kind: 'amm-pool', concentration, adapter: 'stellar-amm', classification: 'Stellar classic AMM liquidity pool',
     supportLevel: 'fully investigated (AMM-appropriate analysis)', pool,
     findings: [
       `Reserves observed live: ${pool.reserves.map((x: any) => `${x.amount.toLocaleString('en-GB')} ${x.asset}`).join(' / ')}.`,
@@ -33,5 +34,5 @@ export async function investigateAmmPool(id: string) {
       ratio ? `Reserve ratio ${ratio.toFixed(6)} (first/second asset) — price impact grows as trade size approaches reserve depth; large withdrawals change executable price.` : 'Reserve ratio unavailable.',
       'AMM risks assessed: reserve depth, fee, share/trustline concentration proxy. No oracle, collateral or liquidation model is applied to an AMM pool.',
       `LP holder concentration: ${(concentration as any).completenessLabel}${(concentration as any).top1Pct!=null?`; top holder ${(concentration as any).top1Pct}%, top 3 ${(concentration as any).top3Pct}%`:''}.`],
-    evidence: { source: pool.source, fetchedAt: new Date().toISOString(), poolId: pool.id } };
+    evidence: { source: pool.source, fetchedAt: new Date().toISOString(), poolId: pool.id } });
 }

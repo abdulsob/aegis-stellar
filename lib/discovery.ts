@@ -32,7 +32,7 @@ export async function inspectContract(address: string) {
     const entry: any = await server.getContractData(id, xdr.ScVal.scvLedgerKeyContractInstance());
     const wasmHash = entry?.val?.contract_data?.val?.contract_instance?.executable?.wasm ?? (JSON.stringify(entry?.val??{}).match(/"wasm":"([a-f0-9]{64})"/)?.[1] ?? null);
     return { address: id, exists: true, wasmHash,
-      lastModifiedLedger: entry?.lastModifiedLedgerSeq ?? null,
+      lastModifiedLedger: entry?.lastModifiedLedgerSeq ?? null, liveUntilLedger: entry?.liveUntilLedgerSeq ?? null,
       classification: known ? `Known Blend pool: ${known.name}` : 'Unknown / unclassified contract',
       adapter: known ? 'blend' : 'unknown',
       capability: known

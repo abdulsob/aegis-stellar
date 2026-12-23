@@ -6,6 +6,7 @@ import { ADAPTERS } from './adapters';
 import { liveAssessment } from './live';
 import { discoverAmmPools, investigateAmmPool } from './amm';
 import { protocolPresence, soroswapPair, aquariusPool, TESTNET } from './protocols';
+import { enrichHunt } from './bughunt';
 
 export async function investigate(query: string) {
   const q = (query || '').trim();
@@ -20,6 +21,7 @@ export async function investigate(query: string) {
       catch { try { base.pool = await aquariusPool(q); base.contract = {...contract, classification:'Aquarius pool (testnet)', adapter:'aquarius', capability:'Aquarius adapter: pool tokens, reserves and total shares read live via keyless RPC simulation.'}; }
         catch {} }
     }
+    if (!base.pool && contract.adapter !== 'blend') base.hunt = enrichHunt({ contract }).hunt;
     if (!base.pool && contract.adapter !== 'blend') base.next = 'Use the generic configuration check (New Assessment) with this contract\u2019s parameters, labelled user-supplied, or ask a follow-up about what Aegis can and cannot read.';
     return base;
   }
@@ -62,5 +64,45 @@ export function followUp(question: string, ctx: any) {
     return `Evidence hash for this investigation: ${a?.hash || a?.reportHash || 'see Reports view'}. Verify genuine and tampered reports in Verification; recorded Soroban evidence is in On-chain Evidence.`;
   if (/adapter|unknown|read|limit|cover/.test(q))
     return ADAPTERS.map(x => `${x.name}: reads ${x.reads.join('; ')}. Limits: ${x.limits.join('; ')}.`).join('\n');
+  const hunt = a?.hunt || ctx?.hunt;
+  if (hunt) {
+    const checks = hunt.checks || [];
+    const hit = checks.find((c:any)=> q.includes(c.id.replace(/-/g,' ')) || c.title.toLowerCase().split(' ').filter((w:string)=>w.length>4).some((w:string)=>q.includes(w)));
+    if (/check|bug|overlook|little|doom|hunt/.test(q) || hit) {
+      const list = hit ? [hit] : checks.filter((c:any)=>c.status==='triggered');
+      return (hit ? '' : `${hunt.triggered} triggered, ${hunt.unknown} unknown of ${checks.length} bug-hunt checks. `) +
+        list.map((c:any)=>`[${c.severity}/${c.status}/${c.basis}] ${c.title}: ${c.evidence} Invalidated by: ${c.invalidation} Remediation: ${c.remediation}`).join('\n');
+    }
+    if (/connect|part|depend|map|oracle contract|issuer|factory|router|backstop/.test(q))
+      return hunt.connectedParts.nodes.map((n:any)=>`${n.kind}: ${n.label} — ${n.evidence}`).join('\n') +
+        '\nUnknowns: ' + hunt.connectedParts.unknowns.join(' ');
+    if (/scenario|damage|what if|cap doubl|withdraw|resume|unfreeze/.test(q))
+      return (hunt.damageScenarios.scenarios||[]).map((x:any)=>`${x.name} (${x.change}): ${x.verdict}, attacker profit ${money(x.attackerProfitUsd)}, potential net ${money(x.netExtractionUsd)} before unverified exit costs, coverage ${x.coverage ?? '—'}x`).join('\n') || hunt.damageScenarios.limits;
+    if (/liquidat|shock|drop|health/.test(q))
+      return (hunt.liquidation.shocks||[]).map((x:any)=>`-${x.priceDropPct}%: collateral ${money(x.collateralValueUsd)}, health proxy ${x.healthProxy}, executable ${money(x.executableProceedsUsd)}, shortfall ${money(x.shortfallVsDebtUsd)}`).join('\n') + ' ' + hunt.liquidation.limits;
+    if (/flag|watch|alert|change/.test(q))
+      return 'Proactive flagging watches discovered/registered pools and flags material changes only (admin transition, verdict, cap/c-factor, oracle >=10%, coverage crossing 2x, concentration, new triggered checks) in the flags feed. Walletless in-app watchlist; no email/Telegram integration is claimed.';
+  }
   return 'I answer follow-ups from the assessment data already computed: try asking about frozen/exploitability, oracle cost, extraction, safeguards/verdict, liquidity, evidence, or adapter limits. Nothing is fabricated beyond the assessment.';
+}
+
+// Optional Groq free reasoning, ONLY if a server-side GROQ_API_KEY already
+// exists in the environment (no integration/key is created here). Grounded in
+// the computed investigation JSON, labelled, deterministic answer is fallback.
+export async function followUpSmart(question: string, ctx: any) {
+  const deterministic = followUp(question, ctx);
+  if (!process.env.GROQ_API_KEY) return { answer: deterministic, source: 'deterministic evidence answer (no Groq key configured; none created)' };
+  try {
+    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST',
+      headers: { authorization: `Bearer ${process.env.GROQ_API_KEY}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile', temperature: 0,
+        messages: [{ role: 'system', content: 'Answer only from the supplied Aegis investigation JSON. Never invent data. Preserve: potential net extraction is after surrendered collateral, before unverified exit costs; frozen is not an active exploit; PASS is not universal safety; unknown is never safe.' },
+          { role: 'user', content: `Question: ${question}\nInvestigation JSON (truncated): ${JSON.stringify(ctx).slice(0, 12000)}` }] }),
+      signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error(`Groq ${r.status}`);
+    const j = await r.json();
+    const text = j.choices?.[0]?.message?.content;
+    if (!text) throw new Error('empty Groq answer');
+    return { answer: text, source: 'Groq reasoning over computed evidence (labelled); deterministic evidence answer: ' + deterministic };
+  } catch (e: any) { return { answer: deterministic, source: `deterministic evidence answer (Groq unavailable: ${e.message})` }; }
 }

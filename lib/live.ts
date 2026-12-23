@@ -6,6 +6,7 @@
 // assessment. Registry source labelled; pools that fail to load are reported.
 import { PoolV2 } from '@blend-capital/blend-sdk';
 import { assess, recommend, type Market, type Config } from './engine';
+import { enrichHunt, issuerFlags } from './bughunt';
 export const REGISTRY=[
  {name:'YieldBlox',id:'CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS'},
  {name:'Fixed',id:'CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD'},
@@ -90,7 +91,7 @@ export async function liveAssessment(){
   const before=assess(market,config);
   const rec=recommend(market,config,before);
   const after=assess(market,rec.revised);
-  return {kind:'live',fetchedAt,network:'Stellar Mainnet',protocol:'Blend',
+  return enrichHunt({kind:'live',fetchedAt,marketSnapshot:market,issuerFlags:await issuerFlags(USTRY.issuer,'mainnet').catch(()=>null),network:'Stellar Mainnet',protocol:'Blend',
     oracleMechanism:'Orbit aggregator CAD2MCFUXSNE4NU3G3YQUIWRZYPAUIPN45NHQCEBGJXRGFXU62JQOTUU instance storage read live 22 Dec 2026: StellarOracle=CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M (Reflector Stellar DEX VWAP, 300s). Per-asset max_dev not read by Aegis; previous-window 10% guard is a labelled modelling assumption from YieldBlox reporting, not an observed Orbit setting.',
     registrySource:'Curated Blend pool registry, each pool verified live via Blend SDK + Soroban RPC on this request. Blend SDK exposes no pool enumeration.',
     pools,conditions,focus,observed,config,before,recommendations:rec.actions,after,
@@ -98,5 +99,5 @@ export async function liveAssessment(){
     borrowAsset:primaryBorrow?{asset:primaryBorrow.asset,lFactor:primaryBorrow.lFactor,maxUtil:primaryBorrow.maxUtil,cashUsd:primaryBorrow.cashUsd,utilCapUsd:primaryBorrow.utilCapUsd,note:'Gross extraction is in this asset at oracle price; realising cash depends on its own market liquidity (oUSD has no Horizon USDC bids observed).'}:null,
     headline:{costToMoveOracleUsd:before.metrics.sustainingCost,borrowableAtInflatedPriceUsd:before.metrics.extractableUsd,netExtractionUsd:before.metrics.netExtractionUsd,askClearingCostUsd:before.metrics.askClearing.costUsd,availableBorrowingLiquidityUsd:market.poolBorrowableUsd??null,
       honestBorrowUsd:before.metrics.honestBorrow,attackerProfitUsd:before.metrics.attackerProfit,
-      reading:'Estimated sustaining cost (self-trade VWAP capture repeated per window, labelled 0.5% cost rate) versus gross extractable value capped by cash, max-utilisation, supply cap and collateral/liquidation factors. It excludes ask-book clearing capital and collateral acquisition; potential net extraction after surrendered collateral, before unverified exit costs, is reported separately. Conditional on thin/withdrawn ask liquidity and borrowing being enabled. This pair alone does not decide the verdict.'}};
+      reading:'Estimated sustaining cost (self-trade VWAP capture repeated per window, labelled 0.5% cost rate) versus gross extractable value capped by cash, max-utilisation, supply cap and collateral/liquidation factors. It excludes ask-book clearing capital and collateral acquisition; potential net extraction after surrendered collateral, before unverified exit costs, is reported separately. Conditional on thin/withdrawn ask liquidity and borrowing being enabled. This pair alone does not decide the verdict.'}});
 }
