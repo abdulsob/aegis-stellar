@@ -321,3 +321,20 @@ input:focus, select:focus { border-color: rgba(105,215,223,.55); box-shadow: 0 0
 }
 .hero-exposure .pairlabel { max-width: none; }
 @media (max-width: 600px) { .status-chip { white-space: normal; font-size: 10px; padding: 4px 8px; } }
+
+/* Modelled typography layer: display grotesk headlines/numbers, mono technical labels,
+   Chaos-style blue accent on near-black, Hypernative-style lime reserved for live/verified. */
+:root { --cyan: #6ea8ff; --cyan-soft: rgba(110,168,255,.12); --green: #b6f09c; --bg: #05080d; --sidebar: #070c13; --surface: #0b1220; }
+h1, h2, .logo, .hero, .big, .verdict, .hero-number, .transform-verdict, .compare-head b, .topbar-title {
+  font-family: var(--font-display), 'Zalando Sans', Inter, system-ui, sans-serif; font-weight: 600;
+}
+.hero-number, .transform-verdict { font-weight: 700; letter-spacing: -.03em; }
+.overview-intro .hero { font-weight: 600; letter-spacing: -.035em; }
+.eyebrow, .side-nav .navlabel, .tag, .status-chip, .pairlabel, th, .network-live, .brand-caption, .topbar-kicker {
+  font-family: var(--font-mono), 'IBM Plex Mono', ui-monospace, monospace; text-transform: uppercase;
+}
+th { font-size: 10px; letter-spacing: .12em; color: var(--quiet); }
+.network-live { color: var(--green); }
+body { background: radial-gradient(1100px 520px at 78% -120px, rgba(53,111,201,.16), transparent 60%), radial-gradient(700px 380px at -10% 30%, rgba(182,240,156,.04), transparent 55%), var(--bg); }
+.btn { background: #356fc9; color: #fff; box-shadow: 0 10px 26px rgba(53,111,201,.35); }
+a { color: var(--cyan); }
