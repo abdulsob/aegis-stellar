@@ -1,7 +1,30 @@
 # Aegis — Preventive DeFi Security for Stellar
 
-**Discover / Assess and verify / Prove.** Aegis is a live Stellar security
-investigator. Open it and it connects to Stellar mainnet (read-only),
+**Live app: https://aegis-stellar-abdulsobs-projects.vercel.app**
+**Repository: https://github.com/abdulsob/aegis-stellar**
+
+**Discover / Assess and verify / Prove.** Aegis is preventive DeFi security
+for Stellar: it answers, before funds are exposed, "should this collateral
+configuration be accepted, resumed or unfrozen — and what must change first?"
+
+**Who it is for.** Stellar DeFi protocol and pool operators, asset issuers
+listing collateral, and risk, governance and audit teams. Wallets and
+exchanges can use the same evidence to evaluate exposure before supporting
+an asset. First wedge: Blend lending pools on Stellar (live today).
+Expansion path: other Stellar lending/DEX protocols, then other chains —
+the cross-layer method is chain-agnostic, current live coverage is Blend
+only and is labelled as such in-app. Why now: YieldBlox lost ~$10M in
+Feb 2026 to a configuration, not a contract bug; every new collateral
+listing, cap raise, oracle change or pool unfreeze re-opens the same
+question, and today it is answered by spreadsheets and audits that do not
+cross-check oracle price against executable market liquidity.
+
+**Innovation, plainly:** cross-layer oracle-to-liquidity exposure analysis.
+Audits check contracts, dashboards show prices, monitors alert after the
+fact. Aegis joins oracle mechanism + executable DEX depth + pool factors/
+caps/liquidity into one quantified simulation: cost to move and sustain a
+manipulated oracle price versus realistically extractable value, safeguard
+before/after retest, and a Soroban-recorded proof hash anyone can verify. Open it and it connects to Stellar mainnet (read-only),
 discovers Blend pools itself, identifies potential exposures, explains the
 evidence and financial implications, tests safeguards before/after, and
 records the assessment hash on Soroban testnet. The judge does not need to
@@ -21,9 +44,8 @@ npm run demo:live                               # live Blend + Horizon CLI snaps
 No wallet, account or API key needed. Live assessment runs on open.
 
 ## Live application
-Vercel production URL: _pending deployment by founder/parent (Vercel team
-`abdulsobs-projects` connected 22 Dec 2026; project creation after GitHub
-repo exists)._ Deploy-ready: `vercel.json`, Next.js, env in `.env.example`.
+Production: https://aegis-stellar-abdulsobs-projects.vercel.app
+(public, no wallet/account; live assessment on open).
 
 ## What it does
 1. **Discover** — curated Blend pool registry, each pool verified live via
@@ -72,13 +94,14 @@ print $0.1354 in the 22 Dec specimen); see METHODOLOGY.md.
 - Source: `contracts/aegis-evidence/` (`record(hash,verdict,method_version,timestamp)`, `get(hash)`).
 
 ## Storage
-Supabase PostgreSQL + Storage foundation: migrations in `supabase/migrations/`
+Supabase PostgreSQL + Storage (Aegis project, separate from any other
+product's): migrations in `supabase/migrations/`
 (protocols, pools, assessments, observations, findings, scenarios, safeguards,
 verifications, evidence, methodologies; indexes; RLS public-read published,
-service-role writes; buckets for reports/snapshots). Aegis needs its OWN
-Supabase project (free tier) — never Scout (product)'s. Until provisioned,
-the app runs with a clearly labelled in-memory/JSON repository and reports
-persistence status honestly; engine calculations never depend on the DB.
+service-role writes; buckets for reports/snapshots). Provisioned and live-verified 23 Dec 2026 (migrations applied, private
+buckets, report persistence retrieved across fresh requests). If storage
+is unavailable the app labels its fallback honestly; engine calculations
+never depend on the DB.
 Structured JSON export is the report format and hash input. Historical
 comparison (previous assessment, exposure change) is in Reports.
 

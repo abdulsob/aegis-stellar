@@ -13,12 +13,16 @@ is supporting validation only.
 Judging map: Working product (30) live app, one-command run, 14 tests,
 deployed Soroban registry with recorded hash. Innovation (25) preventive
 cross-layer investigator, not dashboard/audit/incident replay. Market fit
-(25) Blend pool operators deciding collateral onboarding; SDF security
-standards mapping. Code quality (20) deterministic server-side engine,
+(25) Stellar DeFi protocol/pool operators, asset issuers listing
+collateral, risk/governance/audit teams, wallets/exchanges evaluating
+exposure; Blend wedge live, expansion Stellar protocols then chains;
+SDF security standards mapping. No customers claimed. Code quality (20) deterministic server-side engine,
 methodology v1, honest limits, RLS storage foundation.
-Links: live Vercel URL (pending), public GitHub (pending), Soroban contract
+Links: live https://aegis-stellar-abdulsobs-projects.vercel.app,
+public GitHub https://github.com/abdulsob/aegis-stellar, Soroban contract
 CCNSA73PPIKJL4NTMLPZYAZIP2NRYQSXASOIWIFHMTHKSX7VEMNIELT2, record tx
-428b51836bc3a5e2c770c027681cf2863f144f9a525b5eedb777f4473aa6c1df, demo video (pending).
+428b51836bc3a5e2c770c027681cf2863f144f9a525b5eedb777f4473aa6c1df, demo video pending founder recording (DEMO_SCRIPT.md).
+Audit: ALIGNMENT_AUDIT.md. Draft copy: DORAHACKS_DRAFT.md.
 Live finding (22 Dec 2026): conditional configuration exposure in
 Blend Orbit, ~$160,277 potential net extraction before unverified oUSD
 exit costs if borrowing resumes and ask liquidity withdraws; pool Admin
