@@ -342,3 +342,35 @@ input,select { background:#0a141e; border-color:#2b3e4d; }
   .scroll td, .scroll th { padding: 9px 7px; font-size: 12px; overflow-wrap: anywhere; }
   .scroll td.num, .scroll th.num { white-space: normal; }
 }
+
+
+/* Phone navigation and conditional finding clarity */
+.verdict.CONDITIONAL { color: var(--amber); font-size: 18px; letter-spacing: .045em; }
+.condition-banner {
+  display:flex; align-items:flex-start; gap:12px; margin:14px 0 16px; padding:13px 15px;
+  border:1px solid rgba(244,189,88,.28); border-radius:11px; background:rgba(244,189,88,.065);
+}
+.condition-pill {
+  flex:0 0 auto; padding:5px 8px; border:1px solid rgba(244,189,88,.35); border-radius:6px;
+  color:#f4c875; font-size:9px; font-weight:800; letter-spacing:.09em; white-space:nowrap;
+}
+.condition-banner b { display:block; color:#f2e5c8; font-size:13px; line-height:1.35; }
+.condition-banner p { margin:3px 0 0; color:#b9ad91; font-size:12px; line-height:1.5; }
+@media (max-width: 900px) {
+  .side-nav { flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; white-space:nowrap; }
+  .side-nav .navgroup { flex:0 0 auto; flex-wrap:nowrap; }
+}
+@media (max-width: 600px) {
+  .sidebar { padding:9px 13px 8px; }
+  .brand-lockup { padding:0 2px 8px; }
+  .side-nav { gap:7px; padding:0 0 5px; }
+  .side-nav .navgroup { gap:5px; }
+  .side-nav button { min-height:40px; padding:8px 10px; font-size:11px; }
+  .workspace main { padding:20px 15px 38px; }
+  .overview-intro { margin:0 0 17px; }
+  .overview-intro .hero { font-size:clamp(31px, 8.3vw, 35px); line-height:1.08; }
+  .condition-banner { gap:9px; padding:11px; }
+  .condition-pill { font-size:8px; padding:5px 6px; }
+  .condition-banner b { font-size:12px; }
+  .condition-banner p { font-size:11px; }
+}
