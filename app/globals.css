@@ -330,3 +330,15 @@ input,select { background:#0a141e; border-color:#2b3e4d; }
   .topbar { min-height: 56px; }
   .topbar-status { white-space: nowrap; font-size: 8px; }
 }
+}
+
+/* Redesign verification fixes, 23 Dec 2026: tap targets + phone tables */
+@media (max-width: 900px) {
+  .side-nav button { min-height: 44px; font-size: 12px; padding: 10px 12px; }
+}
+@media (max-width: 600px) {
+  .side-nav button { min-height: 44px; font-size: 12px; padding: 10px 11px; }
+  .scroll table { min-width: 0; width: 100%; }
+  .scroll td, .scroll th { padding: 9px 7px; font-size: 12px; overflow-wrap: anywhere; }
+  .scroll td.num, .scroll th.num { white-space: normal; }
+}
