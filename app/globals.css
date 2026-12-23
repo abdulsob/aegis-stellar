@@ -133,3 +133,4 @@ th,td{padding:10px 6px;font-size:13.5px}.pool-map{grid-template-columns:1fr}
 h1,h2,.logo,.pool-name,.transform-verdict,.topbar-title,.hero-number,.stat-tile b{text-align:left;word-spacing:normal}
 
 @media(max-width:900px){.proof-card{order:-1}.proof-hero{gap:22px}}
+.investigate-card{margin-bottom:18px}.inv-row{display:flex;gap:10px;margin:14px 0}.inv-row input{flex:1;min-height:48px;padding:0 16px;border:1px solid #ccd6f2;border-radius:999px;font:inherit;background:#fff}.inv-chips{display:flex;flex-wrap:wrap;gap:8px}.inv-result{margin-top:16px;border-top:1px solid #e3e9f7;padding-top:14px}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}@media(max-width:640px){.inv-row{flex-direction:column}.inv-row .btn{min-height:48px}}

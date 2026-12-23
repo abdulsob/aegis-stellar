@@ -47,7 +47,7 @@ const LABELS: Record<View, string> = {
   investigations: 'Investigations', verify: 'Verification', reports: 'Reports', evidence: 'On-chain Evidence',
 };
 const STAGES = [
-  'Connecting to Stellar mainnet…',
+  'Loading mainnet regression specimen (labelled)…',
   'Discovering and verifying Blend pools live…',
   'Inspecting the oracle and Stellar DEX liquidity…',
   'Stress-testing the configuration…',
@@ -133,6 +133,7 @@ export default function Page() {
   const [generic, setGeneric] = useState<any>(null);
   const [gForm, setGForm] = useState({protocol:'',pool:'',assetCode:'',assetIssuer:'',cap:100000,cFactor:0.8,lFactor:0.95,oracleType:'dex-vwap',guardType:'previous-window',oraclePrice:'',poolBorrowableUsd:''});
   const [gErr, setGErr] = useState('');
+  const [invQuery,setInvQuery]=useState(''); const [inv,setInv]=useState<any>(null); const [invErr,setInvErr]=useState(''); const [followQ,setFollowQ]=useState(''); const [followA,setFollowA]=useState('');
   const prefilled = useRef(false);
 
   async function loadLive() {
@@ -203,6 +204,19 @@ export default function Page() {
     } catch(e:any){ setGErr(e.message||'Generic assessment failed'); }
     setBusy('');
   }
+
+  async function runInvestigate(q?:string){
+    const query=(q??invQuery).trim(); if(!query){setInvErr('Describe an investigation, search a protocol or pool, or paste a contract address.');return;}
+    setInvErr(''); setBusy('investigate'); setFollowA('');
+    try{const r=await fetch('/api/investigate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query})});
+      const j=await r.json(); if(!r.ok)throw new Error(j.detail||j.error||'Investigation failed'); setInv(j);
+    }catch(e:any){setInvErr(e.message||'Investigation failed');} setBusy('');
+  }
+  async function runFollow(){
+    if(!followQ.trim())return;
+    const r=await fetch('/api/investigate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question:followQ,context:inv?.assessment||d||{}})});
+    const j=await r.json(); setFollowA(j.answer||j.detail||'No answer available.');
+  }
   async function verify(kind: 'genuine' | 'tamper') {
     if (!d) return;
     const copy = JSON.parse(JSON.stringify(d)); delete copy.reportHashSha256;
@@ -228,7 +242,7 @@ export default function Page() {
         <button className="btn" onClick={loadLive} disabled={busy === 'live'}>{busy === 'live' ? 'Retrying…' : 'Retry live assessment'}</button></div>}
       {loading && <div className="card" aria-live="polite"><p className="sub">{STAGES[stage]}</p>
         <div className="skeleton" /><div className="skeleton short" />
-        <p className="small">Live mainnet reads usually take 10–20 seconds. No wallet or account is needed.</p></div>}
+        <p className="small">Live testnet reads usually take 10–20 seconds. No wallet or account is needed.</p></div>}
     </>
   );
 
@@ -257,7 +271,7 @@ export default function Page() {
           </div>
         ))}
       </nav>
-      <div className="sidebar-bottom" aria-live="polite"><span className={`status-dot ${connectionClass}`} /> STELLAR MAINNET <span className="network-live">{connectionLabel}</span></div>
+      <div className="sidebar-bottom" aria-live="polite"><span className={`status-dot ${connectionClass}`} /> STELLAR TESTNET <span className="network-live">{connectionLabel}</span></div>
     </aside>
     <div className="workspace">
       <header className="topbar">
@@ -266,12 +280,54 @@ export default function Page() {
       </header>
       <main>
       {view === 'overview' && <section>
+
+        <div className="card investigate-card">
+          <p className="eyebrow">Open investigation · Stellar DeFi</p>
+          <h2>What do you want to investigate?</h2>
+          <p className="small">Search a protocol or pool, paste a contract address (C…), or describe the investigation. Blend is the first full adapter, not the boundary: unknown contracts are classified honestly, and any protocol, pool or asset issuer can run the generic configuration check.</p>
+          <div className="inv-row">
+            <label className="sr-only" htmlFor="inv-query">Investigation search</label>
+            <input id="inv-query" value={invQuery} onChange={e=>setInvQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')runInvestigate();}} placeholder="Blend Orbit pool · Soroswap · paste contract address · is this oracle supported by liquidity?" />
+            <button className="btn" onClick={()=>runInvestigate()} disabled={busy==='investigate'}>{busy==='investigate'?'Investigating…':'Investigate'}</button>
+          </div>
+          <div className="inv-chips">
+            {['Find Blend lending pools','Orbit pool','Soroswap','Aquarius','Phoenix'].map(c=><button key={c} className="btn ghost small-btn" onClick={()=>{setInvQuery(c);runInvestigate(c);}}>{c}</button>)}
+            <button className="btn ghost small-btn" onClick={()=>setView('assess')}>Check any protocol / issuer →</button>
+          </div>
+          {invErr&&<p className="note" role="alert">{invErr}</p>}
+          {inv&&<div className="inv-result" aria-live="polite">
+            {inv.contract&&<><h3>{inv.contract.classification}</h3>
+              <p className="small"><code className="hash">{inv.contract.address}</code></p>
+              <p>Exists on Stellar Testnet: <b>{inv.contract.exists?'yes, verified live':'not found / unreadable'}</b>{inv.contract.wasmHash&&<> · Wasm hash <code className="hash">{inv.contract.wasmHash.slice(0,16)}…</code></>}</p>
+              <p className="small">{inv.contract.capability} Source: {inv.contract.source}.</p></>}
+            {inv.pools?.length>0&&<><h3>Pools found</h3>{inv.pools.map((x:any)=><p key={x.id}><b>{x.name}</b> <span className="small">{x.label} · <code className="hash">{x.id.slice(0,10)}…</code></span> <button className="btn ghost small-btn" onClick={()=>runInvestigate(x.id)}>Investigate</button></p>)}</>}
+            {inv.protocols?.length>0&&<><h3>Protocols</h3>{inv.protocols.map((x:any)=><p key={x.name}><b>{x.name}</b> <span className="small">{x.type} · adapter: {x.adapter} · {x.label}</span></p>)}</>}
+            {inv.assets?.length>0&&<><h3>Assets discovered (Horizon)</h3>{inv.assets.map((x:any,i:number)=><p key={i}><b>{x.code}</b> <span className="small">issuer <code className="hash">{x.issuer?.slice(0,10)}…</code> · {x.source}</span></p>)}</>}
+            {inv.assessment&&<p><b>Assessment:</b> {inv.assessment.focus?.pool} · verdict {inv.assessment.before?.verdict} · potential net {$(inv.assessment.headline?.netExtractionUsd)} before unverified exit costs · {inv.assessment.currentExploitability||''}</p>}
+            {inv.ammPools?.length>0&&<><h3>Stellar AMM pools discovered live (Horizon)</h3>{inv.ammPools.slice(0,5).map((x:any)=><p key={x.id}><b>{x.reserves.map((r:any)=>r.asset).join(' / ')}</b> <span className="small">fee {x.feeBp}bp · {x.totalTrustlines} trustlines · {x.source}</span> <button className="btn ghost small-btn" onClick={()=>runInvestigate(x.id)}>Investigate pool</button></p>)}</>}
+            {inv.presence&&<><h3>Testnet protocol presence, verified live</h3>
+              <p><b>Blend:</b> <span className="small">{inv.presence.blend?.poolDetails?inv.presence.blend.poolDetails.map((x:any)=>`${x.name||x.id.slice(0,8)} (${x.verifiedLive?'verified live':'unreadable'})`).join(' · '):inv.presence.blend?.error} — {inv.presence.blend?.completeness}</span></p>
+              <p><b>Soroswap:</b> <span className="small">{inv.presence.soroswap?.totalPairs!=null?`${inv.presence.soroswap.totalPairs} pairs enumerable via factory` : inv.presence.soroswap?.error} {inv.presence.soroswap?.sampledPairs?.map((x:any)=><button key={x.id} className="btn ghost small-btn" onClick={()=>runInvestigate(x.id)}>{x.name||x.id.slice(0,8)}</button>)}</span></p>
+              <p><b>Aquarius:</b> <span className="small">router {inv.presence.aquarius?.contractName||inv.presence.aquarius?.error} · sample pair pools: {inv.presence.aquarius?.samplePair?.pools?.length??0} {inv.presence.aquarius?.samplePair?.pools?.slice(0,3).map((id:string)=><button key={id} className="btn ghost small-btn" onClick={()=>runInvestigate(id)}>{id.slice(0,8)}…</button>)}</span></p>
+              <p><b>Phoenix:</b> <span className="small">{inv.presence.phoenix?.evidence}</span></p></>}
+            {inv.pool&&<><h3>{inv.pool.name||inv.contract?.classification}</h3><p className="small">{inv.pool.supportLevel} · adapter {inv.pool.adapter} · reserves {(inv.pool.reserves||[]).join(' / ')}</p>{inv.pool.findings?.map((f:string,i:number)=><p key={i}>{f}</p>)}</>}
+            {inv.kind==='amm-pool'&&<><h3>{inv.classification}</h3><p className="small">{inv.supportLevel} · adapter {inv.adapter}</p>{inv.findings.map((f:string,i:number)=><p key={i}>{f}</p>)}</>}
+            {inv.next&&<p className="small">{inv.next}</p>}
+            <div className="inv-row">
+              <label className="sr-only" htmlFor="follow-q">Follow-up question</label>
+              <input id="follow-q" value={followQ} onChange={e=>setFollowQ(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')runFollow();}} placeholder="Follow up: is it exploitable today? what safeguards? evidence?" />
+              <button className="btn ghost" onClick={runFollow}>Ask</button>
+            </div>
+            {followA&&<p className="note">{followA}</p>}
+            <p className="small">Adapters: Blend full · Soroswap testnet · Aquarius testnet · Stellar classic AMM · generic configuration · unknown contract (existence/wasm only). Phoenix testnet absent/unverified. Aegis discloses what it cannot yet analyse; financial semantics are never guessed.</p>
+          </div>}
+        </div>
         {liveGate}
         {d && <>
           <div className="proof-hero">
             <div>
-              <p className="eyebrow">Preventive DeFi security · Stellar / Blend · live</p>
-              <h1>Check the configuration.<span className="accent-line">Before funds are exposed.</span></h1>
+              <p className="eyebrow">Preventive DeFi security · Stellar Testnet · walletless</p>
+              <h1>Investigate Stellar DeFi<span className="accent-line">before risk becomes reality.</span></h1>
               <p className="hero-lede">For Stellar DeFi protocol and pool operators, asset issuers listing collateral, and risk, governance and audit teams deciding whether a configuration is safe to accept, resume or unfreeze — starting with Blend, built to expand across Stellar protocols and chains. Wallets and exchanges can use the same evidence to evaluate exposure before supporting an asset. Aegis cross-checks the oracle against executable Stellar DEX liquidity — the cross-layer gap where a cheap manipulated price can unlock real borrowing — stress-tests it, tests safeguards, and records the evidence. Advisory and verification only.</p>
               <p className="hero-proof-line">Live assessment · {fmtDate(d.fetchedAt)} · no wallet, no account.</p>
               <div className="actions">
@@ -392,7 +448,7 @@ export default function Page() {
             <p className="note">{conditionalWording || d.currentExploitability}</p>
 
             <div className="stage-rail" aria-label="Assessment stages">
-              <div className="stage"><span className="stage-num">01 · OBSERVE</span><b>Live condition</b><span>Pool, oracle and market read from Stellar mainnet.</span></div>
+              <div className="stage"><span className="stage-num">01 · OBSERVE</span><b>Live condition</b><span>Mainnet specimen: pool, oracle and market read from Stellar mainnet, labelled historical.</span></div>
               <div className="stage"><span className="stage-num">02 · IDENTIFY</span><b>Exposure</b><span>Cross-layer weakness ranked by severity.</span></div>
               <div className="stage"><span className="stage-num">03 · SIMULATE</span><b>Consequence</b><span>Defined scenario, assumptions disclosed.</span></div>
               <div className="stage"><span className="stage-num">04 · VERIFY</span><b>Evidence</b><span>Hash recorded and independently checkable.</span></div>
@@ -568,7 +624,7 @@ export default function Page() {
         <div className="card"><h2>Soroban evidence registry (testnet)</h2>
           <p className="sub">A report's hash, verdict code and methodology version can be recorded on Soroban testnet so anyone can verify the assessment was not altered. The registry records evidence; it does not secure Blend and it is not enforcement.</p>
           <ol className="timeline">
-            <li><b>Assess live</b><span>Fresh Stellar mainnet data, simulated consequence separated from observed condition.</span></li>
+            <li><b>Assess live</b><span>Testnet investigation data; mainnet specimen labelled. Simulated consequence separated from observed condition.</span></li>
             <li><b>Hash the report</b><span>SHA-256 over the structured report; any change breaks the hash.</span></li>
             <li><b>Record on Soroban testnet</b><span>Hash, verdict code and methodology version recorded as evidence.</span></li>
             <li><b>Verify independently</b><span>Genuine report must match; tampered verdict must fail.</span></li>
@@ -599,7 +655,7 @@ export default function Page() {
       </section>}
     </main>
     <footer>
-      <p className="small">Aegis — preventive DeFi security for Stellar/Blend · methodology version {b?.methodVersion ?? 1} · advisory and verification only, never enforcement, never a claim of universal safety. Evidence registry on Soroban testnet; live data read from Stellar mainnet.</p>
+      <p className="small">Aegis — preventive DeFi security for Stellar/Blend · methodology version {b?.methodVersion ?? 1} · advisory and verification only, never enforcement, never a claim of universal safety. Operating environment Stellar Testnet: investigation and evidence on testnet, walletless. Mainnet Orbit/YieldBlox shown only as labelled historical regression specimens.</p>
     </footer>
     </div>
   </div>;
