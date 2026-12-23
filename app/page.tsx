@@ -114,6 +114,10 @@ export default function Page() {
     fetch('/api/reports').then(r => r.json()).then(setReports).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Keep the active view visible in the horizontal nav on tablet/mobile.
+  useEffect(() => {
+    document.querySelector('.side-nav button.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [view]);
   // Prefill the form from the live focus condition once, never overwriting edits.
   useEffect(() => {
     if (live?.config && !prefilled.current) {
