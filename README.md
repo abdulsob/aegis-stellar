@@ -12,7 +12,9 @@ listing collateral, and risk, governance and audit teams. Wallets and
 exchanges can use the same evidence to evaluate exposure before supporting
 an asset. First wedge: Blend lending pools on Stellar (live today).
 Expansion path: other Stellar lending/DEX protocols, then other chains —
-the cross-layer method is chain-agnostic, Blend pools are discovered live; any other Stellar protocol, pool operator or asset issuer can check a configuration now in New Assessment — user-supplied parameters assessed against live Horizon order-book liquidity, labelled honestly where no live adapter exists. AMM liquidity excluded. Why now: YieldBlox lost ~$10M in
+the cross-layer method is chain-agnostic, Blend pools are discovered live; any other Stellar protocol, pool operator or asset issuer can check a configuration now in New Assessment — user-supplied parameters assessed against live Horizon order-book liquidity, labelled honestly where no live adapter exists (in that generic check,
+AMM liquidity is excluded and disclosed; dedicated Blend/Soroswap/
+Aquarius/classic-AMM adapters read AMM state directly). Why now: YieldBlox lost ~$10M in
 Feb 2026 to a configuration, not a contract bug; every new collateral
 listing, cap raise, oracle change or pool unfreeze re-opens the same
 question, and today it is answered by spreadsheets and audits that do not
@@ -36,7 +38,7 @@ validation, not the main experience.
 ## Run (one command)
 ```bash
 npm install && npm run build && npm run start   # http://localhost:3000
-npm test                                        # 14 tests
+npm test                                        # 37 tests
 npm run demo                                    # YieldBlox replay, offline CLI
 npm run demo:live                               # live Blend + Horizon CLI snapshot
 ```
@@ -47,15 +49,25 @@ Production: https://aegis-stellar-abdulsobs-projects.vercel.app
 (public, no wallet/account; live assessment on open).
 
 ## What it does
-1. **Discover** — Blend testnet pools discovered live via backstop
-   `reward_zone()` + pool-factory `deploy` events; Soroswap pairs enumerated
-   via factory `all_pairs_length/all_pairs(i)`; Aquarius pools via router
-   `get_pools(sorted tokens)` — all keyless RPC simulation. Mainnet Blend
-   curated registry auto-verified live per request (enumeration is partial:
-   emissions subset + RPC retention; no complete on-chain registry exists).
-   Phoenix has no published testnet deployment — labelled absent. See
-   RESOLVE_LIMITS.md. (Blend SDK exposes no enumeration;
-   source labelled in-app). YieldBlox, Fixed, Fixed v2.1, Orbit.
+1. **Discover** — open investigation of any protocol, pool, contract or
+   asset, walletless on Stellar testnet. Blend testnet enumeration is
+   complete: factory `deploy` event history (220 events scanned, 220 pools
+   deployed, cursor-paginated, unioned with backstop `reward_zone()` + RPC
+   retention events; detail-load bounded to the reward/retention subset,
+   coverage labelled). Soroswap pairs enumerated via factory
+   `all_pairs_length/all_pairs(i)`; Aquarius pools via router
+   `get_pools(sorted tokens)`; Stellar classic AMM pools via Horizon
+   `/liquidity_pools` — all keyless. LP concentration (Soroswap, Aquarius,
+   classic AMM) is claimed complete only when holder balances sum exactly
+   to on-chain total supply/shares, otherwise labelled Partial; Aquarius
+   concentrated positions are not fungible LP tokens and are labelled not
+   enumerable. Phoenix has no published testnet deployment — labelled
+   absent/unverified, no adapter claimed. Mainnet Blend curated registry
+   (YieldBlox, Fixed, Fixed v2.1, Orbit) is auto-verified live per request
+   and labelled a historical regression specimen: complete mainnet Blend
+   history and mainnet LP concentration require a paid indexer and are
+   **not claimed** (stellar.expert mainnet is paid; RPC retention ~7 days).
+   Evidence: RESOLVE_LIMITS.md, RESOLVE_INDEXER.md.
 2. **Inspect** — collateral/liquidation factors, supply caps, oracle prices,
    pool status, available borrowing liquidity.
 3. **Cross-check** — oracle vs executable Horizon bid depth, trade window.
@@ -116,6 +128,26 @@ Blend SDK + Stellar RPC + Horizon · Supabase Postgres/Storage ·
 Soroban testnet evidence. Env: see `.env.example` (no secrets in repo).
 
 Methodology: METHODOLOGY.md. Submission prep: SUBMISSION.md.
+Demo: DEMO_SCRIPT.md (one story, 2:30, live numbers read from screen) +
+RECORDING_CHECKLIST.md.
+
+## Judging alignment (Stellar Hacks: Full Orbit)
+- **Working product (30)** — live production app above, walletless testnet
+  operating environment, one-command run, 37 tests, open investigation
+  across Blend (220 testnet pools enumerated complete) / Soroswap /
+  Aquarius / classic AMM with LP concentration, 18-check bug hunt,
+  proactive flags, deployed Soroban evidence registry with recorded hash.
+- **Innovation (25)** — preventive cross-layer oracle-to-liquidity
+  investigator: connected-parts map, quantified manipulation economics,
+  safeguard before/after retest, verifiable proof — not a dashboard,
+  audit, or incident replay.
+- **Market fit (25)** — Stellar DeFi protocol/pool operators, asset
+  issuers listing collateral, risk/governance/audit teams,
+  wallets/exchanges evaluating exposure; any Stellar protocol, pool or
+  issuer can check a configuration now. No customers claimed.
+- **Code quality (20)** — deterministic server-side engine, methodology
+  v1, honest limits (Phoenix absent; mainnet complete history/LP
+  concentration need a paid indexer, not claimed), RLS storage.
 
 
 ## Network configuration (explicit)

@@ -3,8 +3,9 @@ Deadline 29 Dec 2026 21:00 WAT.
 
 Title: Aegis — Preventive DeFi Security for Stellar
 One-liner: Check the configuration before funds are exposed: Aegis
-discovers live Blend pools, quantifies cross-layer oracle-to-liquidity
-exposure, tests safeguards, and proves the assessment on Soroban.
+discovers live Stellar DeFi pools, quantifies cross-layer
+oracle-to-liquidity exposure, hunts overlooked configurations, flags
+material changes, tests safeguards, and proves the assessment on Soroban.
 
 Problem: YieldBlox lost ~$10M (Feb 2026) to a pool configuration, not a
 contract bug. Audits check contracts, dashboards show prices, monitors
@@ -13,34 +14,60 @@ collateral factors, caps and borrowing liquidity into one quantified
 pre-decision check.
 
 Solution / innovation: cross-layer oracle-to-liquidity exposure
-analysis, live-first. Open Aegis: it discovers Blend pools on Stellar
-mainnet, cross-checks oracle vs executable Horizon depth, simulates
-cost to move+sustain a manipulated price vs realistically extractable
-value, gives a policy verdict, retests safeguards before/after, records
-the report hash on Soroban testnet. Advisory + verification only.
+analysis, live-first, walletless on Stellar testnet. Open Aegis and
+investigate any protocol, pool, contract or asset: Blend (all 220
+testnet pools enumerated complete from factory deploy history),
+Soroswap, Aquarius and Stellar classic AMM are discovered live, with LP
+concentration claimed complete only when holder balances sum exactly to
+on-chain supply. Phoenix has no published testnet deployment and is
+labelled absent — no fabricated adapter. Aegis maps the connected
+parts, runs an 18-check bug hunt, cross-checks oracle vs executable
+depth, simulates cost to move+sustain a manipulated price vs
+realistically extractable value, gives a policy verdict, retests
+safeguards before/after, proactively flags material changes in watched
+pools, and records the report hash on Soroban testnet. Mainnet
+Orbit/YieldBlox are labelled historical regression specimens. Advisory
++ verification only; Aegis does not block transactions.
 
 Live finding: conditional configuration exposure in Blend Orbit.
 If borrowing resumes and concentrated USTRY ask liquidity withdraws,
-model estimates ~$160,277 potential net extraction before unverified
-oUSD exit costs. Pool currently Admin Frozen — not an active-exploit
-claim. Safeguards move FAIL to WARN (99.94% top-3 bid concentration,
-2.00x coverage remain). Reassessed live, never hardcoded.
+the model estimates approximately $160,277 potential net extraction
+before unverified oUSD exit costs (22 Dec 2026 specimen; reassessed
+live on every load, never hardcoded — read the live number in the app).
+Pool currently Admin Frozen — not an active-exploit claim. Safeguards
+move FAIL to WARN (99.94% top-3 bid concentration and exactly 2.00x
+coverage remained in the specimen).
 
 Market: Stellar DeFi protocol/pool operators, asset issuers listing
 collateral, risk/governance/audit teams; wallets/exchanges evaluating
-exposure. Blend discovered live; any Stellar protocol/pool/asset issuer can check now (user-supplied configuration, live Horizon liquidity, labelled);
-then chains. Current coverage labelled honestly; no customers claimed.
+exposure. Any Stellar protocol/pool/asset issuer can check now
+(user-supplied configuration, live Horizon liquidity, labelled); then
+other chains. Current coverage labelled honestly; no customers claimed.
+
+Limits, stated plainly: mainnet complete Blend history and mainnet LP
+concentration require a paid indexer and are not claimed; Aquarius
+concentrated positions are labelled not enumerable; no email/Telegram
+alerts; PASS means implemented tests passed under stated assumptions,
+never universally safe.
+
+Judging alignment: Working product (30) live walletless app, open
+investigation, 18-check bug hunt, flags, Soroban proof, 37 tests ·
+Innovation (25) preventive cross-layer investigator, not dashboard/
+audit/replay · Market fit (25) operators, issuers, risk/governance
+teams above · Code quality (20) deterministic server-side engine,
+methodology v1, honest limits, RLS storage.
 
 Links: Live https://aegis-stellar-abdulsobs-projects.vercel.app ·
 Repo https://github.com/abdulsob/aegis-stellar · Soroban contract
 CCNSA73PPIKJL4NTMLPZYAZIP2NRYQSXASOIWIFHMTHKSX7VEMNIELT2 · Record tx
 428b51836bc3a5e2c770c027681cf2863f144f9a525b5eedb777f4473aa6c1df ·
-Demo video: pending founder recording (script DEMO_SCRIPT.md).
-Run: npm install && npm run build && npm run start; npm test (14).
+Demo video: pending founder recording (DEMO_SCRIPT.md,
+RECORDING_CHECKLIST.md).
+Run: npm install && npm run build && npm run start; npm test (24).
 
 ## Bug-hunt layer and proactive flagging
 
-Every investigation now maps its connected parts (pool, reserves/assets,
+Every investigation maps its connected parts (pool, reserves/assets,
 oracle, liquidity venues, factory/router/backstop, issuers, dependencies)
 with live evidence and named unknowns, then runs an 18-check bug-hunt
 library for overlooked configurations: stale oracle market, deviation-guard
