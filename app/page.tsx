@@ -130,6 +130,9 @@ export default function Page() {
   const [genuine, setGenuine] = useState<any>(null);
   const [tamper, setTamper] = useState<any>(null);
   const [reports, setReports] = useState<any>(null);
+  const [generic, setGeneric] = useState<any>(null);
+  const [gForm, setGForm] = useState({protocol:'',pool:'',assetCode:'',assetIssuer:'',cap:100000,cFactor:0.8,lFactor:0.95,oracleType:'dex-vwap',guardType:'previous-window',oraclePrice:'',poolBorrowableUsd:''});
+  const [gErr, setGErr] = useState('');
   const prefilled = useRef(false);
 
   async function loadLive() {
@@ -185,6 +188,19 @@ export default function Page() {
       if (!r.ok) throw new Error(j.detail || j.error || 'Assessment failed');
       setReplay(j); setView('results');
     } catch (e: any) { setFormErr(e.message || 'Assessment failed'); }
+    setBusy('');
+  }
+  async function runGeneric() {
+    setGErr(''); setBusy('generic');
+    try {
+      const payload:any={...gForm,cap:+gForm.cap,cFactor:+gForm.cFactor,lFactor:+gForm.lFactor};
+      if(gForm.oraclePrice)payload.oraclePrice=+gForm.oraclePrice;
+      if(gForm.poolBorrowableUsd)payload.poolBorrowableUsd=+gForm.poolBorrowableUsd;
+      const r=await fetch('/api/generic',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
+      const j=await r.json(); if(!r.ok)throw new Error(j.detail||j.error||'Generic assessment failed');
+      setGeneric(j); setView('results');
+      fetch('/api/reports').then(x=>x.json()).then(setReports).catch(()=>{});
+    } catch(e:any){ setGErr(e.message||'Generic assessment failed'); }
     setBusy('');
   }
   async function verify(kind: 'genuine' | 'tamper') {
@@ -304,6 +320,9 @@ export default function Page() {
                 <td className="small">{p.verifiedLive ? 'Verified live via SDK/RPC' : 'Verification failed: ' + p.error}</td>
               </tr>; })}</tbody></table></div>
             <p className="small">{d.registrySource}</p></div>
+          <div className="card"><div className="cardhead"><h2>Check any Stellar protocol, pool or asset</h2><span className="tag obs">LIVE HORIZON LIQUIDITY</span></div>
+            <p className="sub">Blend pools above are discovered and verified live. Any other Stellar DeFi protocol, pool operator or asset issuer can check a configuration now: supply the protocol, pool, collateral asset and parameters, and Aegis assesses it against live Horizon order-book liquidity with the same engine, safeguards, report and evidence hash. Protocols without a live Aegis adapter are labelled user-supplied configuration — no integration is claimed where none exists.</p>
+            <div className="actions"><button className="btn" onClick={() => setView('assess')}>Check your protocol or asset →</button></div></div>
           <NextStep text="Next: the finding Aegis ranked first" onClick={() => setView('investigations')} />
         </>}
       </section>}
@@ -330,6 +349,35 @@ export default function Page() {
             <button className="btn" onClick={runReplay} disabled={busy === 'replay'}>{busy === 'replay' ? 'Assessing…' : 'Assess this configuration'}</button>
             <button className="btn ghost" onClick={() => { loadLive(); setView('overview'); }}>Run live assessment</button>
           </div>
+        </div>
+        <div className="card"><h2>Check any Stellar protocol, pool or asset issuer</h2>
+          <p className="sub">For Phoenix, Soroswap, Aquarius, a lending pool, or your own asset listing: enter the configuration as proposed. Aegis reads live Horizon order-book liquidity and trailing trades for the asset pair and runs the same cross-layer assessment, safeguards, report persistence and evidence hash. Configuration values are user-supplied and labelled; market liquidity is observed live. AMM liquidity is excluded and disclosed.</p>
+          <label htmlFor="gprotocol">Protocol</label>
+          <input id="gprotocol" value={gForm.protocol} onChange={e=>setGForm({...gForm,protocol:e.target.value})} placeholder="e.g. Phoenix, Soroswap, Aquarius, your protocol" />
+          <label htmlFor="gpool">Pool or market</label>
+          <input id="gpool" value={gForm.pool} onChange={e=>setGForm({...gForm,pool:e.target.value})} placeholder="Pool or market name" />
+          <label htmlFor="gasset">Collateral asset code</label>
+          <input id="gasset" value={gForm.assetCode} onChange={e=>setGForm({...gForm,assetCode:e.target.value.toUpperCase()})} placeholder="e.g. AQUA, XLM, your asset" />
+          <label htmlFor="gissuer">Collateral asset issuer (leave empty only for XLM)</label>
+          <input id="gissuer" value={gForm.assetIssuer} onChange={e=>setGForm({...gForm,assetIssuer:e.target.value.trim()})} placeholder="G..." />
+          <label htmlFor="gcap">Supply cap (units)</label>
+          <input id="gcap" type="number" min="1" value={gForm.cap} onChange={e=>setGForm({...gForm,cap:+e.target.value})} />
+          <label htmlFor="gcf">Collateral factor (0-1)</label>
+          <input id="gcf" type="number" step="0.05" min="0" max="1" value={gForm.cFactor} onChange={e=>setGForm({...gForm,cFactor:+e.target.value})} />
+          <label htmlFor="glf">Liquidation / borrow factor (0-1)</label>
+          <input id="glf" type="number" step="0.05" min="0" max="1" value={gForm.lFactor} onChange={e=>setGForm({...gForm,lFactor:+e.target.value})} />
+          <label htmlFor="goracle">Oracle mechanism</label>
+          <select id="goracle" value={gForm.oracleType} onChange={e=>setGForm({...gForm,oracleType:e.target.value})}>
+            <option value="dex-vwap">{ORACLE_LABEL['dex-vwap']}</option><option value="multi-source">{ORACLE_LABEL['multi-source']}</option></select>
+          <label htmlFor="gguard">Deviation guard</label>
+          <select id="gguard" value={gForm.guardType} onChange={e=>setGForm({...gForm,guardType:e.target.value})}>
+            <option value="previous-window">{GUARD_LABEL['previous-window']}</option><option value="reference">{GUARD_LABEL['reference']}</option><option value="none">{GUARD_LABEL['none']}</option></select>
+          <label htmlFor="gprice">Oracle price in USDC (optional; default best live bid, labelled)</label>
+          <input id="gprice" type="number" step="any" value={gForm.oraclePrice} onChange={e=>setGForm({...gForm,oraclePrice:e.target.value})} />
+          <label htmlFor="gborrow">Borrowable liquidity in USD (optional cap on extraction)</label>
+          <input id="gborrow" type="number" step="any" value={gForm.poolBorrowableUsd} onChange={e=>setGForm({...gForm,poolBorrowableUsd:e.target.value})} />
+          {gErr && <p className="note" role="alert">{gErr}</p>}
+          <div className="actions"><button className="btn" onClick={runGeneric} disabled={busy==='generic'}>{busy==='generic'?'Assessing against live liquidity…':'Assess my protocol / asset'}</button></div>
         </div>
         <NextStep text="Next: inspect the live assessment" onClick={() => setView('results')} />
       </section>}
@@ -390,6 +438,22 @@ export default function Page() {
               <button className="btn ghost" onClick={() => setView('reports')}>Open in Reports</button>
             </div>
           </div>
+          {generic && <div className="card"><div className="cardhead"><h2>{generic.protocol} · {generic.pool} · {generic.asset.code}</h2><span className={`verdict ${generic.before.verdict}`}>{generic.before.verdict}</span></div>
+            <p className="note">{generic.sourceLabel}</p>
+            <p className="sub">Observed live: best bid {price(generic.observed.bestBid?.price)}, {generic.observed.bidLevels} bid levels, {generic.observed.askLevels} ask levels, latest trade {fmtDate(generic.observed.latestTradeTs)}. Oracle price source: {generic.observed.oraclePriceSource}.</p>
+            {generic.before.findings.length ? generic.before.findings.map((f:any)=><p key={f.id}><span className={`tag ${f.severity==='critical'?'crit':f.severity==='high'?'high':'med'}`}>{f.severity.toUpperCase()}</span> {plain(f.text)}</p>) : <p className="sub">No findings under implemented tests and stated assumptions. PASS is not universal safety.</p>}
+            <table><tbody>
+              <tr><td>Honest borrow capacity</td><td className="num">{$(generic.before.metrics.honestBorrow)}</td></tr>
+              <tr><td>Cost to move + sustain oracle price</td><td className="num">{$(generic.before.metrics.sustainingCost)}</td></tr>
+              <tr><td>Gross extraction at inflated price (simulated)</td><td className="num">{$(generic.before.metrics.effectiveBorrow)}</td></tr>
+              <tr><td>Potential net extraction after surrendered collateral, before unverified exit costs</td><td className="num">{$(generic.before.metrics.netExtractionUsd)}</td></tr>
+              <tr><td>With safeguards</td><td className="num">{generic.after.verdict} · potential net {$(generic.after.metrics.netExtractionUsd)}</td></tr>
+            </tbody></table>
+            <h2 className="spaced">Recommended safeguards</h2>
+            {generic.recommendations.map((r:string)=><p key={r}>• {plain(r)}</p>)}
+            <HashRow label="Generic assessment report SHA-256" value={generic.reportHashSha256} />
+            <p className="small">{generic.before.verdictMeaning}</p>
+          </div>}
           {replay && <div className="card"><h2>YieldBlox replay — engine test case</h2><p className="small">{replay.label}</p>
             <p>Verdict <b className={replay.before.verdict}>{replay.before.verdict}</b> · cost to move + sustain oracle {$(replay.headline.costToMoveOracleUsd)} · gross extraction at inflated price {$(replay.headline.borrowableAtInflatedPriceUsd)}</p></div>}
           <NextStep text="Next: apply safeguards and reverify" onClick={() => setView('verify')} />
