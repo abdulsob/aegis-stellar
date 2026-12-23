@@ -256,7 +256,7 @@ export default function Page() {
             <div>
               <p className="eyebrow">Preventive DeFi security · Stellar / Blend · live</p>
               <h1>Check the configuration.<span className="accent-line">Before funds are exposed.</span></h1>
-              <p className="hero-lede">Aegis discovers live Blend pools itself, cross-checks oracle against executable liquidity, stress-tests the configuration, and records the evidence. Advisory and verification only.</p>
+              <p className="hero-lede">For Stellar DeFi protocol and pool operators, asset issuers listing collateral, and risk, governance and audit teams deciding whether a configuration is safe to accept, resume or unfreeze — starting with Blend, built to expand across Stellar protocols and chains. Wallets and exchanges can use the same evidence to evaluate exposure before supporting an asset. Aegis cross-checks the oracle against executable Stellar DEX liquidity — the cross-layer gap where a cheap manipulated price can unlock real borrowing — stress-tests it, tests safeguards, and records the evidence. Advisory and verification only.</p>
               <p className="hero-proof-line">Live assessment · {fmtDate(d.fetchedAt)} · no wallet, no account.</p>
               <div className="actions">
                 <button className="btn" onClick={() => setView('investigations')}>Open the finding →</button>
