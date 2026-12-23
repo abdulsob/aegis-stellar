@@ -124,6 +124,8 @@ export default function Page() {
   }, [live]);
 
   const d = live; const b = d?.before, a = d?.after;
+  const poolFrozen = /frozen/i.test(d?.focus?.statusLabel || '');
+  const displayVerdict = poolFrozen && b?.verdict !== 'PASS' ? 'CONDITIONAL' : b?.verdict;
 
   function validateForm(): string {
     if (!Number.isFinite(cap) || cap <= 0) return 'Supply cap must be a positive number of units.';
@@ -210,8 +212,9 @@ export default function Page() {
         {liveGate}
         {d && <>
           <div className="card">
-            <div className="cardhead"><h2>Live assessment · {d.protocol}</h2><span className={`verdict ${b.verdict}`}>{b.verdict}</span></div>
-            <p className="small">{fmtDate(d.fetchedAt)} · configuration verdict — see frozen-status note below</p>
+            <div className="cardhead"><h2>Live assessment · {d.protocol}</h2><span className={`verdict ${displayVerdict}`}>{displayVerdict}</span></div>
+            {poolFrozen && b.verdict !== 'PASS' && <div className="condition-banner"><span className="condition-pill">POOL FROZEN</span><div><b>Conditional configuration exposure</b><p>Borrowing is currently unavailable. This is not an active-exploit finding.</p></div></div>}
+            <p className="small">{fmtDate(d.fetchedAt)} · {poolFrozen ? 'conditional configuration assessment' : 'live configuration assessment'}</p>
             <div className="pair">
               <div><p className="small pairlabel">ESTIMATED COST TO MOVE + SUSTAIN ORACLE PRICE (SIMULATED)</p><div className="big amber">{$(d.headline.costToMoveOracleUsd)}</div></div>
               <div><p className="small pairlabel">GROSS EXTRACTABLE VALUE (SIMULATED, CAPPED BY BORROWING LIQUIDITY)</p><div className="big FAIL">{$(d.headline.borrowableAtInflatedPriceUsd)}</div></div>
@@ -270,7 +273,8 @@ export default function Page() {
         {liveGate}
         {d && <>
           <div className="card">
-            <div className="cardhead"><h2>Live focus: {d.focus.pool} · USTRY</h2><span className={`verdict ${b.verdict}`}>{b.verdict}</span></div>
+            <div className="cardhead"><h2>Live focus: {d.focus.pool} · USTRY</h2><span className={`verdict ${displayVerdict}`}>{displayVerdict}</span></div>
+            {poolFrozen && b.verdict !== 'PASS' && <div className="condition-banner"><span className="condition-pill">POOL FROZEN</span><div><b>Conditional configuration exposure</b><p>Borrowing is currently unavailable. This is not an active-exploit finding.</p></div></div>}
             <p className="small">{b.verdictMeaning} Assessed {fmtDate(d.fetchedAt)}.</p>
             <p className="note">{conditionalWording || d.currentExploitability}</p>
 
