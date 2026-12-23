@@ -72,6 +72,45 @@ function HashRow({ label, value, href }: { label: string; value: string; href?: 
     </div>
   );
 }
+function StatusChip({ label }: { label: string }) {
+  const k = /frozen/i.test(label) ? 'frozen' : /ice/i.test(label) ? 'ice' : /active/i.test(label) ? 'active' : 'unknown';
+  return <span className={`status-chip ${k}`}><span className="chip-dot" />{label}</span>;
+}
+function CompareBar({ label, value, max, tone }: { label: string; value: number; max: number; tone: string }) {
+  const w = max > 0 && isFinite(value) ? Math.max(0.6, Math.min(100, (Math.abs(value) / max) * 100)) : 0.6;
+  return <div className="compare-row"><div className="compare-head"><span>{label}</span><b className={tone}>{$(value)}</b></div>
+    <div className="compare-track" role="img" aria-label={`${label}: ${$(value)}`}><div className={`compare-fill ${tone}`} style={{ width: w + '%' }} /></div></div>;
+}
+
+function ShieldMark(){return <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.5 20 5.5v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10v-6L12 2.5Z" stroke="#fff" strokeWidth="1.7" fill="rgba(255,255,255,.14)"/><path d="m8.2 12.2 2.6 2.6 5-5.4" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"/></svg>;}
+// Log-scale exposure graphic: sustaining cost vs gross vs potential net, live values.
+function ExposureScale({cost,gross,net}:{cost:number;gross:number;net:number}){
+  const vals=[{l:'Sustain cost',v:cost,c:'#9a6206'},{l:'Gross extractable',v:gross,c:'#c62f3b'},{l:'Potential net',v:net,c:'#1d3fe0'}];
+  const max=Math.max(...vals.map(x=>Math.abs(x.v)),1);const min=0.01;
+  const x=(v:number)=>40+((Math.log10(Math.max(Math.abs(v),min))-Math.log10(min))/(Math.log10(max)-Math.log10(min)))*500;
+  return <div className="viz"><div className="viz-title"><span className="pairlabel">Exposure scale · simulated</span><span className="small">log scale</span></div>
+  <svg viewBox="0 0 580 190" role="img" aria-label={`Sustaining cost ${$(cost)}, gross extractable ${$(gross)}, potential net ${$(net)}`}>
+  {[0.01,0.1,1,10,100,1000,10000,100000].filter(t=>t<=max*1.4).map(t=><g key={t}><line x1={x(t)} y1="18" x2={x(t)} y2="150" stroke="#dbe1ee"/><text x={x(t)} y="168" fill="#7c87a6" fontSize="10" textAnchor="middle" fontFamily="monospace">${t>=1000?(t/1000)+'k':t}</text></g>)}
+  {vals.map((d,i)=><g key={d.l}><text x="40" y={38+i*42} fill="#4c5878" fontSize="12">{d.l}</text>
+  <rect x="40" y={46+i*42} width={Math.max(4,x(d.v)-40)} height="13" rx="6.5" fill={d.c} opacity=".92"/>
+  <circle cx={x(d.v)} cy={52.5+i*42} r="5" fill="#fff" stroke={d.c} strokeWidth="2.5"/>
+  <text x={x(d.v)>430?x(d.v)-12:x(d.v)+12} y={57+i*42} fill="#0b1230" fontSize="13" fontWeight="700" textAnchor={x(d.v)>430?"end":"start"}>{$(d.v)}</text></g>)}
+  </svg><p className="viz-note">The gap is the finding: sustaining a manipulated oracle price costs orders of magnitude less than the value it can unlock. Simulated, conditional, before unverified exit costs.</p></div>;
+}
+// Liquidity depth graphic from live observed metrics.
+function DepthViz({depthUsd,top3,coverage,bidLevels,askLevels}:{depthUsd:number;top3:number;coverage:number;bidLevels:number;askLevels:number}){
+  const cov=isFinite(coverage)?coverage:0;const covW=Math.min(100,(cov/2)*100);
+  return <div className="viz"><div className="viz-title"><span className="pairlabel">Executable liquidity · observed live</span><span className="small">USTRY/USDC</span></div>
+  <svg viewBox="0 0 580 170" role="img" aria-label={`Bid depth within 20 percent ${$(depthUsd)}, top 3 bids ${pct(top3,2)}, coverage ${cov.toFixed(2)} times`}>
+  <text x="0" y="20" fill="#4c5878" fontSize="12">Bid depth within 20% of oracle</text><text x="580" y="20" fill="#0b1230" fontSize="15" fontWeight="700" textAnchor="end">{$(depthUsd)}</text>
+  <rect x="0" y="30" width="580" height="14" rx="7" fill="#e8edfa"/><rect x="0" y="30" width={580*Math.min(1,top3||0)} height="14" rx="7" fill="#f5b84c"/>
+  <text x="0" y="64" fill="#4c5878" fontSize="12">Top 3 bids share of depth</text><text x="580" y="64" fill="#f5b84c" fontSize="15" fontWeight="700" textAnchor="end">{pct(top3,2)}</text>
+  <text x="0" y="100" fill="#4c5878" fontSize="12">Coverage vs honest capacity (preventive threshold 2.00×)</text><text x="580" y="100" fill="#0b1230" fontSize="15" fontWeight="700" textAnchor="end">{isFinite(coverage)?coverage.toFixed(2)+'×':'—'}</text>
+  <rect x="0" y="110" width="580" height="14" rx="7" fill="#e8edfa"/><rect x="0" y="110" width={580*covW/100} height="14" rx="7" fill={cov>=2?'#3ddc97':'#c62f3b'}/>
+  <line x1="580" y1="104" x2="580" y2="132" stroke="#0b1230" strokeWidth="2"/><text x="580" y="150" fill="#7c87a6" fontSize="10" textAnchor="end" fontFamily="monospace">2.00× THRESHOLD</text>
+  </svg><p className="viz-note">{bidLevels} bid levels and {askLevels} ask levels observed on Horizon at assessment time. Concentrated depth can be withdrawn; coverage at exactly the threshold leaves no margin.</p></div>;
+}
+
 function NextStep({ text, onClick }: { text: string; onClick: () => void }) {
   return <div className="nextstep"><button className="btn" onClick={onClick}>{text} →</button></div>;
 }
@@ -114,6 +153,10 @@ export default function Page() {
     fetch('/api/reports').then(r => r.json()).then(setReports).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Keep the active view visible in the horizontal nav on tablet/mobile.
+  useEffect(() => {
+    document.querySelector('.side-nav button.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [view]);
   // Prefill the form from the live focus condition once, never overwriting edits.
   useEffect(() => {
     if (live?.config && !prefilled.current) {
@@ -124,6 +167,8 @@ export default function Page() {
   }, [live]);
 
   const d = live; const b = d?.before, a = d?.after;
+  const poolFrozen = /frozen/i.test(d?.focus?.statusLabel || '');
+  const displayVerdict = poolFrozen && b?.verdict !== 'PASS' ? 'CONDITIONAL' : b?.verdict;
 
   function validateForm(): string {
     if (!Number.isFinite(cap) || cap <= 0) return 'Supply cap must be a positive number of units.';
@@ -159,6 +204,8 @@ export default function Page() {
   }
 
   const loading = !d && !err;
+  const connectionLabel = d ? 'LIVE DATA' : busy === 'live' ? 'CONNECTING' : err ? 'UNAVAILABLE' : 'NOT CONNECTED';
+  const connectionClass = d ? '' : 'status-idle';
   const liveGate = (
     <>
       {err && <div className="card"><p className="note">Live assessment failed: {err}</p>
@@ -179,55 +226,84 @@ export default function Page() {
 
   const conditionalWording = d && b.verdict !== 'PASS' ? `Aegis identified a conditional configuration exposure in Blend's ${d.focus.pool} pool. If borrowing resumes and the concentrated USTRY ask liquidity withdraws, the model estimates approximately ${$(d.headline.netExtractionUsd)} in potential net extraction before unverified ${d.borrowAsset?.asset || 'borrowed-asset'} exit costs. The pool is currently ${d.focus.statusLabel}, so this is not a claim of an active exploit. Aegis identifies the exposure at the configuration level and tests safeguards before borrowing can resume. If the configuration changes, the pool unfreezes, or liquidity improves, Aegis reassesses from fresh live data — this finding is not hardcoded.` : '';
 
-  return <>
-    <header>
-      <div className="logo">Aegis<span>.</span></div>
-      <nav aria-label="Aegis views">
+  return <div className="app-shell">
+    <aside className="sidebar">
+      <div className="brand-lockup"><div className="brand-mark"><ShieldMark /></div><div><div className="logo">Aegis<span>.</span></div><div className="brand-caption">PROTOCOL INTELLIGENCE</div></div></div>
+      <div className="sidebar-kicker">WORKSPACE</div>
+      <nav aria-label="Aegis views" className="side-nav">
         {GROUPS.map(g => (
-          <span className="navgroup" key={g.label}>
+          <div className="navgroup" key={g.label}>
             <span className="navlabel">{g.label}</span>
             {g.views.map(v => (
               <button key={v} className={view === v ? 'on' : ''} aria-current={view === v ? 'page' : undefined}
-                onClick={() => setView(v)}>{LABELS[v]}</button>
+                onClick={() => setView(v)}><span className="nav-indicator" />{LABELS[v]}</button>
             ))}
-          </span>
+          </div>
         ))}
       </nav>
-    </header>
-    <main>
+      <div className="sidebar-bottom" aria-live="polite"><span className={`status-dot ${connectionClass}`} /> STELLAR MAINNET <span className="network-live">{connectionLabel}</span></div>
+    </aside>
+    <div className="workspace">
+      <header className="topbar">
+        <div><div className="topbar-kicker">AEGIS / STELLAR SECURITY</div></div>
+        <div className="topbar-status"><span className="status-dot status-idle" /> Advisory only · No transaction enforcement</div>
+      </header>
+      <main>
       {view === 'overview' && <section>
-        <p className="small eyebrow">DISCOVER · ASSESS AND VERIFY · PROVE — STELLAR NETWORK ASSESSMENT, LIVE-FIRST</p>
-        <h1 className="hero">Can this collateral configuration be trusted — before funds are exposed?</h1>
-        <p className="sub">Aegis connects to Stellar mainnet, discovers Blend pools itself, inspects oracle and liquidity conditions, stress-tests dangerous combinations, recommends safeguards and verifies whether they work. Advisory and verification only — Aegis does not block transactions on pools it does not operate.</p>
         {liveGate}
         {d && <>
-          <div className="card">
-            <div className="cardhead"><h2>Live assessment · {d.protocol}</h2><span className={`verdict ${b.verdict}`}>{b.verdict}</span></div>
-            <p className="small">{fmtDate(d.fetchedAt)} · configuration verdict — see frozen-status note below</p>
-            <div className="pair">
-              <div><p className="small pairlabel">ESTIMATED COST TO MOVE + SUSTAIN ORACLE PRICE (SIMULATED)</p><div className="big amber">{$(d.headline.costToMoveOracleUsd)}</div></div>
-              <div><p className="small pairlabel">GROSS EXTRACTABLE VALUE (SIMULATED, CAPPED BY BORROWING LIQUIDITY)</p><div className="big FAIL">{$(d.headline.borrowableAtInflatedPriceUsd)}</div></div>
+          <div className="proof-hero">
+            <div>
+              <p className="eyebrow">Preventive DeFi security · Stellar / Blend · live</p>
+              <h1>Check the configuration.<span className="accent-line">Before funds are exposed.</span></h1>
+              <p className="hero-lede">Aegis discovers live Blend pools itself, cross-checks oracle against executable liquidity, stress-tests the configuration, and records the evidence. Advisory and verification only.</p>
+              <p className="hero-proof-line">Live assessment · {fmtDate(d.fetchedAt)} · no wallet, no account.</p>
+              <div className="actions">
+                <button className="btn" onClick={() => setView('investigations')}>Open the finding →</button>
+                <button className="btn ghost" onClick={loadLive} disabled={busy === 'live'}>{busy === 'live' ? STAGES[stage] : 'Run live assessment again'}</button>
+              </div>
             </div>
-            <p className="sub">Potential net extraction after surrendered collateral, before unverified {d.borrowAsset?.asset || 'borrowed-asset'} exit costs: <b>{$(d.headline.netExtractionUsd)}</b>. Available borrowing liquidity in the focus pool: {$(d.headline.availableBorrowingLiquidityUsd)}. The sustaining cost is a floor-print estimate (repeated self-trade capture per oracle window at a labelled 0.5% cost rate); it excludes the capital needed to clear the ask book ({$(d.headline.askClearingCostUsd)} of asks sit below the target price) and to acquire collateral. This pair alone does not decide the verdict — assumptions are listed on Assessment Results.</p>
-            <p>Focus condition Aegis found itself: <b>{d.focus.pool}</b> · USTRY collateral factor <b>{d.focus.cFactor}</b> · supply cap <b>{d.focus.supplyCap.toLocaleString('en-GB')}</b> · oracle <b>{price(d.focus.oraclePrice)}</b> · pool status <b>{d.focus.statusLabel}</b></p>
+            <div className="proof-card">
+              <div className="proof-inner">
+                <div className="proof-head"><h2>Live assessment · {d.protocol}</h2><span className={`verdict ${displayVerdict}`}>{displayVerdict}</span></div>
+                {poolFrozen && b.verdict !== 'PASS' && <div className="condition-banner"><span className="condition-pill">POOL FROZEN</span><div><b>Conditional configuration exposure</b><p>Borrowing is currently unavailable. This is not an active-exploit finding.</p></div></div>}
+                <p className="small pairlabel">POTENTIAL NET EXTRACTION · SIMULATED · CONDITIONAL ON BORROWING RESUMING{poolFrozen ? ' · POOL CURRENTLY FROZEN' : ''}</p>
+                <div className="hero-number">{$(d.headline.netExtractionUsd)}</div>
+                <p className="hero-sub">After surrendered collateral, before unverified {d.borrowAsset?.asset || 'borrowed-asset'} exit costs. {poolFrozen ? 'Not an active exploit: borrowing is currently unavailable.' : 'Simulated consequence, not realised loss.'}</p>
+                <div className="stat-grid">
+                  <div className="stat-tile"><b>{$(d.headline.costToMoveOracleUsd)}</b><span>Sustain cost, simulated</span></div>
+                  <div className="stat-tile"><b className="red">{$(d.headline.borrowableAtInflatedPriceUsd)}</b><span>Gross extractable, simulated</span></div>
+                  <div className="stat-tile"><b>{$(d.headline.availableBorrowingLiquidityUsd)}</b><span>Borrowing liquidity (caps gross)</span></div>
+                  <div className="stat-tile"><b>{price(d.focus.oraclePrice)}</b><span>USTRY oracle</span></div>
+                  <div className="stat-tile"><b>{d.focus.cFactor}</b><span>Collateral factor</span></div>
+                  <div className="stat-tile"><b>{d.focus.supplyCap.toLocaleString('en-GB')}</b><span>Supply cap</span></div>
+                </div>
+                <ExposureScale cost={d.headline.costToMoveOracleUsd} gross={d.headline.borrowableAtInflatedPriceUsd} net={d.headline.netExtractionUsd} />
+              </div>
+              <div className="proof-foot">
+                <button onClick={() => setView('results')}>See the full assessment ↗</button>
+                <button onClick={() => setView('evidence')}>Verify the evidence ↗</button>
+              </div>
+            </div>
+          </div>
+          <div className="card">
+            <p className="sub">Focus condition Aegis found itself: <b>{d.focus.pool}</b> · pool status <b>{d.focus.statusLabel}</b>. The sustaining cost is a floor-print estimate (repeated self-trade capture per oracle window at a labelled 0.5% cost rate); it excludes the capital needed to clear the ask book ({$(d.headline.askClearingCostUsd)} of asks sit below the target price) and to acquire collateral. This pair alone does not decide the verdict — assumptions are listed on Assessment Results.</p>
             <p className="note">{conditionalWording || d.currentExploitability}</p>
             <p><b>Should this configuration be accepted?</b> {b.policyVerdict}</p>
             <p className="small">{b.verdictMeaning}</p>
-            <div className="actions">
-              <button className="btn" onClick={() => setView('investigations')}>Open the finding →</button>
-              <button className="btn ghost" onClick={loadLive} disabled={busy === 'live'}>{busy === 'live' ? STAGES[stage] : 'Run live assessment again'}</button>
-            </div>
           </div>
-          <div className="card"><h2>Discovered Blend pools <span className="tag obs">OBSERVED LIVE</span></h2>
-            <div className="scroll"><table><tbody>
-              <tr><th>Pool</th><th>Status</th><th className="hide-phone">Reserves</th><th>USTRY c-factor</th><th className="hide-phone">Verified</th></tr>
-              {d.pools.map((p: any) => {
-                const u = p.reserves?.find((r: any) => r.asset === 'USTRY');
-                return <tr key={p.id}><td><b>{p.name}</b><span className="small block">{p.reserves?.length ?? '—'} reserves · {p.verifiedLive ? 'verified live via SDK/RPC' : 'failed: ' + p.error}</span></td>
-                  <td>{p.statusLabel || '—'}</td><td className="hide-phone">{p.reserves?.length ?? '—'}</td>
-                  <td>{u ? u.cFactor : 'not listed'}</td><td className="hide-phone">{p.verifiedLive ? 'live via SDK/RPC' : 'failed: ' + p.error}</td></tr>;
-              })}
-            </tbody></table></div><p className="small">{d.registrySource}</p></div>
+          <div className="card"><div className="cardhead"><h2>Discovered Blend pools</h2><span className="tag obs">OBSERVED LIVE</span></div>
+            <p className="small">Last check {fmtDate(d.fetchedAt)} · {d.pools.length} pools discovered and verified live.</p>
+            <div className="scroll"><table><thead><tr><th>Pool</th><th>Status</th><th className="num">Reserves</th><th className="num">USTRY c-factor</th><th>Verification</th></tr></thead>
+            <tbody>{d.pools.map((p: any) => { const u = p.reserves?.find((r: any) => r.asset === 'USTRY');
+              return <tr key={p.id} className={p.name===d.focus.pool?'pool-row-focus':''}>
+                <td><b>{p.name}</b>{p.name===d.focus.pool && <span className="small block">focus condition</span>}</td>
+                <td>{p.statusLabel ? <StatusChip label={p.statusLabel} /> : <span className="small">status unavailable</span>}</td>
+                <td className="num">{p.reserves?.length ?? '—'}</td>
+                <td className="num">{u ? u.cFactor : '—'}</td>
+                <td className="small">{p.verifiedLive ? 'Verified live via SDK/RPC' : 'Verification failed: ' + p.error}</td>
+              </tr>; })}</tbody></table></div>
+            <p className="small">{d.registrySource}</p></div>
           <NextStep text="Next: the finding Aegis ranked first" onClick={() => setView('investigations')} />
         </>}
       </section>}
@@ -255,17 +331,24 @@ export default function Page() {
             <button className="btn ghost" onClick={() => { loadLive(); setView('overview'); }}>Run live assessment</button>
           </div>
         </div>
-        <NextStep text="Next: why the live configuration fails" onClick={() => setView('results')} />
+        <NextStep text="Next: inspect the live assessment" onClick={() => setView('results')} />
       </section>}
 
       {view === 'results' && <section><h1>Assessment Results</h1>
         {liveGate}
         {d && <>
           <div className="card">
-            <div className="cardhead"><h2>Live focus: {d.focus.pool} · USTRY</h2><span className={`verdict ${b.verdict}`}>{b.verdict}</span></div>
+            <div className="cardhead"><h2>Live focus: {d.focus.pool} · USTRY</h2><span className={`verdict ${displayVerdict}`}>{displayVerdict}</span></div>
+            {poolFrozen && b.verdict !== 'PASS' && <div className="condition-banner"><span className="condition-pill">POOL FROZEN</span><div><b>Conditional configuration exposure</b><p>Borrowing is currently unavailable. This is not an active-exploit finding.</p></div></div>}
             <p className="small">{b.verdictMeaning} Assessed {fmtDate(d.fetchedAt)}.</p>
             <p className="note">{conditionalWording || d.currentExploitability}</p>
 
+            <div className="stage-rail" aria-label="Assessment stages">
+              <div className="stage"><span className="stage-num">01 · OBSERVE</span><b>Live condition</b><span>Pool, oracle and market read from Stellar mainnet.</span></div>
+              <div className="stage"><span className="stage-num">02 · IDENTIFY</span><b>Exposure</b><span>Cross-layer weakness ranked by severity.</span></div>
+              <div className="stage"><span className="stage-num">03 · SIMULATE</span><b>Consequence</b><span>Defined scenario, assumptions disclosed.</span></div>
+              <div className="stage"><span className="stage-num">04 · VERIFY</span><b>Evidence</b><span>Hash recorded and independently checkable.</span></div>
+            </div>
             <h2>1 · Observed condition <span className="tag obs">OBSERVED</span></h2>
             <p className="sub">{d.focus.pool} lists USTRY with collateral factor {d.focus.cFactor}, supply cap {d.focus.supplyCap.toLocaleString('en-GB')} units, pool status {d.focus.statusLabel}. Oracle price {price(d.focus.oraclePrice)}; best executable bid {price(d.observed.bestBid?.price)} across {d.observed.bidLevels} bid levels; latest USTRY/USDC trade {fmtDate(d.observed.latestTradeTs)}.</p>
             <table><tbody>
@@ -276,6 +359,7 @@ export default function Page() {
               <tr><td>Latest USTRY/USDC trade</td><td className="num">{fmtDate(d.observed.latestTradeTs)}</td></tr>
             </tbody></table>
 
+            <DepthViz depthUsd={b.metrics.depth.within20pctUsd} top3={b.metrics.depth.top3Share} coverage={b.metrics.coverage} bidLevels={d.observed.bidLevels} askLevels={d.observed.askLevels} />
             <h2 className="spaced">2 · Identified exposure <span className="tag high">IDENTIFIED</span></h2>
             {b.findings.length ? b.findings.map((f: any) =>
               <p key={f.id}><span className={`tag ${f.severity === 'critical' ? 'crit' : f.severity === 'high' ? 'high' : 'med'}`}>{f.severity.toUpperCase()}</span> {plain(f.text)}</p>)
@@ -317,7 +401,7 @@ export default function Page() {
         {d && <>
           <div className="card"><h2>Conditions worth examining, ranked by Aegis</h2>
             {d.conditions.map((c: any, i: number) =>
-              <p key={c.poolId + c.asset}><b>#{i + 1} {c.pool}</b> · {c.asset} · c-factor {c.cFactor} · cap {c.supplyCap.toLocaleString('en-GB')} · oracle {price(c.oraclePrice)} · {c.statusLabel}<br />
+              <p className="rank-row" key={c.poolId + c.asset}><span className="rank-num">#{i + 1}</span> <b>{c.pool}</b> · {c.asset} · c-factor {c.cFactor} · cap {c.supplyCap.toLocaleString('en-GB')} · oracle {price(c.oraclePrice)} · {c.statusLabel}<br />
                 <span className="small">{c.note}</span></p>)}
             {(() => {
               const excluded = d.pools.filter((p: any) => p.verifiedLive && !p.reserves?.some((r: any) => r.asset === 'USTRY'));
@@ -341,6 +425,16 @@ export default function Page() {
         {liveGate}
         {d && <>
           <div className="card">
+            {poolFrozen && b.verdict !== 'PASS' && <div className="condition-banner"><span className="condition-pill">POOL FROZEN</span><div><b>Conditional configuration exposure</b><p>FAIL describes the configuration if borrowing resumes. Borrowing is currently unavailable; this is not an active-exploit finding.</p></div></div>}
+            <div className="transform" aria-label="Verdict transformation with safeguards">
+              <div className="transform-side"><span className="small pairlabel">CURRENT / PROPOSED</span><div className={`transform-verdict ${b.verdict}`}>{b.verdict}</div><span className="small">potential net {$(b.metrics.netExtractionUsd)}</span></div>
+              <div className="transform-arrow" aria-hidden="true">→</div>
+              <div className="transform-side safeguarded"><span className="small pairlabel">WITH SAFEGUARDS</span><div className={`transform-verdict ${a.verdict}`}>{a.verdict}</div><span className="small">potential net {$(a.metrics.netExtractionUsd)}</span></div>
+            </div>
+            <div className="compare" aria-label="Simulated attacker profit before and after safeguards">
+              <CompareBar label="Attacker profit before safeguards (simulated)" value={b.metrics.attackerProfit} max={Math.max(Math.abs(b.metrics.attackerProfit), Math.abs(a.metrics.attackerProfit))} tone="FAIL" />
+              <CompareBar label="Attacker profit with safeguards (simulated; negative loses money)" value={a.metrics.attackerProfit} max={Math.max(Math.abs(b.metrics.attackerProfit), Math.abs(a.metrics.attackerProfit))} tone="PASS" />
+            </div>
             <div className="scroll"><table><tbody>
               <tr><th></th><th>Current / proposed</th><th>With safeguards</th></tr>
               <tr><td>Supply cap</td><td className="num">{b.config.cap.toLocaleString('en-GB')}</td><td className="num">{a.config.cap.toLocaleString('en-GB')}</td></tr>
@@ -409,6 +503,12 @@ export default function Page() {
       {view === 'evidence' && <section><h1>On-chain Evidence</h1>
         <div className="card"><h2>Soroban evidence registry (testnet)</h2>
           <p className="sub">A report's hash, verdict code and methodology version can be recorded on Soroban testnet so anyone can verify the assessment was not altered. The registry records evidence; it does not secure Blend and it is not enforcement.</p>
+          <ol className="timeline">
+            <li><b>Assess live</b><span>Fresh Stellar mainnet data, simulated consequence separated from observed condition.</span></li>
+            <li><b>Hash the report</b><span>SHA-256 over the structured report; any change breaks the hash.</span></li>
+            <li><b>Record on Soroban testnet</b><span>Hash, verdict code and methodology version recorded as evidence.</span></li>
+            <li><b>Verify independently</b><span>Genuine report must match; tampered verdict must fail.</span></li>
+          </ol>
           <h2 className="spaced">Already recorded on-chain</h2>
           <p className="sub">An earlier live report was recorded in this transaction. Its hash is the recorded one — it will not match a fresh live report, because live market data changes between runs.</p>
           <HashRow label="Recorded report SHA-256 (on-chain)" value={RECORDED_HASH} />
@@ -437,5 +537,6 @@ export default function Page() {
     <footer>
       <p className="small">Aegis — preventive DeFi security for Stellar/Blend · methodology version {b?.methodVersion ?? 1} · advisory and verification only, never enforcement, never a claim of universal safety. Evidence registry on Soroban testnet; live data read from Stellar mainnet.</p>
     </footer>
-  </>;
+    </div>
+  </div>;
 }
