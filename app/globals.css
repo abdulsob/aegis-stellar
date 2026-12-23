@@ -1,5 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
-
+/* System font stack only: no external font request, so the app renders identically offline and with no console/network failures. */
 :root {
   color-scheme: dark;
   --bg: #080e15;
@@ -23,7 +22,7 @@
 html { min-width: 320px; scroll-behavior: smooth; background: var(--bg); }
 body {
   min-height: 100vh; margin: 0; background: var(--bg); color: var(--text);
-  font-family: 'DM Sans', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-variant-numeric: tabular-nums; letter-spacing: .002em; line-height: 1.6;
 }
 button, input, select { font: inherit; }
@@ -36,7 +35,7 @@ h1 { margin: 0 0 8px; font-size: clamp(25px, 3vw, 34px); line-height: 1.18; lett
 h2 { margin: 0 0 12px; font-size: 17px; line-height: 1.4; letter-spacing: -.018em; }
 h2.spaced { margin-top: 26px; }
 p { margin: 12px 0; }
-code, .hash { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+code, .hash { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 code { color: var(--text); font-size: 12px; overflow-wrap: anywhere; }
 .app-shell { min-height: 100vh; display: grid; grid-template-columns: 252px minmax(0, 1fr); }
 .sidebar {
@@ -209,7 +208,7 @@ td.num, th.num { text-align: right; white-space: nowrap; }
   .side-nav::-webkit-scrollbar { display: none; }
   .side-nav .navgroup { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 4px; }
   .side-nav .navlabel, .nav-indicator { display: none; }
-  .side-nav button { width: auto; min-height: 42px; flex: 0 0 auto; padding: 9px 12px; font-size: 12px; white-space: nowrap; }
+  .side-nav button { width: auto; min-height: 44px; flex: 0 0 auto; padding: 9px 12px; font-size: 12px; white-space: nowrap; }
   .topbar { min-height: 62px; padding: 0 26px; }
   .workspace main { padding-top: 30px; }
 }
@@ -218,7 +217,7 @@ td.num, th.num { text-align: right; white-space: nowrap; }
   .brand-lockup { padding-bottom: 9px; }
   .side-nav { gap: 6px; }
   .side-nav .navgroup { gap: 4px; }
-  .side-nav button { min-height: 40px; padding: 8px 10px; font-size: 11px; }
+  .side-nav button { min-height: 44px; padding: 8px 10px; font-size: 11px; }
   .topbar { min-height: 54px; padding: 0 15px; }
   .topbar-kicker { font-size: 7px; letter-spacing: .14em; }
   .topbar-title { font-size: 14px; }
