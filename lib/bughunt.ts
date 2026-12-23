@@ -13,13 +13,80 @@ const chk = (id: string, title: string, severity: string, status: Check['status'
   evidence: string, invalidation: string, remediation: string): Check =>
   ({ id, title, severity, status, basis, evidence, invalidation, remediation });
 
+// Pool-type scoping: AMM pools get AMM checks only (LP concentration, reserve
+// imbalance/depth, contract TTL/admin, unknown dependencies). Lending/oracle/
+// liquidation unknowns on an AMM are noise and are not emitted. Unknown
+// contracts likewise get contract/dependency checks only, no safety verdict.
+export const AMM_KINDS = ['soroswap-pair', 'aquarius-pool', 'amm-pool'];
+export function isAmmTarget(a: any): boolean {
+  return AMM_KINDS.includes(a?.kind) || ['soroswap', 'aquarius', 'stellar-amm'].includes(a?.adapter)
+    || ['soroswap', 'aquarius', 'stellar-amm'].includes(a?.pool?.adapter)
+    || /classic AMM|Soroswap pair|Aquarius pool/i.test(a?.classification || a?.contract?.classification || '');
+}
+function contractTtlAdminCheck(a: any): Check {
+  const contract = a?.contract, adm = a?.contractAdmin || a?.pool?.contractAdmin;
+  const admin = adm?.admin || a?.admin || a?.pool?.admin || null;
+  const wasm = adm?.wasmHash || contract?.wasmHash || a?.wasmHash || a?.pool?.wasmHash || null;
+  const liveUntil = adm?.liveUntilLedger ?? contract?.liveUntilLedger ?? null;
+  const address = adm?.address || contract?.address || a?.pool?.id || a?.id || 'target';
+  if (admin || wasm) return chk('contract-ttl-admin','Contract admin / upgrade / TTL authority','medium','triggered','observed',
+    `Contract ${address}: admin ${admin || 'not read'}${adm?.adminSource ? ` (via ${adm.adminSource})` : ''}, wasm ${wasm ? String(wasm).slice(0, 16) + '…' : 'unread'}, liveUntilLedger ${liveUntil ?? 'not read'}. ${adm?.upgrade?.evidence || 'Upgrade entrypoint not probed for this target.'} A single admin can change configuration (and semantics if an upgrade path exists) under the same address; TTL expiry archives the instance.`,
+    'Admin renounced/multisig-governed with upgrade policy read live, TTL extended and wasm monitored, clears this.',
+    'Monitor admin, wasm hash and TTL; re-classify on any wasm/admin change. Never assume semantics are permanent.');
+  return chk('contract-ttl-admin','Contract TTL expiry / upgrade / admin unknown','medium','unknown','observed',
+    contract ? `Contract ${contract.address}: exists=${contract.exists}, wasm unread, liveUntilLedger=${contract.liveUntilLedger ?? 'not read'}. Admin/upgrade authority not read for this target; an upgrade can change semantics under the same address.` : 'Contract instance/TTL/admin not read for this target.',
+    'Reading TTL, admin and upgrade policy from the contract clears this.',
+    'Monitor wasm hash and TTL; re-classify on any wasm change. Never assume semantics are permanent.');
+}
+function ammChecks(a: any): Check[] {
+  const pool = a?.pool?.id ? a.pool : a, conc = a?.concentration || pool.concentration;
+  const reserves: any[] = pool.reserves || [];
+  const amounts = reserves.map((r: any) => Number(r?.amount ?? r));
+  const usd = reserves.map((r: any) => r?.usd != null ? Number(r.usd) : null);
+  const zeroSide = amounts.length >= 2 && amounts.some(x => !(x > 0));
+  const usdShare = usd.length >= 2 && usd.every(x => x != null && x > 0)
+    ? Math.max(...(usd as number[])) / (usd as number[]).reduce((s, x) => s + x, 0) : null;
+  const tokens = pool.tokens || [pool.token0, pool.token1].filter(Boolean)
+    || reserves.map((r: any) => r.asset).filter(Boolean);
+  return [
+    chk('lp-concentration','LP shares concentrated in one/few holders','high',
+      conc?.top1Pct == null ? 'unknown' : conc.top1Pct > 50 ? 'triggered' : 'clear','observed',
+      conc?.top1Pct == null ? `Holder concentration unavailable: ${conc?.completenessLabel || 'not read for this pool'}.`
+        : `Top holder ${conc.top1Pct}%, top 3 ${conc.top3Pct}%, ${conc.holdersObserved} holders, ${conc.completenessLabel}.`,
+      'Verified holder spread (sum == supply) with no dominant holder clears this.',
+      'Assume dominant LP can withdraw: stress reserves excluding top holder before relying on depth.'),
+    chk('reserve-imbalance','Reserve imbalance / one-sided or empty reserve','high',
+      zeroSide ? 'triggered' : usdShare != null ? (usdShare > 0.9 ? 'triggered' : 'clear') : 'unknown','observed',
+      zeroSide ? `A reserve side is zero/empty: reserves ${amounts.join(' / ')}. The pool cannot quote a two-sided price.`
+        : usdShare != null ? `Largest reserve is ${(usdShare * 100).toFixed(1)}% of pool value; reserves ${amounts.join(' / ')}.`
+        : `Reserves observed live: ${reserves.map((r: any) => r?.asset ? `${r.amount} ${r.asset}` : String(r)).join(' / ') || 'unread'}${pool.feeBp != null ? `, fee ${pool.feeBp}bp` : ''}${pool.totalTrustlines != null ? `, ${pool.totalTrustlines} trustlines` : ''}. Value imbalance needs a price per reserve asset (base-unit amounts have different decimals), so imbalance is unknown, not clear.`,
+      'Both reserves valued live with neither side dominant, sustained, clears this.',
+      'Value both reserves before relying on the pool price; treat one-sided depth as withdrawable.'),
+    contractTtlAdminCheck(a),
+    chk('unknown-dependencies','Unknown token/issuer dependencies behind the pool','medium',
+      tokens.length ? 'unknown' : 'unknown','observed',
+      tokens.length ? `Reserve tokens: ${tokens.map((t: string) => String(t).slice(0, 18) + '…').join(', ')}. Issuers/admins behind Soroban token contracts are not traversed in this path; a token admin freeze/upgrade changes pool behaviour.`
+        : 'Reserve token identities not read for this pool.',
+      'Every reserve token mapped to issuer/admin and freeze policy clears this.',
+      'Map every reserve token to its issuer/admin before accepting pool depth as reliable.'),
+  ];
+}
+
 export function bugHuntChecks(a: any): Check[] {
   const b = a?.before, m = b?.metrics, cfg = a?.config || b?.config, obs = a?.observed || {};
   const focus = a?.focus || {}, pool = a?.pool || {}, conc = a?.concentration || pool.concentration;
   const checks: Check[] = [];
-  if (!b && !pool.id && !a?.contract) return [chk('no-target','No investigable target','medium','unknown','observed',
+  if (!b && !cfg && !pool.id && !a?.contract && !a?.id) return [chk('no-target','No investigable target','medium','unknown','observed',
     'No assessment, pool or contract data supplied.','Supply a discovered pool, contract address or configuration.',
     'Investigate a supported target; unknown targets never receive a safety verdict.')];
+  if (isAmmTarget(a)) return ammChecks(a);
+  if (!b && a?.contract && a.contract.adapter === 'unknown') return [
+    contractTtlAdminCheck(a),
+    chk('unknown-dependencies','Unknown contract semantics and dependencies','medium','unknown','observed',
+      `Classification: ${a.contract.classification}. ${a.contract.capability} Financial semantics are not guessed; no safety verdict is given.`,
+      'A verified adapter reading this contract\'s semantics clears this.',
+      'Assess via the generic configuration check with user-supplied parameters, labelled as such.'),
+  ];
 
   // Oracle freshness / staleness
   const age = obs.latestTradeAgeSec ?? (obs.latestTradeTs ? Math.round((Date.now() - Date.parse(obs.latestTradeTs)) / 1000) : null);
@@ -28,12 +95,21 @@ export function bugHuntChecks(a: any): Check[] {
     age == null ? 'Latest trade time not read for this target.' : `Latest trade ${obs.latestTradeTs}, age ${age}s at assessment.`,
     'A recent honest trade inside the oracle window, or an oracle heartbeat read live, clears this.',
     'Pause collateral onboarding / borrowing when the oracle window has no honest volume; add a staleness circuit-breaker.'));
-  // Deviation guard
+  // Deviation guard. oracleGuard carries the LIVE max_dev read when available
+  // (lib/contract.ts): Blend aggregator Assets map, or Orbit bridge absence.
+  const og = a?.oracleGuard;
+  const guardEvidence = og?.maxDevStatus === 'read'
+    ? `Live per-asset max_dev read from oracle aggregator instance storage: ${og.asset || 'asset'} max_dev=${og.maxDevPct}%${og.guardDisabled ? ' (guard DISABLED: 0/>=100)' : ''}, oracle_index=${og.oracleIndex ?? '—'}. Previous-round guard delays a 10x move window by window, it does not block it.`
+    : og?.maxDevStatus === 'absent-no-guard-storage'
+    ? `Live oracle read: ${og.evidence} Modelled guard (${cfg?.guardType}) is a labelled assumption, not an observed setting.`
+    : cfg ? `Guard type modelled: ${cfg.guardType}. Previous-window guard delays a 10x move by ~${m?.guard?.windowsToTarget ?? 25} windows, it does not block it. Per-asset max_dev not read for this target.` : 'Guard configuration not supplied/read.';
   checks.push(chk('deviation-guard-gap','Deviation guard can be walked up window by window','high',
-    cfg?.guardType === 'previous-window' ? 'triggered' : cfg?.guardType === 'none' ? 'triggered' : cfg ? 'clear' : 'unknown','assumption',
-    cfg ? `Guard type modelled: ${cfg.guardType}. Previous-window guard delays a 10x move by ~${m?.guard?.windowsToTarget ?? 25} windows, it does not block it. Per-asset max_dev not read.` : 'Guard configuration not supplied/read.',
-    'Reading the live per-asset max_dev and proving a reference-anchored guard clears this.',
-    'Anchor deviation to an independent reference price; read and publish per-asset max_dev.'));
+    og?.guardDisabled ? 'triggered'
+      : cfg?.guardType === 'previous-window' ? 'triggered' : cfg?.guardType === 'none' ? 'triggered' : cfg ? 'clear' : 'unknown',
+    og?.maxDevStatus === 'read' || og?.maxDevStatus === 'absent-no-guard-storage' ? 'observed' : 'assumption',
+    guardEvidence,
+    'A reference-anchored guard (not previous-window) with live max_dev read clears this.',
+    'Anchor deviation to an independent reference price; publish per-asset max_dev.'));
   // Thin VWAP window
   const winUsd = m && obs.windowVolume != null ? obs.windowVolume * m.oraclePrice : null;
   checks.push(chk('thin-vwap-window','Oracle window volume too thin to resist a self-trade','critical',
@@ -123,13 +199,9 @@ export function bugHuntChecks(a: any): Check[] {
     cfg ? `Oracle type ${cfg.oracleType}; collateral issuer ${a?.asset?.issuer || 'see connected-parts map'}. One DEX, one issuer or one maker failing changes the valuation.` : 'Dependency structure not read for this target.',
     'Independent oracle sources and diversified liquidity clear this.',
     'Multi-source oracle; map and monitor every single point of failure.'));
-  // Contract TTL / upgrade / admin
-  const contract = a?.contract;
-  checks.push(chk('contract-ttl-admin','Contract TTL expiry / upgrade / admin unknown','medium',
-    contract ? 'triggered' : 'unknown','observed',
-    contract ? `Contract ${contract.address}: exists=${contract.exists}, wasm=${contract.wasmHash ? contract.wasmHash.slice(0, 16) + '…' : 'unread'}, lastModifiedLedger=${contract.lastModifiedLedger ?? '—'}, liveUntilLedger=${contract.liveUntilLedger ?? 'not read'}. Upgrade/admin authority not read by Aegis; an upgrade can change semantics under the same address.` : 'Contract instance/TTL/admin not read for this target.',
-    'Reading TTL, admin and upgrade policy from the contract clears this.',
-    'Monitor wasm hash and TTL; re-classify on any wasm change. Never assume semantics are permanent.'));
+  // Contract TTL / upgrade / admin (verified reads via lib/contract.ts when
+  // the caller supplies contractAdmin/admin/wasmHash; unknown otherwise)
+  checks.push(contractTtlAdminCheck(a));
   // Duplicate/unknown dependencies
   const dupAssets = reserves.map((r: any) => r.asset).filter((x: string, i: number, arr: string[]) => arr.indexOf(x) !== i);
   checks.push(chk('unknown-dependencies','Unknown or duplicate dependencies in the reserve set','medium',
@@ -167,9 +239,19 @@ export function connectedParts(a: any) {
       `Observed live: ${a.observed?.bidLevels ?? '—'} bid / ${a.observed?.askLevels ?? '—'} ask levels. AMM depth excluded.`);
     edge('venue:horizon-dex', focus.poolId || 'pool', 'oracle VWAP source + liquidation exit (modelled)');
     if (a.borrowAsset) { node('borrow:' + a.borrowAsset.asset, 'borrow-asset', `${a.borrowAsset.asset} borrow reserve — available ${money(a.borrowAsset.cashUsd)} cash`, a.borrowAsset.note, 'inferred'); }
-    unknowns.push('Per-asset oracle max_dev not read; guard is a labelled modelling assumption.',
-      'Backstop/factory relationships for mainnet pools are registry-labelled, not traversed live per pool.',
+    for (const p of a.pools) if (p.admin) { node('admin:' + p.id, 'admin', `Pool admin ${String(p.admin).slice(0, 10)}…`, 'Pool admin read live (get_admin()/instance Admin).'); edge('admin:' + p.id, p.id, 'administers'); }
+    if (a.oracleGuard?.maxDevStatus === 'read')
+      unknowns.push(`Per-asset max_dev read live for the focus asset (${a.oracleGuard.maxDevPct}%); other reserves' max_dev in the oracle config map.`);
+    else if (a.oracleGuard?.maxDevStatus === 'absent-no-guard-storage')
+      unknowns.push('Focus oracle has no max_dev storage (bridge/feed layout read live); modelled guard remains a labelled assumption.');
+    else unknowns.push('Per-asset oracle max_dev not read for this target; guard is a labelled modelling assumption.');
+    unknowns.push('Backstop/factory relationships for mainnet pools are registry-labelled, not traversed live per pool.',
       'Borrowed-asset exit liquidity (oUSD) unverified: no Horizon USDC bids observed.');
+  } else if (a?.kind === 'amm-pool') {
+    node(a.pool.id, 'pool', 'Stellar classic AMM pool', a.pool.source);
+    for (const r of a.pool.reserves) { node(r.asset, 'asset', `${r.asset} — ${r.amount}`, 'Horizon liquidity pool reserve, observed live.'); edge(a.pool.id, r.asset, 'holds reserve'); }
+    if (a.concentration) node(a.pool.id + ':lp', 'lp-holders', `LP holders — top ${a.concentration.top1Pct ?? '—'}%`, a.concentration.completenessLabel || 'Concentration read with coverage accounting.');
+    unknowns.push('Issuer flags for reserve assets not read in this path; classic AMM has no contract admin/oracle (protocol-level pool).');
   } else if (pool.id) {
     node(pool.id, 'pool', pool.name || a.contract?.classification || pool.id, pool.evidence?.source || 'Read live via RPC simulation.');
     const tokens = pool.tokens || [pool.token0, pool.token1].filter(Boolean);
@@ -178,10 +260,6 @@ export function connectedParts(a: any) {
     if (pool.adapter === 'aquarius') { node('aquarius-router', 'router', 'Aquarius router (testnet)', 'Router get_pools discovery verified live.'); edge('aquarius-router', pool.id, 'registers pool'); }
     if (pool.concentration) node(pool.id + ':lp', 'lp-holders', `LP holders — top ${pool.concentration.top1Pct ?? '—'}%`, pool.concentration.completenessLabel || 'Concentration read with coverage accounting.');
     unknowns.push('Token issuers/admins behind Soroban token contracts not traversed; oracle dependency none for AMM (price is reserve ratio).');
-  } else if (a?.kind === 'amm-pool') {
-    node(a.pool.id, 'pool', 'Stellar classic AMM pool', a.pool.source);
-    for (const r of a.pool.reserves) { node(r.asset, 'asset', `${r.asset} — ${r.amount}`, 'Horizon liquidity pool reserve, observed live.'); edge(a.pool.id, r.asset, 'holds reserve'); }
-    unknowns.push('Issuer flags for reserve assets not read in this path.');
   } else if (a?.asset) {
     node('generic-pool', 'pool', `${a.protocol} · ${a.pool} (user-supplied configuration)`, a.sourceLabel, 'assumption');
     node('asset:' + a.asset.code, 'asset', `${a.asset.code} issuer ${a.asset.issuer || 'native XLM'}`, 'Configuration user-supplied; liquidity observed live on Horizon.', 'assumption');

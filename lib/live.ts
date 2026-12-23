@@ -7,6 +7,7 @@
 import { PoolV2 } from '@blend-capital/blend-sdk';
 import { assess, recommend, type Market, type Config } from './engine';
 import { enrichHunt, issuerFlags } from './bughunt';
+import { readOracleConfig, maxDevForAsset } from './contract';
 export const REGISTRY=[
  {name:'YieldBlox',id:'CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS'},
  {name:'Fixed',id:'CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD'},
@@ -40,9 +41,12 @@ export async function discoverPools(){
             const utilCapUsd=Math.max(0,(maxUtil*supplied-borrowed)*price);
             return {supplied,borrowed,maxUtil,cashUsd,utilCapUsd,
               availableBorrowUsd:Math.min(cashUsd,utilCapUsd)};})()};});
+      const oracleConfig=pool.metadata.oracle?await readOracleConfig(pool.metadata.oracle,
+        {bridgeAssetIds:reserves.map((r:any)=>r.assetId)}).catch(()=>null):null;
       pools.push({name:pool.metadata.name,registryName:entry.name,id:entry.id,
+        admin:pool.metadata.admin,wasmHash:pool.metadata.wasmHash,backstop:pool.metadata.backstop,
         status:pool.metadata.status,statusLabel:STATUS[pool.metadata.status]||String(pool.metadata.status),
-        oracle:pool.metadata.oracle,latestLedger:pool.metadata.latestLedger,reserves,verifiedLive:true});
+        oracle:pool.metadata.oracle,oracleConfig,latestLedger:pool.metadata.latestLedger,reserves,verifiedLive:true});
     }catch(e:any){pools.push({name:entry.name,id:entry.id,verifiedLive:false,error:e.message});}
   }
   return pools;
@@ -91,8 +95,17 @@ export async function liveAssessment(){
   const before=assess(market,config);
   const rec=recommend(market,config,before);
   const after=assess(market,rec.revised);
+  const focusOracleConfig=focusPool?.oracleConfig||null;
+  const ustryMaxDev=maxDevForAsset(focusOracleConfig,USTRY.sac);
+  const oracleGuard=focusOracleConfig?{oracle:focusPool.oracle,layout:focusOracleConfig.layout,
+    admin:focusOracleConfig.admin,maxDevStatus:focusOracleConfig.maxDevStatus,asset:'USTRY',
+    maxDevPct:ustryMaxDev?.maxDevPct??null,guardDisabled:ustryMaxDev?.guardDisabled??null,
+    oracleIndex:ustryMaxDev?.oracleIndex??null,evidence:focusOracleConfig.evidence}:null;
   return enrichHunt({kind:'live',fetchedAt,marketSnapshot:market,issuerFlags:await issuerFlags(USTRY.issuer,'mainnet').catch(()=>null),network:'Stellar Mainnet',protocol:'Blend',
-    oracleMechanism:'Orbit aggregator CAD2MCFUXSNE4NU3G3YQUIWRZYPAUIPN45NHQCEBGJXRGFXU62JQOTUU instance storage read live 22 Dec 2026: StellarOracle=CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M (Reflector Stellar DEX VWAP, 300s). Per-asset max_dev not read by Aegis; previous-window 10% guard is a labelled modelling assumption from YieldBlox reporting, not an observed Orbit setting.',
+    admin:focusPool?.admin||null,wasmHash:focusPool?.wasmHash||null,oracleGuard,
+    oracleMechanism:focusOracleConfig
+      ?`Focus pool oracle ${focusPool.oracle} read live this request (${focusOracleConfig.layout}): ${focusOracleConfig.evidence} Reflector Stellar DEX VWAP window 300s where the feed is the Stellar oracle. Previous-window guard in the engine remains a labelled modelling assumption unless a live max_dev above states otherwise.`
+      :'Orbit aggregator CAD2MCFUXSNE4NU3G3YQUIWRZYPAUIPN45NHQCEBGJXRGFXU62JQOTUU instance storage read live 22 Dec 2026: StellarOracle=CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M (Reflector Stellar DEX VWAP, 300s). Oracle config read failed this request; previous-window 10% guard is a labelled modelling assumption from YieldBlox reporting, not an observed Orbit setting.',
     registrySource:'Curated Blend pool registry, each pool verified live via Blend SDK + Soroban RPC on this request. Blend SDK exposes no pool enumeration.',
     pools,conditions,focus,observed,config,before,recommendations:rec.actions,after,
     currentExploitability:focusPool&&focusPool.status>=4?'Not currently exploitable in this pool: Admin Frozen/Frozen blocks supplying and borrowing (repay/withdraw/liquidate remain). FAIL is a configuration verdict if borrowing is enabled/resumed, not a claim of a live exploit path today. Deep ask book also blocks printing a manipulated price unless asks are withdrawn.':'Assess pool status and ask book before claiming a live exploit path.',

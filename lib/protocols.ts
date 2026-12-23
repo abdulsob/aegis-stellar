@@ -7,6 +7,7 @@ import { rpc, Contract, TransactionBuilder, Networks, Account, scValToNative, na
 import { PoolV2 } from '@blend-capital/blend-sdk';
 import { blendDeployHistory, lpConcentration, aquariusShareToken } from './indexer';
 import { enrichHunt } from './bughunt';
+import { readContractAdmin } from './contract';
 
 export const TESTNET = {
   blend: { poolFactoryV2:'CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6',
@@ -114,7 +115,8 @@ export async function soroswapPair(id:string){
   const [t0,t1,reserves,supply,name]=await Promise.all([
     sim(id,'token_0'),sim(id,'token_1'),sim(id,'get_reserves'),sim(id,'total_supply'),sim(id,'name')]);
   const concentration=await lpConcentration(id,str(supply),'Soroswap LP token').catch((e:any)=>({error:e.message,complete:false,completenessLabel:'Holder concentration unavailable: '+e.message}));
-  return enrichHunt({ kind:'soroswap-pair', adapter:'soroswap', id, name:String(name), concentration,
+  const contractAdmin=await readContractAdmin(id,{rpcUrl:RPC_T,passphrase:Networks.TESTNET}).catch(()=>null);
+  return enrichHunt({ kind:'soroswap-pair', adapter:'soroswap', id, name:String(name), concentration, contractAdmin,
     token0:String(t0), token1:String(t1),
     reserves:(reserves as any[]).map(str), lpTotalSupply:str(supply),
     supportLevel:'fully investigated (AMM-appropriate analysis)',
@@ -148,7 +150,8 @@ export async function aquariusPool(id:string){
       ? {complete:false,poolType:st.poolType,completenessLabel:'Concentrated-liquidity pool: positions are not fungible LP tokens; holder concentration not enumerable complete keyless, not claimed.'}
       : {...await lpConcentration(st.shareToken,str(shares),'Aquarius pool share token'),poolType:st.poolType,shareToken:st.shareToken};
   }catch(e:any){ concentration={error:e.message,complete:false,completenessLabel:'Holder concentration unavailable: '+e.message}; }
-  return enrichHunt({ kind:'aquarius-pool', adapter:'aquarius', id, concentration,
+  const contractAdmin=await readContractAdmin(id,{rpcUrl:RPC_T,passphrase:Networks.TESTNET}).catch(()=>null);
+  return enrichHunt({ kind:'aquarius-pool', adapter:'aquarius', id, concentration, contractAdmin,
     tokens:(tokens as any[]).map(String), reserves:(reserves as any[]).map(str),
     totalShares:str(shares), supportLevel:'fully investigated (AMM-appropriate analysis)',
     findings:[`Reserves observed live via pool get_reserves(): ${(reserves as any[]).map(str).join(' / ')}.`,

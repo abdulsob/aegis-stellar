@@ -2,9 +2,9 @@
 // and what it cannot. Blend is the first full adapter, not the boundary.
 export const ADAPTERS = [
   { id: 'blend', name: 'Blend adapter (full)', status: 'live',
-    reads: ['Pool reserves, caps, collateral/liquidation factors, max utilisation', 'Pool status (frozen/on-ice/active)', 'Oracle contract and prices', 'Borrowable liquidity (cash and utilisation cap)'],
+    reads: ['Pool reserves, caps, collateral/liquidation factors, max utilisation', 'Pool status (frozen/on-ice/active)', 'Oracle contract and prices','Pool admin (get_admin/instance Admin), wasm hash, oracle layout + per-asset max_dev (Blend aggregator Assets; Orbit bridge absence verified)', 'Borrowable liquidity (cash and utilisation cap)'],
     assesses: ['Cross-layer oracle-to-liquidity exposure', 'Safeguards before/after', 'Evidence hash and report history'],
-    limits: ['Testnet enumeration complete via stellar.expert deploy events (keyless); mainnet history partial (no bounded keyless complete route, stellar.expert mainnet paid), curated registry auto-verified live', 'Per-asset oracle max_dev not read; guard is a labelled modelling assumption'] },
+    limits: ['Testnet enumeration complete via stellar.expert deploy events (keyless); mainnet history partial (no bounded keyless complete route, stellar.expert mainnet paid), curated registry auto-verified live', 'Per-asset oracle max_dev read live from Blend aggregator Assets storage when present; Orbit bridge oracle has no max_dev storage (verified live), so its modelled guard stays a labelled assumption'] },
   { id: 'generic', name: 'Generic configuration adapter', status: 'live',
     reads: ['Live Horizon order book and trailing 300s trades for any classic asset pair', 'Horizon asset discovery by code'],
     assesses: ['Any protocol/pool/issuer configuration supplied by the user', 'Safeguards before/after', 'Evidence hash and report history'],

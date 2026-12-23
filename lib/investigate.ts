@@ -7,6 +7,8 @@ import { liveAssessment } from './live';
 import { discoverAmmPools, investigateAmmPool } from './amm';
 import { protocolPresence, soroswapPair, aquariusPool, TESTNET } from './protocols';
 import { enrichHunt } from './bughunt';
+import { readContractAdmin, TESTNET_RPC } from './contract';
+import { Networks } from '@stellar/stellar-sdk';
 
 export async function investigate(query: string) {
   const q = (query || '').trim();
@@ -21,7 +23,10 @@ export async function investigate(query: string) {
       catch { try { base.pool = await aquariusPool(q); base.contract = {...contract, classification:'Aquarius pool (testnet)', adapter:'aquarius', capability:'Aquarius adapter: pool tokens, reserves and total shares read live via keyless RPC simulation.'}; }
         catch {} }
     }
-    if (!base.pool && contract.adapter !== 'blend') base.hunt = enrichHunt({ contract }).hunt;
+    if (!base.pool && contract.adapter !== 'blend') {
+      base.contractAdmin = await readContractAdmin(q, { rpcUrl: TESTNET_RPC, passphrase: Networks.TESTNET }).catch(() => null);
+      base.hunt = enrichHunt({ contract, contractAdmin: base.contractAdmin }).hunt;
+    }
     if (!base.pool && contract.adapter !== 'blend') base.next = 'Use the generic configuration check (New Assessment) with this contract\u2019s parameters, labelled user-supplied, or ask a follow-up about what Aegis can and cannot read.';
     return base;
   }
