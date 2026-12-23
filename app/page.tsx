@@ -250,10 +250,6 @@ export default function Page() {
       </header>
       <main>
       {view === 'overview' && <section>
-        <div className="overview-intro"><div><p className="small eyebrow">NETWORK OVERVIEW <span className="eyebrow-divider">/</span> STELLAR MAINNET</p>
-        <h1 className="hero">Understand risk before capital is exposed.</h1>
-        <p className="sub">Live protocol discovery, cross-layer risk analysis and independently verifiable safeguards for DeFi.</p></div>
-        <div className="intro-badge"><span className="status-dot" /><div><b>LIVE-FIRST</b><span>On-chain data · Advisory only</span></div></div></div>
         {liveGate}
         {d && <>
           <div className="card">
@@ -265,13 +261,11 @@ export default function Page() {
               <div className="hero-number">{$(d.headline.netExtractionUsd)}</div>
               <p className="hero-sub">After surrendered collateral, before unverified {d.borrowAsset?.asset || 'borrowed-asset'} exit costs. {poolFrozen ? 'Not an active exploit: borrowing is currently unavailable.' : 'Simulated consequence, not realised loss.'}</p>
             </div>
-            <ExposureScale cost={d.headline.costToMoveOracleUsd} gross={d.headline.borrowableAtInflatedPriceUsd} net={d.headline.netExtractionUsd} />
-            </div>
             <div className="compare" aria-label="Attack cost compared with simulated extraction">
               <CompareBar label="Cost to move + sustain oracle price (simulated)" value={d.headline.costToMoveOracleUsd} max={d.headline.borrowableAtInflatedPriceUsd} tone="amber" />
               <CompareBar label="Gross extractable value, capped by borrowing liquidity (simulated)" value={d.headline.borrowableAtInflatedPriceUsd} max={d.headline.borrowableAtInflatedPriceUsd} tone="FAIL" />
               <CompareBar label="Potential net extraction, before unverified exit costs" value={d.headline.netExtractionUsd} max={d.headline.borrowableAtInflatedPriceUsd} tone="cyan-text" />
-            </div>
+            </div></div>
             <p className="sub"> Available borrowing liquidity in the focus pool: {$(d.headline.availableBorrowingLiquidityUsd)}. The sustaining cost is a floor-print estimate (repeated self-trade capture per oracle window at a labelled 0.5% cost rate); it excludes the capital needed to clear the ask book ({$(d.headline.askClearingCostUsd)} of asks sit below the target price) and to acquire collateral. This pair alone does not decide the verdict — assumptions are listed on Assessment Results.</p>
             <p>Focus condition Aegis found itself: <b>{d.focus.pool}</b> · USTRY collateral factor <b>{d.focus.cFactor}</b> · supply cap <b>{d.focus.supplyCap.toLocaleString('en-GB')}</b> · oracle <b>{price(d.focus.oraclePrice)}</b> · pool status <b>{d.focus.statusLabel}</b></p>
             <p className="note">{conditionalWording || d.currentExploitability}</p>
