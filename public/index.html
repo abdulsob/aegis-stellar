@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Aegis — Preventive DeFi Security</title>
+<title>Vigil — Preventive DeFi Security</title>
 <style>
 :root{--bg:#10151c;--panel:#161e28;--panel2:#1b2532;--line:#273444;--text:#e8eef4;--muted:#93a3b3;--cyan:#35c4d8;--red:#f0564f;--amber:#f0a832;--green:#3ecf7a}
 *{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);margin:0}
@@ -24,7 +24,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1p
 details{margin:10px 0}summary{cursor:pointer;color:var(--cyan)}code{word-break:break-all;color:var(--muted);font-size:13px}
 .hidden{display:none}.note{border-left:3px solid var(--amber);padding:8px 14px;background:#1d1a10;border-radius:0 9px 9px 0;color:#e8dcc0;line-height:1.55}
 </style></head><body>
-<header><div class="logo">Aegis<span>.</span></div>
+<header><div class="logo">Vigil<span>.</span></div>
 <nav id="nav">
 <button data-v="overview">Overview</button>
 <button data-v="assess" class="primary on">New Assessment</button>
@@ -35,7 +35,7 @@ details{margin:10px 0}summary{cursor:pointer;color:var(--cyan)}code{word-break:b
 </nav></header>
 <main>
 <section id="v-overview" class="hidden"><h1>Overview</h1>
-<p class="sub">Aegis helps you establish whether a DeFi protocol, asset or proposed configuration is safe enough to proceed — before funds are exposed to preventable risk. Advisory and verification only: Aegis does not block transactions on pools it does not operate.</p>
+<p class="sub">Vigil helps you establish whether a DeFi protocol, asset or proposed configuration is safe enough to proceed — before funds are exposed to preventable risk. Advisory and verification only: Vigil does not block transactions on pools it does not operate.</p>
 <div class="grid"><div class="card"><h2>Connected</h2><table>
 <tr><td>Ecosystem</td><td>Stellar</td></tr><tr><td>Protocol</td><td>Blend (YieldBlox pool, read-only)</td></tr>
 <tr><td>Capability</td><td>Oracle-to-market-liquidity collateral verification</td></tr></table></div>
@@ -46,7 +46,7 @@ details{margin:10px 0}summary{cursor:pointer;color:var(--cyan)}code{word-break:b
 <button class="btn" onclick="show('assess')">Start a new assessment</button></section>
 
 <section id="v-assess"><h1>New Assessment</h1>
-<p class="sub">A protocol wants to accept an asset as collateral. Set the proposed configuration; Aegis examines how the connected components interact and tests whether the configuration withstands adverse conditions.</p>
+<p class="sub">A protocol wants to accept an asset as collateral. Set the proposed configuration; Vigil examines how the connected components interact and tests whether the configuration withstands adverse conditions.</p>
 <div class="card"><h2>How the components connect</h2><div class="chain">
 <span class="node">Collateral asset · USTRY</span>→<span class="node">Stellar DEX liquidity</span>→<span class="node">Oracle price</span>→<span class="node">Blend valuation</span>→<span class="node">Borrowing capacity</span>→<span class="node">Liquidation exit</span></div>
 <p class="sub" id="label"></p></div>
@@ -63,7 +63,7 @@ details{margin:10px 0}summary{cursor:pointer;color:var(--cyan)}code{word-break:b
 <div class="card"><h2>Investigation</h2><div id="invest"></div></div></section>
 
 <section id="v-verify" class="hidden"><h1>Verification</h1>
-<p class="sub">Prevention must be demonstrated, not just recommended. Aegis applies its safeguards and retests the revised configuration against the same scenario.</p>
+<p class="sub">Prevention must be demonstrated, not just recommended. Vigil applies its safeguards and retests the revised configuration against the same scenario.</p>
 <div id="compare"><p class="sub">Run an assessment first.</p></div>
 <button class="btn" id="apply">Apply safeguards &amp; reverify</button></section>
 
@@ -73,7 +73,7 @@ details{margin:10px 0}summary{cursor:pointer;color:var(--cyan)}code{word-break:b
 
 <section id="v-evidence" class="hidden"><h1>Evidence</h1>
 <div class="card"><h2>On-chain record</h2>
-<p class="sub">The report hash, verdict and methodology version are recorded in the Aegis evidence registry on Soroban testnet, so anyone can verify the assessment was not altered after the fact. The registry records evidence; it does not secure Blend.</p>
+<p class="sub">The report hash, verdict and methodology version are recorded in the Vigil evidence registry on Soroban testnet, so anyone can verify the assessment was not altered after the fact. The registry records evidence; it does not secure Blend.</p>
 <div id="hash"><p class="sub">Run verification to generate the report hash.</p></div>
 <details><summary>What is recorded</summary><p class="sub">Assessment hash (SHA-256) · verdict · methodology version · timestamp. The detailed report stays off-chain; its hash is the proof.</p></details></div></section>
 </main>
