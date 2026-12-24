@@ -418,6 +418,14 @@ export default function Page() {
     if (!localStorage.getItem('vigil-tour-seen')) setTour(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Clearance loads itself when the operator opens Flags — no extra click.
+  const distinctiveTried = useRef(false);
+  useEffect(() => {
+    if (view === 'flags' && !distinctiveTried.current && !live?.distinctive) {
+      distinctiveTried.current = true; loadDistinctive();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, live]);
   // Keep the active view visible in the horizontal nav on tablet/mobile.
   useEffect(() => {
     document.querySelector('.side-nav button.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -627,6 +635,7 @@ export default function Page() {
           <h2>{flags?.flags?.length ? `${flags.flags.length} standing flag${flags.flags.length===1?'':'s'}` : 'No standing flags'}</h2>
           <p className="small">Material changes only.</p>
           <p className="small">{flags?.proof?.lastRecheck ? `Last recheck ${fmtDate(flags.proof.lastRecheck)}.` : 'Rechecks run on schedule.'}</p>
+          {flags?.scoreboard && <p className="small recorder-line">Recorder: {flags.scoreboard.flagsRaised} flag{flags.scoreboard.flagsRaised===1?'':'s'} raised · {flags.scoreboard.graded} graded after outcome · false-flag rate {flags.scoreboard.falseFlagRate==null?'not yet measurable — history starts now, ungraded flags never count as hits':flags.scoreboard.falseFlagRate+'%'}.</p>}
           <div className="actions">
             <button className="btn" onClick={()=>setView('flags')}>Open clearance →</button>
             <button className="btn ghost" onClick={()=>runRecheck(false)} disabled={busy==='recheck'}>{busy==='recheck'?'Rechecking…':'Recheck now'}</button>
@@ -637,7 +646,7 @@ export default function Page() {
       {view === 'assess' && <section><h1>New Assessment</h1>
         <p className="sub">Test a proposed setup before approval. Values start from the live {d?.focus?.pool || 'focus'} condition — change them to test safeguards.</p>
         <Detail title="What this form does"><p className="small">It replays your values against a known-failure reconstruction market so setups can be compared. It does not re-run the live {d?.focus?.pool || 'focus'} market; the live before-and-after is on Verification.</p></Detail>
-        <div className="card"><h2>How the components connect</h2>
+        <div className="card form-card"><h2>Test the live setup with safeguards</h2>
           <div className="chain">{['Collateral asset · USTRY', 'Stellar DEX liquidity', 'Oracle price', 'Blend valuation', 'Borrowing capacity', 'Liquidation exit'].map((n, i) =>
             <span className="chainitem" key={n}><span className="node">{n}</span>{i < 5 && <span className="arrow">→</span>}</span>)}</div>
           <label htmlFor="cap">Supply cap — maximum units accepted as collateral</label>
@@ -658,7 +667,7 @@ export default function Page() {
             <button className="btn ghost" onClick={() => { loadLive(); setView('overview'); }}>Run live assessment</button>
           </div>
         </div>
-        <div className="card"><h2>Check any Stellar protocol, pool or asset issuer</h2>
+        <div className="card form-card"><h2>Check any Stellar protocol, pool or asset issuer</h2>
           <p className="sub">Enter the setup as proposed. Vigil checks it against the live market, tests safeguards, and produces a report you can verify.</p>
           <Detail title="What is yours, what is live"><p className="small">Configuration values are yours and labelled. Market liquidity and recent trades are seen live. Liquidity-pool depth is excluded and disclosed.</p></Detail>
           <label htmlFor="gprotocol">Protocol</label>
@@ -699,13 +708,6 @@ export default function Page() {
             {poolFrozen && b.verdict !== 'PASS' && <div className="condition-banner"><span className="condition-pill">POOL FROZEN</span><div><b>Conditional configuration exposure</b><p>Borrowing is currently unavailable. This is not an active-exploit finding.</p></div></div>}
             <p className="small">{b.verdictMeaning} Assessed {fmtDate(d.fetchedAt)}.</p>
             <p className="note">{conditionalWording || d.currentExploitability}</p>
-
-            <div className="stage-rail" aria-label="Assessment stages">
-              <div className="stage"><span className="stage-num">01 · OBSERVE</span><b>Live condition</b><span>Labelled historical example, read live.</span></div>
-              <div className="stage"><span className="stage-num">02 · IDENTIFY</span><b>Exposure</b><span>Cross-layer weakness ranked by severity.</span></div>
-              <div className="stage"><span className="stage-num">03 · SIMULATE</span><b>Consequence</b><span>Defined scenario, assumptions disclosed.</span></div>
-              <div className="stage"><span className="stage-num">04 · VERIFY</span><b>Evidence</b><span>Hash recorded and independently checkable.</span></div>
-            </div>
             <h2>1 · Observed condition <span className="tag obs">OBSERVED</span></h2>
             <p className="sub">{d.focus.pool} lists USTRY with collateral factor {d.focus.cFactor}, supply cap {d.focus.supplyCap.toLocaleString('en-GB')} units, pool status {d.focus.statusLabel}. Oracle price {price(d.focus.oraclePrice)}; best executable bid {price(d.observed.bestBid?.price)} across {d.observed.bidLevels} bid levels; latest USTRY/USDC trade {fmtDate(d.observed.latestTradeTs)}.</p>
             <table><tbody>
@@ -716,7 +718,7 @@ export default function Page() {
               <tr><td>Latest USTRY/USDC trade</td><td className="num">{fmtDate(d.observed.latestTradeTs)}</td></tr>
             </tbody></table>
 
-            <DepthViz depthUsd={b.metrics.depth.within20pctUsd} top3={b.metrics.depth.top3Share} coverage={b.metrics.coverage} bidLevels={d.observed.bidLevels} askLevels={d.observed.askLevels} />
+            <Detail title="Executable liquidity chart"><DepthViz depthUsd={b.metrics.depth.within20pctUsd} top3={b.metrics.depth.top3Share} coverage={b.metrics.coverage} bidLevels={d.observed.bidLevels} askLevels={d.observed.askLevels} /></Detail>
             <h2 className="spaced">2 · Identified exposure <span className="tag high">IDENTIFIED</span></h2>
             {b.findings.length ? b.findings.map((f: any) =>
               <p key={f.id}><span className={`tag ${f.severity === 'critical' ? 'crit' : f.severity === 'high' ? 'high' : 'med'}`}>{f.severity.toUpperCase()}</span> {plain(f.text)}</p>)
@@ -738,7 +740,7 @@ export default function Page() {
             <h2 className="spaced">4 · Verified vulnerability</h2>
             <p className="note">{d.classification.verifiedVulnerability}</p>
 
-            <HuntPanel hunt={d.hunt} title="Bug hunt: connected parts, damage scenarios, liquidation stress" />
+            <Detail title="Bug hunt — connected parts, damage scenarios, liquidation stress"><HuntPanel hunt={d.hunt} title="Bug hunt" /></Detail>
             <Detail title="Assumptions and confidence"><h2>Assumptions and confidence</h2>
             <p className="sub">{b.confidence.level}. Oracle inflated {b.scenario.targetMultiple}×; manipulation cost rate {b.scenario.costRate * 100}% of cycled notional.</p>
             <ul className="assumptions">{b.confidence.assumptions.map((x: string) => <li key={x}>{plain(x)}</li>)}</ul>
@@ -761,7 +763,7 @@ export default function Page() {
             </tbody></table>
             <h2 className="spaced">Recommended safeguards</h2>
             {generic.recommendations.map((r:string)=><p key={r}>• {plain(r)}</p>)}
-            <HuntPanel hunt={generic.hunt} title="Bug hunt for this configuration" />
+            <Detail title="Bug hunt for this configuration"><HuntPanel hunt={generic.hunt} title="Bug hunt" /></Detail>
             <HashRow label="Report fingerprint (SHA-256)" value={generic.reportHashSha256} />
             <p className="small">{generic.before.verdictMeaning}</p>
           </div>}
@@ -791,7 +793,7 @@ export default function Page() {
             <Detail title="How this maps to Stellar standards"><h2>Stellar standards mapping</h2>
             <table><tbody>{d.sdfStandardsMap.map((s: any) => <tr key={s.standard}><td>{s.standard}</td><td>{plain(s.check)}</td></tr>)}</tbody></table></Detail>
           </div>
-          <ComparePanel options={[{label:'Live focus assessment',data:d},{label:'Generic configuration check',data:generic},{label:'YieldBlox replay',data:replay}]} />
+          <Detail title="Compare two configurations"><ComparePanel options={[{label:'Live focus assessment',data:d},{label:'Generic configuration check',data:generic},{label:'YieldBlox replay',data:replay}]} /></Detail>
           <NextStep text="Next: why this configuration fails" onClick={() => setView('results')} />
         </>}
       </section>}
@@ -825,7 +827,7 @@ export default function Page() {
               <tr><td>Liquidity coverage (threshold ≥2×)</td><td className="num">{isFinite(b.metrics.coverage) ? b.metrics.coverage.toFixed(2) + '×' : '—'}</td><td className="num">{isFinite(a.metrics.coverage) ? a.metrics.coverage.toFixed(2) + '×' : '—'}</td></tr>
               <tr><td>Depth concentration (top 3 bids)</td><td className="num">{pct(b.metrics.depth.top3Share, 2)}</td><td className="num">{pct(a.metrics.depth.top3Share, 2)}</td></tr>
             </tbody></table></div>
-            <p className="small">Reading the profit row: before safeguards the attacker nets {$(b.metrics.attackerProfit)} in the simulation. With safeguards the reference-anchored guard caps the modelled price move at 1.1× and the reduced cap cuts extraction to {$(a.metrics.effectiveBorrow)} gross / {$(a.metrics.netExtractionUsd)} potential net (before unverified {d.borrowAsset?.asset || 'borrowed-asset'} exit costs), so simulated profit falls to {$(a.metrics.attackerProfit)}{a.metrics.attackerProfit < 0 ? ' — negative means the modelled attack loses money' : ''}. Safeguards do not help the attacker; every extraction figure falls.</p>
+            <Detail title="How to read the profit row"><p className="small">Reading the profit row: before safeguards the attacker nets {$(b.metrics.attackerProfit)} in the simulation. With safeguards the reference-anchored guard caps the modelled price move at 1.1× and the reduced cap cuts extraction to {$(a.metrics.effectiveBorrow)} gross / {$(a.metrics.netExtractionUsd)} potential net (before unverified {d.borrowAsset?.asset || 'borrowed-asset'} exit costs), so simulated profit falls to {$(a.metrics.attackerProfit)}{a.metrics.attackerProfit < 0 ? ' — negative means the modelled attack loses money' : ''}. Safeguards do not help the attacker; every extraction figure falls.</p></Detail>
             <h2 className="spaced">Recommended safeguards</h2>
             {d.recommendations.map((r: string) => <p key={r}>• {plain(r)}</p>)}
             <p className="note"><b>Why {a.verdict}, not PASS:</b> {warnWhy} PASS would mean implemented tests passed under stated assumptions, never universally safe.</p>
@@ -838,6 +840,14 @@ export default function Page() {
       {view === 'flags' && <section><h1>Clearance before you change it</h1>
         <p className="sub">Before resuming, unfreezing or changing a configuration, get clearance — or get flagged. Then sign off: act, accept, or escalate.</p>
         <Detail title="What counts as material"><p className="small">Admin changes, verdict changes, cap or collateral-factor moves, price-source moves of 10% or more, coverage crossing 2×, concentration jumps, and new damaging configurations.</p></Detail>
+        {(d?.distinctive || distinctiveFallback)
+          ? <DistinctivePanel data={d?.distinctive || distinctiveFallback} anchor="distinctive-flags" />
+          : <div className="card distinctive" id="distinctive-flags">
+              <p className="eyebrow">Pre-change clearance</p>
+              <h2>Not cleared until you sign off</h2>
+              <p className="sub">Load the live snapshot for the clearance decision and operator sign-off packet. Distance to danger, blast radius and what changed sit behind it.</p>
+              <button className="btn" onClick={loadDistinctive} disabled={busy==='distinctive'}>{busy==='distinctive'?'Reading live snapshot…':'Load clearance'}</button>
+            </div>}
         <div className="card"><h2>Watch a pool, protocol or contract — walletless</h2>
           <div className="inv-row">
             <label className="sr-only" htmlFor="watch-target">Watch target</label>
@@ -880,7 +890,7 @@ export default function Page() {
           <Detail title="Channel availability"><p className="small">In-app, webhook, Discord, Slack and RSS work with the target you supply. Telegram and email switch on when Vigil's sender is configured; until then Vigil says so plainly instead of pretending a flag was sent.</p></Detail>
           {flags?.deliveryLog?.length>0&&<p className="small">Delivery log: {flags.deliveryLog.slice(0,5).map((l:any)=>`${l.channel} ${l.ok?'ok':'failed'} ${fmtDate(l.at)}`).join(' · ')}</p>}
         </div>
-        {flags?.scoreboard&&<div className="card"><h2>Public scoreboard — graded, never inflated</h2>
+        {flags?.scoreboard&&<div className="card"><h2>Recorder proof — graded, never inflated</h2>
           <div className="stat-grid">
             <div className="stat-tile"><b>{flags.scoreboard.flagsRaised}</b><span>Flags raised (real)</span></div>
             <div className="stat-tile"><b>{flags.scoreboard.standingCritical}</b><span>Standing critical</span></div>
@@ -888,15 +898,7 @@ export default function Page() {
             <div className="stat-tile"><b>{flags.scoreboard.falseFlagRate==null?'—':flags.scoreboard.falseFlagRate+'%'}</b><span>False-flag rate</span></div>
             <div className="stat-tile"><b>{flags.scoreboard.medianLeadTimeHours==null?'—':flags.scoreboard.medianLeadTimeHours+'h'}</b><span>Median lead time</span></div>
             <div className="stat-tile"><b>{flags.scoreboard.checksStanding}</b><span>Checks standing</span></div>
-          </div><Detail title="How grading works"><p className="small">{flags.scoreboard.grading}</p></Detail></div>}
-        {(d?.distinctive || distinctiveFallback)
-          ? <DistinctivePanel data={d?.distinctive || distinctiveFallback} anchor="distinctive-flags" />
-          : <div className="card distinctive" id="distinctive-flags">
-              <p className="eyebrow">Pre-change clearance</p>
-              <h2>Not cleared until you sign off</h2>
-              <p className="sub">Load the live snapshot for the clearance decision and operator sign-off packet. Distance to danger, blast radius and what changed sit behind it.</p>
-              <button className="btn" onClick={loadDistinctive} disabled={busy==='distinctive'}>{busy==='distinctive'?'Reading live snapshot…':'Load clearance'}</button>
-            </div>}
+          </div><p className="small">{flags.scoreboard.graded===0 ? 'No flag has reached a known outcome yet, so there is no false-flag rate to claim. History starts now.' : 'Only flags with a known outcome are graded.'}</p><Detail title="How grading works"><p className="small">{flags.scoreboard.grading}</p></Detail></div>}
         <div className="card"><h2>Flags feed</h2>
           {flags?.flags?.length ? flags.flags.map((f:any)=><div className="check" key={f.id}>
             <p><span className={`tag ${f.severity==='critical'?'crit':f.severity==='high'?'high':'med'}`}>{f.severity.toUpperCase()}</span> <b>{f.title}</b> <span className="small">{f.target} · {fmtDate(f.at)}{f.simulated?' · simulated example, not a live event':''}</span></p>
@@ -905,7 +907,7 @@ export default function Page() {
             <div className="actions"><button className="btn ghost small-btn" onClick={()=>navigator.clipboard?.writeText(f.shareCard||'')}>Copy flag card text</button><button className="btn ghost small-btn" onClick={()=>downloadFlagCard(f)}>Download flag card image</button></div></div>)
           : <p className="sub">No flags yet. Run a recheck to establish the baseline; standing critical checks flag immediately, later material changes flag against the baseline.</p>}
         </div>
-        <NextStep text="Next: investigate a flagged pool" onClick={() => setView('overview')} />
+        <NextStep text="Next: verify the evidence" onClick={() => setView('evidence')} />
       </section>}
 
       {view === 'reports' && <section><h1>Reports</h1>
