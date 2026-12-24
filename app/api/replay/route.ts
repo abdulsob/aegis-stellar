@@ -8,7 +8,7 @@ export async function POST(req:NextRequest){
   const before=assess(replayMarket,config);
   const rec=recommend(replayMarket,config,before);
   const after=assess(replayMarket,rec.revised);
-  return NextResponse.json(await finalize({product:'Aegis preventive verification',mode:'replay',label:REPLAY_LABEL,
+  return NextResponse.json(await finalize({product:'Vigil preventive verification',mode:'replay',label:REPLAY_LABEL,
     config,before,recommendations:rec.actions,after,
     headline:{costToMoveOracleUsd:before.metrics.manipulationCost,borrowableAtInflatedPriceUsd:before.metrics.effectiveBorrow,honestBorrowUsd:before.metrics.honestBorrow,attackerProfitUsd:before.metrics.attackerProfit},
     classification:classify(before,'YieldBlox-shaped reconstruction from public reporting; not live data.')}));
