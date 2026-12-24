@@ -183,6 +183,109 @@ function NextStep({ text, onClick }: { text: string; onClick: () => void }) {
   return <div className="nextstep"><button className="btn" onClick={onClick}>{text} →</button></div>;
 }
 
+
+function DistinctivePanel({ data, anchor }: { data: any; anchor: string }) {
+  const [checked, setChecked] = useState<Record<string, boolean>>({});
+  const [decision, setDecision] = useState('');
+  const [copied, setCopied] = useState(false);
+  if (!data) return null;
+  const dist = data.distanceToDanger, blast = data.blastRadius,
+    changed = data.whatChanged, packet = data.signOffPacket, snap = data.snapshot;
+  const toggle = (id: string) => setChecked(c => ({ ...c, [id]: !c[id] }));
+  const doneCount = [...packet.actItems, ...packet.acceptItems].filter((i: any) => checked[i.id]).length;
+  const totalCount = packet.actItems.length + packet.acceptItems.length;
+  function exportText() {
+    let text = packet.text;
+    for (const d of packet.decisions)
+      if (decision === d.id) text = text.replace(`- [ ] ${d.label}`, `- [x] ${d.label}`);
+    for (const i of [...packet.actItems, ...packet.acceptItems])
+      if (checked[i.id]) text = text.replace(`- [ ] ${i.text}`, `- [x] ${i.text}`);
+    return text;
+  }
+  function downloadPacket() {
+    const url = URL.createObjectURL(new Blob([exportText()], { type: 'text/markdown' }));
+    const link = document.createElement('a');
+    link.href = url; link.download = 'vigil-operator-sign-off-packet.md'; link.click();
+    URL.revokeObjectURL(url);
+  }
+  const stateClass = (st: string) => st === 'past-danger-line' ? 'crit'
+    : st === 'clear-margin' ? 'obs' : 'high';
+  return <div className="card distinctive" id={anchor}>
+    <p className="eyebrow">Distinctive · configuration flight recorder · live snapshot</p>
+    <h2>Distance to danger, blast radius, what changed — before guards must block</h2>
+    <p className="sub">{data.position}</p>
+    <p className="small"><b>{snap.pool}</b> · {snap.statusLabel} · verdict {snap.verdict}
+      {snap.conditional ? ' (conditional — borrowing currently unavailable, not an active exploit)' : ''}
+      {' '}· snapshot {fmtDate(snap.fetchedAt)} · <a href="/api/distinctive" target="_blank" rel="noreferrer">API JSON</a></p>
+    <p className="small">{data.boundary}</p>
+
+    <h3 className="dist-h">1 · Distance to danger — {dist.standingCount} standing checks, {dist.pastDangerLine} past the line</h3>
+    <p className="small">Current value, danger line and signed margin for every standing check. No opaque score.</p>
+    <div className="scroll"><table className="dist-table">
+      <thead><tr><th>Standing check</th><th>Now</th><th>Danger line</th><th>Margin</th><th>Reading</th></tr></thead>
+      <tbody>{dist.rows.map((r: any) => <tr key={r.checkId}>
+        <td><span className={`tag ${r.severity === 'critical' ? 'crit' : r.severity === 'high' ? 'high' : 'med'}`}>{r.severity.toUpperCase()}</span> <b>{r.title}</b>
+          <span className="small block">{r.reading}</span></td>
+        <td>{r.currentLabel}</td><td>{r.thresholdLabel}</td>
+        <td><span className={`tag ${stateClass(r.state)}`}>{r.plainLabel}</span><span className="small block">{r.marginLabel}</span></td>
+        <td className="small"><b>Cleared by:</b> {r.invalidation}</td>
+      </tr>)}</tbody></table></div>
+    <Detail title="How distance to danger is measured"><p className="small">{dist.method} {snap.source}</p></Detail>
+
+    <h3 className="dist-h">2 · Blast radius — {blast.affected.length} connected parts</h3>
+    <div className="blast-map" aria-label="Blast radius map">
+      {blast.affected.map((x: any, i: number) => <span className="blast-step" key={x.part + i}>
+        <span className="blast-node"><b>{x.part}</b><small>{x.kind}{x.moneyExposedUsd != null ? ` · ${$(x.moneyExposedUsd)}` : ''}</small></span>
+        {i < blast.affected.length - 1 && <span className="blast-arrow" aria-hidden="true">→</span>}
+      </span>)}
+    </div>
+    <div className="stat-grid">
+      <div className="stat-tile"><b>{$(blast.money.potentialNetUsd)}</b><span>Potential net, conditional simulated</span></div>
+      <div className="stat-tile"><b className="red">{$(blast.money.grossExtractableUsd)}</b><span>Gross extractable, simulated</span></div>
+      <div className="stat-tile"><b>{$(blast.money.suppliedValueInFocusReservesUsd)}</b><span>Supplied in focus reserves (context)</span></div>
+    </div>
+    <div className="scroll"><table>
+      <thead><tr><th>Connected part</th><th>How it is reached</th><th className="num">Money exposed</th></tr></thead>
+      <tbody>{blast.affected.map((x: any, i: number) => <tr key={x.part + i}>
+        <td><b>{x.part}</b><span className="small block">{x.kind}</span></td>
+        <td className="small">{x.howAffected}<span className="small block">{x.moneyBasis}</span></td>
+        <td className="num">{x.moneyExposedUsd == null ? 'not read' : $(x.moneyExposedUsd)}</td>
+      </tr>)}</tbody></table></div>
+    <p className="small">{blast.money.reading}</p>
+    {blast.map.unknowns.length > 0 && <Detail title="Connected parts Vigil cannot read yet">
+      {blast.map.unknowns.map((u: string, i: number) => <p className="small" key={i}>{u}</p>)}</Detail>}
+
+    <h3 className="dist-h">3 · What changed — flight-recorder timeline</h3>
+    <ol className="timeline dist-timeline">
+      {changed.timeline.map((e: any, i: number) => <li key={e.at + e.title + i}>
+        <b>{e.title}</b><span>{fmtDate(e.at)} · {e.kind}{e.simulated ? ' · simulated specimen, not a live event' : ''}</span>
+        <span>{e.detail}</span></li>)}
+    </ol>
+    <p className="small">{changed.baselineNote} {changed.method}</p>
+
+    <h3 className="dist-h">4 · Operator sign-off packet — accept or act</h3>
+    <p className="small">{packet.title}. Tick a decision and the checklist, then copy or download the packet for governance. {doneCount}/{totalCount} checklist items ticked.</p>
+    <div className="signoff-decisions" role="radiogroup" aria-label="Operator decision">
+      {packet.decisions.map((d: any) => <label key={d.id} className="signoff-item">
+        <input type="radio" name={`decision-${anchor}`} checked={decision === d.id}
+          onChange={() => setDecision(d.id)} /> <span>{d.label}</span></label>)}
+    </div>
+    <h4>Act checklist</h4>
+    {packet.actItems.map((i: any) => <label key={i.id} className="signoff-item">
+      <input type="checkbox" checked={!!checked[i.id]} onChange={() => toggle(i.id)} /> <span>{i.text}</span></label>)}
+    <h4>Accept checklist — only if accepting the risk</h4>
+    {packet.acceptItems.map((i: any) => <label key={i.id} className="signoff-item">
+      <input type="checkbox" checked={!!checked[i.id]} onChange={() => toggle(i.id)} /> <span>{i.text}</span></label>)}
+    <p className="small">{packet.wording}</p>
+    <div className="actions">
+      <button className="btn" onClick={async () => { try { await navigator.clipboard.writeText(exportText()); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { setCopied(false); } }}>
+        {copied ? 'Packet copied' : 'Copy sign-off packet'}</button>
+      <button className="btn ghost" onClick={downloadPacket}>Download packet (.md)</button>
+      <a className="btn ghost" href="/api/distinctive" target="_blank" rel="noreferrer">Distinctive API JSON</a>
+    </div>
+  </div>;
+}
+
 function downloadFlagCard(f:any){
   const c=document.createElement('canvas');c.width=1200;c.height=630;const x=c.getContext('2d');if(!x)return;
   x.fillStyle='#0b1230';x.fillRect(0,0,1200,630);x.fillStyle='#e5484d';x.beginPath();x.moveTo(70,70);x.lineTo(230,105);x.lineTo(70,150);x.fill();
@@ -259,6 +362,11 @@ export default function Page() {
   }
   const [flags, setFlags] = useState<any>(null); const [watchTarget, setWatchTarget] = useState(''); const [flagMsg, setFlagMsg] = useState(''); const [followSrc, setFollowSrc] = useState(''); const [dForm,setDForm]=useState({channel:'discord',target:'',pool:'*',minSeverity:'high',botToken:''}); const [dSub,setDSub]=useState<any>(null);
   async function loadFlags(){ try{ const r=await fetch('/api/flags'); setFlags(await r.json()); }catch{} }
+  const [distinctiveFallback, setDistinctiveFallback] = useState<any>(null);
+  async function loadDistinctive(){ setBusy('distinctive');
+    try{ const r=await fetch('/api/distinctive'); const j=await r.json();
+      if(!r.ok) throw new Error(j.detail||j.error||'Distinctive load failed'); setDistinctiveFallback(j);
+    }catch(e:any){ setFlagMsg(e.message); } setBusy(''); }
   async function runRecheck(specimen=false){ setBusy('recheck'); setFlagMsg('');
     try{ const r=await fetch('/api/flags/recheck'+(specimen?'?specimen=1':''),{method:'POST'}); const j=await r.json();
       if(!r.ok) throw new Error(j.detail||j.error||'Recheck failed');
@@ -528,6 +636,13 @@ export default function Page() {
           </div>
         </div>
 
+        {d?.distinctive
+          ? <DistinctivePanel data={d.distinctive} anchor="distinctive-home" />
+          : !err && <div className="card distinctive" id="distinctive-home">
+              <p className="eyebrow">Distinctive · configuration flight recorder</p>
+              <h2>Distance to danger, blast radius, what changed — before guards must block</h2>
+              <p className="sub">Reading the live Orbit snapshot: distance to danger per standing check, the blast radius across connected parts, the what-changed timeline, and the operator sign-off packet.</p>
+            </div>}
         <div className="card judges-card">
           <p className="eyebrow">Judges start here · 60 seconds · no wallet, no account</p>
           <h2>See Vigil flag, act and prove it</h2>
@@ -909,6 +1024,14 @@ export default function Page() {
             <div className="stat-tile"><b>{flags.scoreboard.medianLeadTimeHours==null?'—':flags.scoreboard.medianLeadTimeHours+'h'}</b><span>Median lead time</span></div>
             <div className="stat-tile"><b>{flags.scoreboard.checksStanding}</b><span>Checks standing</span></div>
           </div><Detail title="How grading works"><p className="small">{flags.scoreboard.grading}</p></Detail></div>}
+        {(d?.distinctive || distinctiveFallback)
+          ? <DistinctivePanel data={d?.distinctive || distinctiveFallback} anchor="distinctive-flags" />
+          : <div className="card distinctive" id="distinctive-flags">
+              <p className="eyebrow">Distinctive · configuration flight recorder</p>
+              <h2>Distance to danger, blast radius, what changed</h2>
+              <p className="sub">Load the live Orbit snapshot to see each standing check’s margin to its danger line, every connected part and the money exposed, the recorded timeline, and the operator sign-off packet.</p>
+              <button className="btn" onClick={loadDistinctive} disabled={busy==='distinctive'}>{busy==='distinctive'?'Reading live snapshot…':'Load flight recorder'}</button>
+            </div>}
         <div className="card"><h2>Flags feed</h2>
           {flags?.flags?.length ? flags.flags.map((f:any)=><div className="check" key={f.id}>
             <p><span className={`tag ${f.severity==='critical'?'crit':f.severity==='high'?'high':'med'}`}>{f.severity.toUpperCase()}</span> <b>{f.title}</b> <span className="small">{f.target} · {fmtDate(f.at)}{f.simulated?' · simulated example, not a live event':''}</span></p>

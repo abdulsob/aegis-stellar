@@ -193,3 +193,23 @@ h1,h2,.logo,.pool-name,.transform-verdict,.topbar-title,.hero-number,.stat-tile 
 .brand-caption{white-space:normal;line-height:1.35}
 
 .judges-card{border-color:#f5b84c}.judge-steps{list-style:none;padding:0;margin:16px 0;display:grid;gap:10px}.judge-steps li{display:flex;gap:14px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:14px;padding:12px 14px}.judge-steps b{min-width:150px}.judge-steps span{flex:1;color:#4c5878}@media(max-width:640px){.judge-steps li{flex-wrap:wrap}.judge-steps b{min-width:0}}
+
+/* Distinctive flight recorder: distance to danger, blast radius, timeline, sign-off */
+.distinctive{border-color:var(--accent)}
+.dist-h{margin:28px 0 8px;font-size:17px;color:var(--ink)}
+.dist-table td{vertical-align:top}
+.blast-map{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:14px 0}
+.blast-step{display:flex;align-items:center;gap:8px}
+.blast-node{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line2);border-radius:12px;padding:10px 12px;background:var(--panel2);max-width:260px}
+.blast-node b{font-size:13px;color:var(--ink);overflow-wrap:anywhere}
+.blast-node small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.blast-arrow{color:var(--accent);font-weight:800}
+.dist-timeline li span{display:block}
+.signoff-decisions{display:grid;gap:8px;margin:12px 0}
+.signoff-item{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel2);cursor:pointer;font-size:14px}
+.signoff-item input{margin-top:2px;flex:0 0 auto;width:18px;height:18px;min-height:18px;padding:0;accent-color:var(--accent)}
+.signoff-item span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:640px){.blast-node{max-width:100%}.dist-table{min-width:640px}}
+.dist-timeline{grid-template-columns:1fr;margin:14px 0}
+.dist-timeline li{padding:16px 17px 16px 56px}
+.dist-timeline li::before{top:16px}
