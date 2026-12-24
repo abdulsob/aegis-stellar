@@ -82,7 +82,7 @@ function CompareBar({ label, value, max, tone }: { label: string; value: number;
     <div className="compare-track" role="img" aria-label={`${label}: ${$(value)}`}><div className={`compare-fill ${tone}`} style={{ width: w + '%' }} /></div></div>;
 }
 
-function ShieldMark(){return <svg width="40" height="40" viewBox="0 0 64 64" fill="none" role="img" aria-label="Vigil Shield-A logo"><path d="M32 4 L54 12 V30 C54 45 45 54 32 60 C19 54 10 45 10 30 V12 Z" fill="none" stroke="#1a3cff" strokeWidth="5" strokeLinejoin="round"/><path d="M32 16 L43 42 H36.5 L32 30 L27.5 42 H21 Z" fill="#0b1020"/><rect x="24" y="44" width="16" height="4" rx="2" fill="#d97706"/></svg>;}
+function ShieldMark(){return <svg width="42" height="42" viewBox="0 0 100 100" fill="none" role="img" aria-label="Vigil Flag V logo"><path d="M22 14 V86" stroke="#0B1F4A" strokeWidth="9" strokeLinecap="round"/><path d="M22 18 L78 30 L22 46 Z" fill="#E5484D"/><path d="M38 58 L54 86 L70 58" fill="none" stroke="#0B1F4A" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round"/></svg>;}
 // Log-scale exposure graphic: sustaining cost vs gross vs potential net, live values.
 function ExposureScale({cost,gross,net}:{cost:number;gross:number;net:number}){
   const vals=[{l:'Sustain cost',v:cost,c:'#9a6206'},{l:'Gross extractable',v:gross,c:'#c62f3b'},{l:'Potential net',v:net,c:'#1d3fe0'}];
@@ -363,7 +363,7 @@ export default function Page() {
         <div className="flag-strip">
           <div><p className="eyebrow">Get flagged · walletless</p>
           <h2>Get flagged before Stellar DeFi risk becomes reality.</h2>
-          <p className="small">Vigil watches pools and protocols for you and flags material changes only — admin transitions, verdict changes, damaging configurations. {flags?.flags?.length ? `${flags.flags.length} flag(s) in the feed.` : 'No flags yet — watch a target or run a recheck.'} Investigation, bug-hunting and evidence support every flag.</p></div>
+          <p className="small">Material changes only. {flags?.flags?.length ? `${flags.flags.length} flag(s) in the feed.` : 'No flags yet — watch a target or run a recheck.'}</p></div>
           <div className="flag-strip-actions">
             <div className="inv-row"><label className="sr-only" htmlFor="home-watch">Watch target</label>
             <input id="home-watch" value={watchTarget} onChange={e=>setWatchTarget(e.target.value)} placeholder="Pool, protocol or contract (C…)" />
@@ -384,10 +384,10 @@ export default function Page() {
             <div className="journey-step"><span>5 · EVIDENCE RECEIPT</span><b>{d?.reportId || 'Report hash on assessment'}</b><small>Soroban testnet registry · verify in On-chain Evidence</small></div>
           </div>
           <div className="proof-strip small-proof" aria-label="Live proof">
-            <span><b>{flags?.proof?.poolsWatched ?? 0}</b> pools watched</span>
-            <span><b>{flags?.proof?.targetsChecked ?? 0}</b> targets checked</span>
-            <span><b>{flags?.proof?.flagsStanding ?? 0}</b> flags standing</span>
-            <span><b>{flags?.proof?.receipts ?? 0}</b> hash receipts</span>
+            {!!flags?.proof?.poolsWatched&&<span><b>{flags.proof.poolsWatched}</b> pools watched</span>}
+            {!!flags?.proof?.targetsChecked&&<span><b>{flags.proof.targetsChecked}</b> targets checked</span>}
+            {!!flags?.proof?.flagsStanding&&<span><b>{flags.proof.flagsStanding}</b> flags standing</span>}
+            {!!flags?.proof?.receipts&&<span><b>{flags.proof.receipts}</b> hash receipts</span>}
             <span>Last recheck <b>{flags?.proof?.lastRecheck ? fmtDate(flags.proof.lastRecheck) : 'not yet'}</b></span>
           </div>
         </div>
@@ -395,7 +395,7 @@ export default function Page() {
         <div className="card investigate-card">
           <p className="eyebrow">How Vigil earns the flag</p>
           <h2>Investigate anything on Stellar DeFi</h2>
-          <p className="small">Search a protocol or pool, or paste a contract address (C…). Blend, Soroswap, Aquarius and classic AMM adapters are live on testnet; unknown contracts are classified honestly, never called safe.</p>
+          <p className="small">Search or paste a contract (C…). Unknown is never called safe.</p>
           <div className="inv-row">
             <label className="sr-only" htmlFor="inv-query">Investigation search</label>
             <input id="inv-query" value={invQuery} onChange={e=>setInvQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')runInvestigate();}} placeholder="Blend Orbit pool · Soroswap · paste contract address · is this oracle supported by liquidity?" />
@@ -440,7 +440,7 @@ export default function Page() {
             <div>
               <p className="eyebrow">Stellar Testnet · walletless · material changes only</p>
               <h1>Get flagged<span className="accent-line">before Stellar DeFi risk becomes reality.</span></h1>
-              <p className="hero-lede">You will not always be watching. Vigil watches for you: it bug-hunts connected configurations, flags what could break before funds are exposed, and proves every flag with evidence you can verify. For protocol and pool operators, asset issuers, and risk, governance and audit teams. Advisory and verification only.</p>
+              <p className="hero-lede">Vigil watches for you, flags what could break, proves it. Advisory only.</p>
               <p className="hero-proof-line">Live assessment · {fmtDate(d.fetchedAt)} · no wallet, no account.</p>
               <div className="actions">
                 <button className="btn" onClick={() => setView('flags')}>Get flagged — watch a pool →</button>
