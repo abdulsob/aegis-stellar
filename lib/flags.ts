@@ -355,7 +355,7 @@ export const listFlags = () => { const snaps = Object.fromEntries(lastSnapshots)
       packet: actionPacket(f, snaps[f.target]), baseline: baselinePercentile(snaps[f.target], snaps),
       shareCard: shareCard(f, snaps[f.target]) })),
   scoreboard: scoreboard(memFlags, snaps, memWatch),
-  proof: { poolsWatched: memWatch.length, targetsChecked: Object.keys(snaps).length,
+  proof: { poolsWatched: Math.max(memWatch.length,Object.keys(snaps).length), targetsChecked: Object.keys(snaps).length,
     flagsStanding: memFlags.filter(f => !f.simulated).length,
     receipts: memFlags.filter(f => !f.simulated).length,
     lastRecheck: scoreboard(memFlags, snaps, memWatch).lastRecheck },
@@ -400,12 +400,13 @@ export async function recheck(opts: { specimen?: boolean; targets?: string[];
     } else resolved = await resolveWatchTarget(target, opts.deps);
     const snap = resolved.snapshot;
     const prev = lastSnapshots.get(resolved.target) || null;
-    let flags: Flag[] = prev ? diffSnapshots(prev, snap)
-      : (resolved.checks || []).filter((c: any) => c.status === 'triggered' && c.severity === 'critical')
+    const standing: Flag[] = (resolved.checks || []).filter((c: any) => c.status === 'triggered' && c.severity === 'critical')
         .map((c: any) => ({ id: `standing-${snap.target}-${c.id}`, target: snap.target, at: snap.at,
           severity: 'critical', title: `Standing critical check: ${c.id}`,
-          whatChanged: 'Baseline recheck: critical bug-hunt check currently triggered.',
-          evidence: c.evidence, invalidation: c.invalidation }));
+          whatChanged: 'Live recheck: critical bug-hunt check currently triggered.',
+          evidence: c.evidence, invalidation: c.invalidation }))
+        .filter((f: Flag) => !memFlags.some(x => x.id === f.id));
+    let flags: Flag[] = [...(prev ? diffSnapshots(prev, snap) : []), ...standing];
     if (opts.specimen) {
       const simulatedPrev: Snapshot = { ...snap, statusLabel: 'Admin Frozen',
         cap: snap.cap ? Math.floor(snap.cap / 2) : snap.cap,

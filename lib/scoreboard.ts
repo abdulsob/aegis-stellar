@@ -68,16 +68,22 @@ export const shareCard = (flag: any, snapshot: any = {}) => {
 // No Telegram/email account is created or claimed.
 const webhooks: { url: string; target: string; at: string }[] = [];
 const deliveryLog: any[] = [];
-export function subscribeWebhook(url: string, target = '*') {
+let webhookPersistence='labelled in-memory (Supabase aegis_webhooks migration 202612240005 pending or not configured)';
+async function supaWebhook(method:string,body?:any){ if(!process.env.SUPABASE_URL||!process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
+ try{ const r=await fetch(`${process.env.SUPABASE_URL}/rest/v1/aegis_webhooks${method==='GET'?'?select=*&limit=20':''}`,{method,signal:AbortSignal.timeout(8000),headers:{apikey:process.env.SUPABASE_SERVICE_ROLE_KEY,Authorization:`Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,'content-type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:body?JSON.stringify(body):undefined});
+  if(r.ok){webhookPersistence='Supabase aegis_webhooks persisted'; return method==='GET'?await r.json().catch(()=>[]):true;}
+  webhookPersistence='labelled in-memory (aegis_webhooks table unavailable; apply migration 202612240005)'; return null;}catch{return null;} }
+export async function loadWebhooks(){ const rows=await supaWebhook('GET'); if(Array.isArray(rows)) for(const r of rows) if(!webhooks.some(w=>w.url===r.url&&w.target===r.target)) webhooks.push({url:r.url,target:r.target,at:r.created_at}); return webhooks.length; }
+export async function subscribeWebhook(url: string, target = '*') { await loadWebhooks();
   let u: URL; try { u = new URL(url); } catch { throw new Error('Webhook URL must be a valid https URL.'); }
   if (u.protocol !== 'https:') throw new Error('Webhook URL must be https.');
   if (webhooks.length >= 20) throw new Error('Webhook subscriptions bounded at 20.');
   const entry = { url: u.toString(), target: target.trim() || '*', at: new Date().toISOString() };
-  if (!webhooks.some(w => w.url === entry.url && w.target === entry.target)) webhooks.push(entry);
+  if (!webhooks.some(w => w.url === entry.url && w.target === entry.target)) webhooks.push(entry); await supaWebhook('POST',{url:entry.url,target:entry.target,created_at:entry.at});
   return { subscribed: { target: entry.target, at: entry.at, host: u.host },
-    delivery: 'New material flags POST as JSON to your https webhook. URL stored server-side, never shown in the feed.' };
+    persistence: webhookPersistence, delivery: 'New material flags POST as JSON to your https webhook. URL stored server-side, never shown in the feed.' };
 }
-export async function deliverFlags(flags: any[], fetchFn: typeof fetch = fetch) {
+export async function deliverFlags(flags: any[], fetchFn: typeof fetch = fetch) { await loadWebhooks();
   const attempts: any[] = [];
   for (const f of flags.filter(x => !x.simulated))
     for (const w of webhooks.filter(w => w.target === '*' || w.target === f.target)) {
@@ -91,7 +97,7 @@ export async function deliverFlags(flags: any[], fetchFn: typeof fetch = fetch) 
     }
   return attempts;
 }
-export const deliveryStatus = () => ({ webhooks: webhooks.length,
+export const deliveryStatus = () => ({ webhooks: webhooks.length, webhookPersistence,
   log: deliveryLog.slice(0, 20),
   delivery: webhooks.length ? 'Webhook delivery active for new material flags; attempts logged.'
     : 'In-app feed + https webhook subscribe (POST /api/flags/webhook). No Telegram/email account exists; none is claimed.' });
