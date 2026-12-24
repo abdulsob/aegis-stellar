@@ -1,6 +1,6 @@
 // Repository layer behind an interface. Engine is independent of DB:
 // persistence failure never changes calculations and is reported honestly.
-// Supabase (Aegis's OWN project) when SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY
+// Supabase (Vigil's OWN project) when SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY
 // are set; otherwise clearly labelled in-memory/JSON fallback for local/judge runs.
 export interface PersistenceStatus{backend:'supabase'|'memory-json-fallback';persisted:boolean;detail:string}
 const mem=new Map<string,any>();
@@ -15,7 +15,7 @@ async function rest(path:string,init:RequestInit={}){
 export async function persistReport(report:any,hash:string):Promise<PersistenceStatus>{
   mem.set(hash,report);
   if(!configured())return {backend:'memory-json-fallback',persisted:false,
-    detail:'Aegis Supabase project not provisioned yet; report held in labelled in-memory/JSON repository. Calculations unaffected.'};
+    detail:'Vigil Supabase project not provisioned yet; report held in labelled in-memory/JSON repository. Calculations unaffected.'};
   try{
     const [meth]=await rest('methodologies?version=eq.1&select=id');
     const [proto]=await rest('protocols?name=eq.Blend&select=id');
@@ -47,7 +47,7 @@ export async function persistReport(report:any,hash:string):Promise<PersistenceS
         headers:{apikey:process.env.SUPABASE_SERVICE_ROLE_KEY!,Authorization:`Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,'content-type':'application/json','x-upsert':'true'},
         body:JSON.stringify(report)}).catch(()=>null);
     }
-    return {backend:'supabase',persisted:true,detail:'Persisted to Aegis Supabase Postgres + Storage.'};
+    return {backend:'supabase',persisted:true,detail:'Persisted to Vigil Supabase Postgres + Storage.'};
   }catch(e:any){return {backend:'supabase',persisted:false,detail:`Supabase persistence failed (${e.message}); assessment computed and held in memory fallback. Calculations unchanged.`};}
 }
 export const memoryReports=()=>[...mem.entries()].map(([hash,r]:any)=>({hash,reportId:r.reportId,mode:r.mode,verdict:r.before?.verdict,fetchedAt:r.fetchedAt||null,focusPool:r.focus?.pool||null}));

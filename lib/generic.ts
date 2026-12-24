@@ -3,7 +3,7 @@
 // Live market data (order book + trailing trades) is read from Horizon for the
 // user-supplied classic asset pair; configuration values are user-supplied and
 // labelled as such. No protocol integration is fabricated: protocols without
-// a live Aegis adapter are assessed as user-supplied configurations against
+// a live Vigil adapter are assessed as user-supplied configurations against
 // live Stellar DEX liquidity.
 import { assess, recommend, type Config, type Market } from './engine';
 import { enrichHunt, issuerFlags } from './bughunt';
@@ -70,7 +70,7 @@ export async function genericAssessment(input: GenericInput) {
     network: 'Stellar Testnet', protocol: input.protocol.trim(), pool: input.pool.trim(),
     asset: { code: input.assetCode, issuer: input.assetIssuer || null },
     quoteAsset: quote,
-    sourceLabel: `User-supplied configuration assessed against live Horizon ${input.assetCode}/${quote.code} order book and trailing 300s trades. ${input.protocol.trim()} has no live Aegis adapter yet; configuration values are as supplied by the user, market liquidity is observed live. AMM liquidity excluded.`,
+    sourceLabel: `User-supplied configuration assessed against live Horizon ${input.assetCode}/${quote.code} order book and trailing 300s trades. ${input.protocol.trim()} has no live Vigil adapter yet; configuration values are as supplied by the user, market liquidity is observed live. AMM liquidity excluded.`,
     observed: { bestBid: bids[0] ?? null, bestAsk: asks[0] ?? null, bidLevels: bids.length, askLevels: asks.length,
       latestTradeTs: recs[0]?.ledger_close_time ?? null, windowTrades: win.length, windowVolume,
       oraclePriceSource: input.oraclePrice ? 'user-supplied oracle price' : 'best executable bid (Horizon) used as oracle price proxy, labelled',

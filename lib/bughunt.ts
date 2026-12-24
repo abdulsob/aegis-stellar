@@ -148,7 +148,7 @@ export function bugHuntChecks(a: any): Check[] {
   checks.push(chk('admin-state-transition','Admin state can change the risk overnight (frozen/on-ice/active)','high',
     status ? (/frozen|ice/i.test(status) ? 'triggered' : 'clear') : 'unknown','observed',
     status ? `Pool status observed: ${status}. Frozen blocks supplying/borrowing today; the configuration verdict applies if borrowing resumes. Unfreezing without re-verification is the damaging transition.` : 'Pool admin status not read for this target.',
-    'A governed unfreeze gate requiring fresh Aegis-style verification clears this.',
+    'A governed unfreeze gate requiring fresh Vigil-style verification clears this.',
     'Require re-assessment at unfreeze/resume; flag status transitions proactively.'));
   // c/l factor anomalies
   checks.push(chk('factor-anomaly','Collateral/liquidation factor combination too generous','high',
@@ -276,7 +276,7 @@ export function connectedParts(a: any) {
     `Issuer ${a.issuerFlags.account.slice(0, 10)}… revocable=${a.issuerFlags.authRevocable} clawback=${a.issuerFlags.authClawbackEnabled}`,
     a.issuerFlags.source);
   return { nodes, edges, unknowns,
-    reading: 'Connected parts Aegis could verify live, with unknowns named. A part Aegis cannot read is listed as unknown, never assumed safe.' };
+    reading: 'Connected parts Vigil could verify live, with unknowns named. A part Vigil cannot read is listed as unknown, never assumed safe.' };
 }
 
 export function damageScenarios(a: any) {

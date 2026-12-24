@@ -11,7 +11,7 @@ export function verifyReport(report:unknown,expected:string){
   return {valid:actual===expected,actual,expected,
     meaning:actual===expected?'Report matches its recorded SHA-256 hash.':'Report does NOT match its recorded hash — it was altered or corrupted after recording.'};
 }
-export const SDF_SOURCE='SDF, Stellar DeFi Security Standards and Best Practices (stellar.org, Jul 2026). Mapping shows what Aegis verifies against each expectation; it is not SDF certification or endorsement.';
+export const SDF_SOURCE='SDF, Stellar DeFi Security Standards and Best Practices (stellar.org, Jul 2026). Mapping shows what Vigil verifies against each expectation; it is not SDF certification or endorsement.';
 export const SDF_MAP=[
  {standard:'Stress testing and scenario modelling',check:'10x oracle-inflation and liquidation-exit simulations under thin liquidity'},
  {standard:'Concentration limits',check:'Supply cap vs executable bid depth; top-3 bid share of depth'},

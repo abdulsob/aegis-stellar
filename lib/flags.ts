@@ -11,6 +11,7 @@
 // always works. Writes are idempotent upserts where the schema allows, with
 // a checked-insert fallback before migration 202612230004 is applied.
 import { enrichHunt } from './bughunt.ts';
+import { scoreboard, actionPacket, baselinePercentile, shareCard, flagHash, deliverFlags, deliveryStatus } from './scoreboard.ts';
 
 export const MAX_RECHECK_TARGETS = 8;
 export const MAX_WATCHLIST = 50;
@@ -349,11 +350,19 @@ export async function recordFlags(flags: Flag[]) {
   }
   return flags;
 }
-export const listFlags = () => ({ flags: memFlags.slice(0, 100),
+export const listFlags = () => { const snaps = Object.fromEntries(lastSnapshots);
+  return { flags: memFlags.slice(0, 100).map(f => ({ ...f, hash: flagHash(f),
+      packet: actionPacket(f, snaps[f.target]), baseline: baselinePercentile(snaps[f.target], snaps),
+      shareCard: shareCard(f, snaps[f.target]) })),
+  scoreboard: scoreboard(memFlags, snaps, memWatch),
+  proof: { poolsWatched: memWatch.length, targetsChecked: Object.keys(snaps).length,
+    flagsStanding: memFlags.filter(f => !f.simulated).length,
+    receipts: memFlags.filter(f => !f.simulated).length,
+    lastRecheck: scoreboard(memFlags, snaps, memWatch).lastRecheck },
   storage: persistenceStatus().backend, persistence: persistenceStatus(),
-  watchlist: memWatch, lastSnapshot,
-  snapshots: Object.fromEntries(lastSnapshots),
-  delivery: 'In-app flags feed. No email/Telegram integration exists in this repo; none is claimed. Walletless: watching needs no account.' });
+  watchlist: memWatch, lastSnapshot, snapshots: snaps,
+  delivery: deliveryStatus().delivery, deliveryLog: deliveryStatus().log,
+  api: 'GET /api/flags (feed+scoreboard+packets) · POST /api/flags/watch {target} · POST /api/flags/webhook {url,target} · POST /api/flags/recheck' }; };
 export async function subscribeWatch(target: string, label = '') {
   const t = (target || '').trim(); if (!t) throw new Error('Watch target is required (pool, protocol or contract).');
   if (!memWatch.some(w => w.target === t) && memWatch.length >= MAX_WATCHLIST)
@@ -363,7 +372,7 @@ export async function subscribeWatch(target: string, label = '') {
   await supaUpsert('aegis_watchlist', { target: t, label: entry.label, created_at: entry.at },
     'target', `target=eq.${encodeURIComponent(t)}`);
   return { subscribed: entry, persistence: persistenceStatus(),
-    delivery: 'In-app flags feed only; no wallet, no account, no email/Telegram claimed.' };
+    delivery: 'In-app feed + https webhook (POST /api/flags/webhook); walletless, no account.' };
 }
 
 // Scheduled recheck (cron-compatible). Rechecks every watchlist target (or the
@@ -424,6 +433,6 @@ export async function recheck(opts: { specimen?: boolean; targets?: string[];
   return { recheckedAt: new Date().toISOString(), target: first.target, snapshot: first.snapshot,
     baseline: first.baseline, results, truncated,
     bound: `At most ${MAX_RECHECK_TARGETS} targets per recheck, sequential${truncated ? `; watchlist truncated to first ${limit}` : ''}.`,
-    newFlags: allFlags, feed: listFlags(), persistence: persistenceStatus(),
+    newFlags: allFlags, deliveries: await deliverFlags(allFlags), feed: listFlags(), persistence: persistenceStatus(),
     schedule: 'Cron-compatible: GET/POST /api/flags/recheck (Vercel cron daily in vercel.json; CRON_SECRET bearer enforced when set). Material changes only, per watchlist target.' };
 }

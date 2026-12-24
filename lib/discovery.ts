@@ -37,7 +37,7 @@ export async function inspectContract(address: string) {
       adapter: known ? 'blend' : 'unknown',
       capability: known
         ? 'Full Blend adapter: live reserves, oracle, status, configuration assessment, safeguards, evidence.'
-        : 'Unknown-contract adapter: existence and wasm hash verified live. Aegis cannot yet read this contract\u2019s financial semantics; assess it via the generic configuration check with user-supplied parameters, labelled as such.',
+        : 'Unknown-contract adapter: existence and wasm hash verified live. Vigil cannot yet read this contract\u2019s financial semantics; assess it via the generic configuration check with user-supplied parameters, labelled as such.',
       source: 'Soroban RPC getContractData (instance), keyless' };
   } catch (e: any) {
     return { address: id, exists: false, wasmHash: null, lastModifiedLedger: null,

@@ -27,7 +27,7 @@ export async function investigate(query: string) {
       base.contractAdmin = await readContractAdmin(q, { rpcUrl: TESTNET_RPC, passphrase: Networks.TESTNET }).catch(() => null);
       base.hunt = enrichHunt({ contract, contractAdmin: base.contractAdmin }).hunt;
     }
-    if (!base.pool && contract.adapter !== 'blend') base.next = 'Use the generic configuration check (New Assessment) with this contract\u2019s parameters, labelled user-supplied, or ask a follow-up about what Aegis can and cannot read.';
+    if (!base.pool && contract.adapter !== 'blend') base.next = 'Use the generic configuration check (New Assessment) with this contract\u2019s parameters, labelled user-supplied, or ask a follow-up about what Vigil can and cannot read.';
     return base;
   }
   if (/^[a-f0-9]{64}$/i.test(q)) return { query:q, ...(await investigateAmmPool(q)), adapters:ADAPTERS };
@@ -101,7 +101,7 @@ export async function followUpSmart(question: string, ctx: any) {
     const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST',
       headers: { authorization: `Bearer ${process.env.GROQ_API_KEY}`, 'content-type': 'application/json' },
       body: JSON.stringify({ model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile', temperature: 0,
-        messages: [{ role: 'system', content: 'Answer only from the supplied Aegis investigation JSON. Never invent data. Preserve: potential net extraction is after surrendered collateral, before unverified exit costs; frozen is not an active exploit; PASS is not universal safety; unknown is never safe.' },
+        messages: [{ role: 'system', content: 'Answer only from the supplied Vigil investigation JSON. Never invent data. Preserve: potential net extraction is after surrendered collateral, before unverified exit costs; frozen is not an active exploit; PASS is not universal safety; unknown is never safe.' },
           { role: 'user', content: `Question: ${question}\nInvestigation JSON (truncated): ${JSON.stringify(ctx).slice(0, 12000)}` }] }),
       signal: AbortSignal.timeout(20000) });
     if (!r.ok) throw new Error(`Groq ${r.status}`);
