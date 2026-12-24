@@ -35,6 +35,16 @@ Judging alignment:
 - Code quality (20): deterministic server-side engine, methodology v1,
   honest limits, RLS storage foundation.
 Links: live https://vigil-stellar-abdulsobs-projects.vercel.app,
+
+**Standard product, no friction.** First visit opens a short walkthrough
+(dismissible, replayable from the top bar). No account or wallet is ever
+required: watch pools, get flagged and investigate walletless. Optional
+email magic-link account (no password) saves your watchlist, delivery
+subscriptions and flags across visits; an optional Freighter wallet can be
+linked to the account as a label only — Vigil never asks for keys, signs,
+or moves funds. Copy is gist first with detail separated behind expanders;
+internal workings are not shown in the interface.
+
 public GitHub https://github.com/abdulsob/aegis-stellar, Soroban contract
 CCNSA73PPIKJL4NTMLPZYAZIP2NRYQSXASOIWIFHMTHKSX7VEMNIELT2, record tx
 428b51836bc3a5e2c770c027681cf2863f144f9a525b5eedb777f4473aa6c1df, demo video pending founder recording (DEMO_SCRIPT.md + RECORDING_CHECKLIST.md).

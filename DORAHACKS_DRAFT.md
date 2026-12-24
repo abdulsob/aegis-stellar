@@ -60,6 +60,16 @@ teams above · Code quality (20) deterministic server-side engine,
 methodology v1, honest limits, RLS storage.
 
 Links: Live https://vigil-stellar-abdulsobs-projects.vercel.app ·
+
+**Standard product, no friction.** First visit opens a short walkthrough
+(dismissible, replayable from the top bar). No account or wallet is ever
+required: watch pools, get flagged and investigate walletless. Optional
+email magic-link account (no password) saves your watchlist, delivery
+subscriptions and flags across visits; an optional Freighter wallet can be
+linked to the account as a label only — Vigil never asks for keys, signs,
+or moves funds. Copy is gist first with detail separated behind expanders;
+internal workings are not shown in the interface.
+
 Repo https://github.com/abdulsob/aegis-stellar · Soroban contract
 CCNSA73PPIKJL4NTMLPZYAZIP2NRYQSXASOIWIFHMTHKSX7VEMNIELT2 · Record tx
 428b51836bc3a5e2c770c027681cf2863f144f9a525b5eedb777f4473aa6c1df ·
@@ -91,7 +101,7 @@ configuration, liquidity, oracle, concentration and admin state on a
 cron-compatible schedule (`/api/flags/recheck`, daily Vercel cron), flagging
 material changes only in a walletless in-app flags feed with severity,
 what changed, evidence and invalidation. Watchlist subscribe needs no
-wallet or account. No email/Telegram integration exists; none is claimed.
+wallet or account. Telegram needs a Vigil bot token and email needs a sender domain; neither is claimed live until configured and test-sent.
 Flag history persists via Supabase migration `202612230003_aegis_flags.sql`
 when configured, otherwise a labelled in-memory feed.
 
