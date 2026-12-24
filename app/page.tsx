@@ -37,14 +37,14 @@ const RECORDED_HASH = '826e13174c0629f024ac22a448b43cecd2ece6dfcdcf1a3cb6f073f10
 const EXPLORER = 'https://stellar.expert/explorer/testnet';
 
 const GROUPS: { label: string; views: View[] }[] = [
-  { label: 'Discover', views: ['overview', 'investigations', 'flags'] },
-  { label: 'Assess and verify', views: ['assess', 'results', 'verify'] },
+  { label: 'Get flagged', views: ['flags', 'overview'] },
+  { label: 'Investigate', views: ['investigations', 'assess', 'results', 'verify'] },
   { label: 'Prove', views: ['reports', 'evidence'] },
 ];
 type View = 'overview' | 'assess' | 'results' | 'investigations' | 'flags' | 'verify' | 'reports' | 'evidence';
 const LABELS: Record<View, string> = {
   overview: 'Overview', assess: 'New Assessment', results: 'Assessment Results',
-  investigations: 'Investigations', flags: 'Flags', verify: 'Verification', reports: 'Reports', evidence: 'On-chain Evidence',
+  investigations: 'Investigations', flags: 'Flags — get notified', verify: 'Verification', reports: 'Reports', evidence: 'On-chain Evidence',
 };
 const STAGES = [
   'Loading mainnet regression specimen (labelled)…',
@@ -82,7 +82,7 @@ function CompareBar({ label, value, max, tone }: { label: string; value: number;
     <div className="compare-track" role="img" aria-label={`${label}: ${$(value)}`}><div className={`compare-fill ${tone}`} style={{ width: w + '%' }} /></div></div>;
 }
 
-function ShieldMark(){return <svg width="40" height="40" viewBox="0 0 64 64" fill="none" role="img" aria-label="Aegis Shield-A logo"><path d="M32 4 L54 12 V30 C54 45 45 54 32 60 C19 54 10 45 10 30 V12 Z" fill="none" stroke="#1a3cff" strokeWidth="5" strokeLinejoin="round"/><path d="M32 16 L43 42 H36.5 L32 30 L27.5 42 H21 Z" fill="#0b1020"/><rect x="24" y="44" width="16" height="4" rx="2" fill="#d97706"/></svg>;}
+function ShieldMark(){return <svg width="40" height="40" viewBox="0 0 64 64" fill="none" role="img" aria-label="Vigil Shield-A logo"><path d="M32 4 L54 12 V30 C54 45 45 54 32 60 C19 54 10 45 10 30 V12 Z" fill="none" stroke="#1a3cff" strokeWidth="5" strokeLinejoin="round"/><path d="M32 16 L43 42 H36.5 L32 30 L27.5 42 H21 Z" fill="#0b1020"/><rect x="24" y="44" width="16" height="4" rx="2" fill="#d97706"/></svg>;}
 // Log-scale exposure graphic: sustaining cost vs gross vs potential net, live values.
 function ExposureScale({cost,gross,net}:{cost:number;gross:number;net:number}){
   const vals=[{l:'Sustain cost',v:cost,c:'#9a6206'},{l:'Gross extractable',v:gross,c:'#c62f3b'},{l:'Potential net',v:net,c:'#1d3fe0'}];
@@ -192,6 +192,7 @@ export default function Page() {
   const [gErr, setGErr] = useState('');
   const [invQuery,setInvQuery]=useState(''); const [inv,setInv]=useState<any>(null); const [invErr,setInvErr]=useState(''); const [followQ,setFollowQ]=useState(''); const [followA,setFollowA]=useState('');
   const prefilled = useRef(false);
+  const [tour, setTour] = useState(-1); const TOUR=[['Get flagged','Watch any Stellar pool, protocol or contract walletless. Vigil rechecks on schedule and flags material changes only — no spam.'],['Bug-hunt investigation','Every flag is earned: connected parts mapped, damaging configurations quantified, overlooked checks hunted. Unknown is never called safe.'],['Action packet','Each flag carries the exact parameter change to test, simulated before/after, governance-ready.'],['Evidence receipt','Reports are hash pre-committed and recorded on Soroban testnet. Anyone can verify nothing was altered.'],['Delivery','Flags land in-app and to your https webhook. API feed for agents and governance: GET /api/flags.']];
   const [flags, setFlags] = useState<any>(null); const [watchTarget, setWatchTarget] = useState(''); const [flagMsg, setFlagMsg] = useState(''); const [followSrc, setFollowSrc] = useState('');
   async function loadFlags(){ try{ const r=await fetch('/api/flags'); setFlags(await r.json()); }catch{} }
   async function runRecheck(specimen=false){ setBusy('recheck'); setFlagMsg('');
@@ -299,7 +300,7 @@ export default function Page() {
     if (!d) return;
     const url = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }));
     const link = document.createElement('a');
-    link.href = url; link.download = `aegis-live-report-${d.reportId || 'report'}.json`; link.click();
+    link.href = url; link.download = `vigil-live-report-${d.reportId || 'report'}.json`; link.click();
     URL.revokeObjectURL(url);
   }
 
@@ -324,13 +325,13 @@ export default function Page() {
     return base;
   })() : '';
 
-  const conditionalWording = d && b.verdict !== 'PASS' ? `Aegis identified a conditional configuration exposure in Blend's ${d.focus.pool} pool. If borrowing resumes and the concentrated USTRY ask liquidity withdraws, the model estimates approximately ${$(d.headline.netExtractionUsd)} in potential net extraction before unverified ${d.borrowAsset?.asset || 'borrowed-asset'} exit costs. The pool is currently ${d.focus.statusLabel}, so this is not a claim of an active exploit. Aegis identifies the exposure at the configuration level and tests safeguards before borrowing can resume. If the configuration changes, the pool unfreezes, or liquidity improves, Aegis reassesses from fresh live data — this finding is not hardcoded.` : '';
+  const conditionalWording = d && b.verdict !== 'PASS' ? `Vigil identified a conditional configuration exposure in Blend's ${d.focus.pool} pool. If borrowing resumes and the concentrated USTRY ask liquidity withdraws, the model estimates approximately ${$(d.headline.netExtractionUsd)} in potential net extraction before unverified ${d.borrowAsset?.asset || 'borrowed-asset'} exit costs. The pool is currently ${d.focus.statusLabel}, so this is not a claim of an active exploit. Vigil identifies the exposure at the configuration level and tests safeguards before borrowing can resume. If the configuration changes, the pool unfreezes, or liquidity improves, Vigil reassesses from fresh live data — this finding is not hardcoded.` : '';
 
   return <div className="app-shell">
     <aside className="sidebar">
-      <div className="brand-lockup"><div className="brand-mark"><ShieldMark /></div><div><div className="logo">AEGIS</div><div className="brand-caption">PREVENTIVE DEFI SECURITY</div></div></div>
+      <div className="brand-lockup"><div className="brand-mark"><ShieldMark /></div><div><div className="logo">VIGIL</div><div className="brand-caption">GET FLAGGED BEFORE IT BREAKS</div></div></div>
       <div className="sidebar-kicker">WORKSPACE</div>
-      <nav aria-label="Aegis views" className="side-nav">
+      <nav aria-label="Vigil views" className="side-nav">
         {GROUPS.map(g => (
           <div className="navgroup" key={g.label}>
             <span className="navlabel">{g.label}</span>
@@ -345,16 +346,56 @@ export default function Page() {
     </aside>
     <div className="workspace">
       <header className="topbar">
-        <div><div className="topbar-kicker">AEGIS / STELLAR SECURITY</div></div>
-        <div className="topbar-status"><span className="status-dot status-idle" /> Advisory only · No transaction enforcement</div>
+        <div><div className="topbar-kicker">VIGIL / GET FLAGGED BEFORE IT BREAKS</div></div>
+        <button className="btn ghost small-btn" onClick={()=>setTour(0)}>Walkthrough</button><div className="topbar-status"><span className="status-dot status-idle" /> Advisory only · No transaction enforcement</div>
       </header>
+{tour>=0&&<div className="tour-overlay" role="dialog" aria-modal="true" aria-label="Vigil walkthrough">
+        <div className="tour-card"><p className="eyebrow">Vigil walkthrough · {tour+1} of {TOUR.length}</p>
+        <h2>{TOUR[tour][0]}</h2><p className="sub">{TOUR[tour][1]}</p>
+        <div className="actions">
+          {tour>0&&<button className="btn ghost" onClick={()=>setTour(tour-1)}>Back</button>}
+          {tour<TOUR.length-1?<button className="btn" onClick={()=>setTour(tour+1)}>Next</button>
+          :<button className="btn" onClick={()=>{setTour(-1);setView('flags');}}>Start watching — get flagged</button>}
+          <button className="btn ghost" onClick={()=>setTour(-1)}>Dismiss</button>
+        </div></div></div>}
       <main>
       {view === 'overview' && <section>
+        <div className="flag-strip">
+          <div><p className="eyebrow">Get flagged · walletless</p>
+          <h2>Get flagged before Stellar DeFi risk becomes reality.</h2>
+          <p className="small">Vigil watches pools and protocols for you and flags material changes only — admin transitions, verdict changes, damaging configurations. {flags?.flags?.length ? `${flags.flags.length} flag(s) in the feed.` : 'No flags yet — watch a target or run a recheck.'} Investigation, bug-hunting and evidence support every flag.</p></div>
+          <div className="flag-strip-actions">
+            <div className="inv-row"><label className="sr-only" htmlFor="home-watch">Watch target</label>
+            <input id="home-watch" value={watchTarget} onChange={e=>setWatchTarget(e.target.value)} placeholder="Pool, protocol or contract (C…)" />
+            <button className="btn" onClick={subscribe}>Watch — get flagged</button></div>
+            <div className="actions"><button className="btn ghost" onClick={()=>setView('flags')}>Open flags feed →</button>
+            <button className="btn ghost" onClick={()=>runRecheck(false)} disabled={busy==='recheck'}>{busy==='recheck'?'Rechecking…':'Recheck now'}</button><button className="btn ghost" onClick={()=>setTour(0)}>Walkthrough</button></div>
+            {flagMsg&&<p className="note" aria-live="polite">{flagMsg}</p>}
+          </div>
+          <div className="live-journey" aria-label="Vigil live journey">
+            <div className="journey-step"><span>1 · LIVE POOLS</span><b>{d ? `${d.pools.length} Blend pools verified live` : 'Discovering pools…'}</b><small>{d ? d.pools.map((x:any)=>x.name).join(' · ') : 'Stellar testnet, walletless'}</small></div>
+            <div className="journey-arrow">→</div>
+            <div className="journey-step"><span>2 · LIVE CHECK</span><b>{busy==='live' ? STAGES[stage] : d ? `${d.focus.pool} checked ${fmtDate(d.fetchedAt)}` : 'Check running…'}</b><small>Oracle vs executable liquidity · bug-hunt checks</small></div>
+            <div className="journey-arrow">→</div>
+            <div className="journey-step flag-step"><span>3 · FLAG</span><b>{d ? `${displayVerdict} — ${d.focus.pool} ${d.focus.statusLabel}` : 'Flag pending live check'}</b><small>{d ? `Potential net ${$(d.headline.netExtractionUsd)} before unverified exit costs · conditional, not active exploit` : ''}</small></div>
+            <div className="journey-arrow">→</div>
+            <div className="journey-step"><span>4 · ACTION PACKET</span><b>{flags?.flags?.[0]?.packet?.recommendedChange || 'Keep borrowing frozen until safeguards pass; test cap halved and coverage ≥2.00×'}</b><small>Exact parameter change, simulated before/after in Verification</small></div>
+            <div className="journey-arrow">→</div>
+            <div className="journey-step"><span>5 · EVIDENCE RECEIPT</span><b>{d?.reportId || 'Report hash on assessment'}</b><small>Soroban testnet registry · verify in On-chain Evidence</small></div>
+          </div>
+          <div className="proof-strip small-proof" aria-label="Live proof">
+            <span><b>{flags?.proof?.poolsWatched ?? 0}</b> pools watched</span>
+            <span><b>{flags?.proof?.targetsChecked ?? 0}</b> targets checked</span>
+            <span><b>{flags?.proof?.flagsStanding ?? 0}</b> flags standing</span>
+            <span><b>{flags?.proof?.receipts ?? 0}</b> hash receipts</span>
+            <span>Last recheck <b>{flags?.proof?.lastRecheck ? fmtDate(flags.proof.lastRecheck) : 'not yet'}</b></span>
+          </div>
+        </div>
 
         <div className="card investigate-card">
-          <p className="eyebrow">Open investigation · Stellar DeFi</p>
-          <h2>What do you want to investigate?</h2>
-          <p className="small">Search a protocol or pool, paste a contract address (C…), or describe the investigation. Blend is the first full adapter, not the boundary: unknown contracts are classified honestly, and any protocol, pool or asset issuer can run the generic configuration check.</p>
+          <p className="eyebrow">How Vigil earns the flag</p>
+          <h2>Investigate anything on Stellar DeFi</h2>
+          <p className="small">Search a protocol or pool, or paste a contract address (C…). Blend, Soroswap, Aquarius and classic AMM adapters are live on testnet; unknown contracts are classified honestly, never called safe.</p>
           <div className="inv-row">
             <label className="sr-only" htmlFor="inv-query">Investigation search</label>
             <input id="inv-query" value={invQuery} onChange={e=>setInvQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')runInvestigate();}} placeholder="Blend Orbit pool · Soroswap · paste contract address · is this oracle supported by liquidity?" />
@@ -390,19 +431,20 @@ export default function Page() {
               <button className="btn ghost" onClick={runFollow}>Ask</button>
             </div>
             {followA&&<><p className="note" style={{whiteSpace:'pre-wrap'}}>{followA}</p>{followSrc&&<p className="small">Source: {followSrc}</p>}</>}
-            <p className="small">Adapters: Blend full · Soroswap testnet · Aquarius testnet · Stellar classic AMM · generic configuration · unknown contract (existence/wasm only). Phoenix testnet absent/unverified. Aegis discloses what it cannot yet analyse; financial semantics are never guessed.</p>
+            <p className="small">Adapters: Blend full · Soroswap testnet · Aquarius testnet · Stellar classic AMM · generic configuration · unknown contract (existence/wasm only). Phoenix testnet absent/unverified. Vigil discloses what it cannot yet analyse; financial semantics are never guessed.</p>
           </div>}
         </div>
         {liveGate}
         {d && <>
           <div className="proof-hero">
             <div>
-              <p className="eyebrow">Preventive DeFi security · Stellar Testnet · walletless</p>
-              <h1>Investigate Stellar DeFi<span className="accent-line">before risk becomes reality.</span></h1>
-              <p className="hero-lede">For Stellar DeFi protocol and pool operators, asset issuers listing collateral, and risk, governance and audit teams deciding whether a configuration is safe to accept, resume or unfreeze — starting with Blend, built to expand across Stellar protocols and chains. Wallets and exchanges can use the same evidence to evaluate exposure before supporting an asset. Aegis cross-checks the oracle against executable Stellar DEX liquidity — the cross-layer gap where a cheap manipulated price can unlock real borrowing — stress-tests it, tests safeguards, and records the evidence. Advisory and verification only.</p>
+              <p className="eyebrow">Stellar Testnet · walletless · material changes only</p>
+              <h1>Get flagged<span className="accent-line">before Stellar DeFi risk becomes reality.</span></h1>
+              <p className="hero-lede">You will not always be watching. Vigil watches for you: it bug-hunts connected configurations, flags what could break before funds are exposed, and proves every flag with evidence you can verify. For protocol and pool operators, asset issuers, and risk, governance and audit teams. Advisory and verification only.</p>
               <p className="hero-proof-line">Live assessment · {fmtDate(d.fetchedAt)} · no wallet, no account.</p>
               <div className="actions">
-                <button className="btn" onClick={() => setView('investigations')}>Open the finding →</button>
+                <button className="btn" onClick={() => setView('flags')}>Get flagged — watch a pool →</button>
+                <button className="btn ghost" onClick={() => setView('investigations')}>See why: the finding</button>
                 <button className="btn ghost" onClick={loadLive} disabled={busy === 'live'}>{busy === 'live' ? STAGES[stage] : 'Run live assessment again'}</button>
               </div>
             </div>
@@ -430,7 +472,7 @@ export default function Page() {
             </div>
           </div>
           <div className="card">
-            <p className="sub">Focus condition Aegis found itself: <b>{d.focus.pool}</b> · pool status <b>{d.focus.statusLabel}</b>. The sustaining cost is a floor-print estimate (repeated self-trade capture per oracle window at a labelled 0.5% cost rate); it excludes the capital needed to clear the ask book ({$(d.headline.askClearingCostUsd)} of asks sit below the target price) and to acquire collateral. This pair alone does not decide the verdict — assumptions are listed on Assessment Results.</p>
+            <p className="sub">Focus condition Vigil found itself: <b>{d.focus.pool}</b> · pool status <b>{d.focus.statusLabel}</b>. The sustaining cost is a floor-print estimate (repeated self-trade capture per oracle window at a labelled 0.5% cost rate); it excludes the capital needed to clear the ask book ({$(d.headline.askClearingCostUsd)} of asks sit below the target price) and to acquire collateral. This pair alone does not decide the verdict — assumptions are listed on Assessment Results.</p>
             <p className="note">{conditionalWording || d.currentExploitability}</p>
             <p><b>Should this configuration be accepted?</b> {b.policyVerdict}</p>
             <p className="small">{b.verdictMeaning}</p>
@@ -448,9 +490,9 @@ export default function Page() {
               </tr>; })}</tbody></table></div>
             <p className="small">{d.registrySource}</p></div>
           <div className="card"><div className="cardhead"><h2>Check any Stellar protocol, pool or asset</h2><span className="tag obs">LIVE HORIZON LIQUIDITY</span></div>
-            <p className="sub">Blend pools above are discovered and verified live. Any other Stellar DeFi protocol, pool operator or asset issuer can check a configuration now: supply the protocol, pool, collateral asset and parameters, and Aegis assesses it against live Horizon order-book liquidity with the same engine, safeguards, report and evidence hash. Protocols without a live Aegis adapter are labelled user-supplied configuration — no integration is claimed where none exists.</p>
+            <p className="sub">Blend pools above are discovered and verified live. Any other Stellar DeFi protocol, pool operator or asset issuer can check a configuration now: supply the protocol, pool, collateral asset and parameters, and Vigil assesses it against live Horizon order-book liquidity with the same engine, safeguards, report and evidence hash. Protocols without a live Vigil adapter are labelled user-supplied configuration — no integration is claimed where none exists.</p>
             <div className="actions"><button className="btn" onClick={() => setView('assess')}>Check your protocol or asset →</button></div></div>
-          <NextStep text="Next: the finding Aegis ranked first" onClick={() => setView('investigations')} />
+          <NextStep text="Next: the finding Vigil ranked first" onClick={() => setView('investigations')} />
         </>}
       </section>}
 
@@ -478,7 +520,7 @@ export default function Page() {
           </div>
         </div>
         <div className="card"><h2>Check any Stellar protocol, pool or asset issuer</h2>
-          <p className="sub">For Phoenix, Soroswap, Aquarius, a lending pool, or your own asset listing: enter the configuration as proposed. Aegis reads live Horizon order-book liquidity and trailing trades for the asset pair and runs the same cross-layer assessment, safeguards, report persistence and evidence hash. Configuration values are user-supplied and labelled; market liquidity is observed live. AMM liquidity is excluded and disclosed.</p>
+          <p className="sub">For Phoenix, Soroswap, Aquarius, a lending pool, or your own asset listing: enter the configuration as proposed. Vigil reads live Horizon order-book liquidity and trailing trades for the asset pair and runs the same cross-layer assessment, safeguards, report persistence and evidence hash. Configuration values are user-supplied and labelled; market liquidity is observed live. AMM liquidity is excluded and disclosed.</p>
           <label htmlFor="gprotocol">Protocol</label>
           <input id="gprotocol" value={gForm.protocol} onChange={e=>setGForm({...gForm,protocol:e.target.value})} placeholder="e.g. Phoenix, Soroswap, Aquarius, your protocol" />
           <label htmlFor="gpool">Pool or market</label>
@@ -592,7 +634,7 @@ export default function Page() {
       {view === 'investigations' && <section><h1>Investigations</h1>
         {liveGate}
         {d && <>
-          <div className="card"><h2>Conditions worth examining, ranked by Aegis</h2>
+          <div className="card"><h2>Conditions worth examining, ranked by Vigil</h2>
             {d.conditions.map((c: any, i: number) =>
               <p className="rank-row" key={c.poolId + c.asset}><span className="rank-num">#{i + 1}</span> <b>{c.pool}</b> · {c.asset} · c-factor {c.cFactor} · cap {c.supplyCap.toLocaleString('en-GB')} · oracle {price(c.oraclePrice)} · {c.statusLabel}<br />
                 <span className="small">{c.note}</span></p>)}
@@ -653,8 +695,8 @@ export default function Page() {
       </section>}
 
 
-      {view === 'flags' && <section><h1>Flags — proactive bug hunting</h1>
-        <p className="sub">You will not always come and investigate. Aegis watches discovered and registered pools, rechecks configuration, liquidity, oracle, concentration and admin state on schedule, and flags <b>material changes only</b> — admin transitions, verdict changes, cap/c-factor moves, oracle moves ≥10%, coverage crossing 2×, concentration jumps, new damaging configurations. No spam flags.</p>
+      {view === 'flags' && <section><h1>Get flagged before it breaks</h1>
+        <p className="sub">You will not always come and investigate — so Vigil watches discovered and registered pools, rechecks configuration, liquidity, oracle, concentration and admin state on schedule, and flags <b>material changes only</b> — admin transitions, verdict changes, cap/c-factor moves, oracle moves ≥10%, coverage crossing 2×, concentration jumps, new damaging configurations. No spam flags.</p>
         <div className="card"><h2>Watch a pool, protocol or contract — walletless</h2>
           <div className="inv-row">
             <label className="sr-only" htmlFor="watch-target">Watch target</label>
@@ -668,10 +710,20 @@ export default function Page() {
           {flags?.watchlist?.length>0&&<p className="small">Watching: {flags.watchlist.map((w:any)=>w.target).join(' · ')}</p>}
           {flags?.lastSnapshot&&<p className="small">Last snapshot: {flags.lastSnapshot.target} · {flags.lastSnapshot.verdict} · {flags.lastSnapshot.statusLabel} · coverage {flags.lastSnapshot.coverage}× · {fmtDate(flags.lastSnapshot.at)}</p>}
         </div>
+        {flags?.scoreboard&&<div className="card"><h2>Public scoreboard — graded, never inflated</h2>
+          <div className="stat-grid">
+            <div className="stat-tile"><b>{flags.scoreboard.flagsRaised}</b><span>Flags raised (real)</span></div>
+            <div className="stat-tile"><b>{flags.scoreboard.standingCritical}</b><span>Standing critical</span></div>
+            <div className="stat-tile"><b>{flags.scoreboard.graded}</b><span>Graded after outcome</span></div>
+            <div className="stat-tile"><b>{flags.scoreboard.falseFlagRate==null?'—':flags.scoreboard.falseFlagRate+'%'}</b><span>False-flag rate</span></div>
+            <div className="stat-tile"><b>{flags.scoreboard.medianLeadTimeHours==null?'—':flags.scoreboard.medianLeadTimeHours+'h'}</b><span>Median lead time</span></div>
+            <div className="stat-tile"><b>{flags.scoreboard.checksStanding}</b><span>Checks standing</span></div>
+          </div><p className="small">{flags.scoreboard.grading} API: {flags.api}</p></div>}
         <div className="card"><h2>Flags feed</h2>
           {flags?.flags?.length ? flags.flags.map((f:any)=><div className="check" key={f.id}>
             <p><span className={`tag ${f.severity==='critical'?'crit':f.severity==='high'?'high':'med'}`}>{f.severity.toUpperCase()}</span> <b>{f.title}</b> <span className="small">{f.target} · {fmtDate(f.at)}{f.simulated?' · SIMULATED specimen, not a live event':''}</span></p>
-            <p className="small"><b>What changed:</b> {f.whatChanged}<br/><b>Evidence:</b> {f.evidence}<br/><b>Invalidated by:</b> {f.invalidation}</p></div>)
+            <p className="small"><b>Money:</b> {f.packet?.moneyConsequence}<br/><b>Action:</b> {f.packet?.recommendedChange}<br/><b>What changed:</b> {f.whatChanged}<br/><b>Evidence:</b> {f.evidence}<br/><b>Invalidated by:</b> {f.invalidation}<br/><b>Baseline:</b> {f.baseline?.note}<br/><b>Pre-commit hash:</b> <code className="hash">{f.hash?.slice(0,16)}…</code></p>
+            <div className="actions"><button className="btn ghost small-btn" onClick={()=>navigator.clipboard?.writeText(f.shareCard||'')}>Copy shareable flag card</button></div></div>)
           : <p className="sub">No flags yet. Run a recheck to establish the baseline; standing critical checks flag immediately, later material changes flag against the baseline.</p>}
         </div>
         <NextStep text="Next: investigate a flagged pool" onClick={() => setView('overview')} />
@@ -712,7 +764,7 @@ export default function Page() {
           </>}
           <h2 className="spaced">What these reports do not claim</h2>
           {(d?.limits || [
-            'Advisory and verification only; Aegis does not block transactions on pools it does not operate.',
+            'Advisory and verification only; Vigil does not block transactions on pools it does not operate.',
             'PASS means implemented tests passed under stated assumptions; never universally safe.',
           ]).map((l: string) => <p className="sub" key={l}>• {l}</p>)}
         </div>
@@ -754,7 +806,7 @@ export default function Page() {
       </section>}
     </main>
     <footer>
-      <p className="small">Aegis — preventive DeFi security for Stellar/Blend · methodology version {b?.methodVersion ?? 1} · advisory and verification only, never enforcement, never a claim of universal safety. Operating environment Stellar Testnet: investigation and evidence on testnet, walletless. Mainnet Orbit/YieldBlox shown only as labelled historical regression specimens.</p>
+      <p className="small">Vigil — get flagged before Stellar DeFi risk becomes reality · methodology version {b?.methodVersion ?? 1} · advisory and verification only, never enforcement, never a claim of universal safety. Operating environment Stellar Testnet: investigation and evidence on testnet, walletless. Mainnet Orbit/YieldBlox shown only as labelled historical regression specimens.</p>
     </footer>
     </div>
   </div>;

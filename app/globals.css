@@ -140,3 +140,28 @@ h1,h2,.logo,.pool-name,.transform-verdict,.topbar-title,.hero-number,.stat-tile 
 .check{border:1px solid var(--border,#dbe1ee);border-radius:12px;padding:.7rem .9rem;margin:.5rem 0;overflow-wrap:anywhere}
 .check p{margin:.3rem 0}
 @media(max-width:640px){.parts{grid-template-columns:1fr}}
+
+.flag-strip{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:20px 28px;align-items:center;background:#0b1230;color:#fff;border-radius:28px;padding:24px 28px;margin-bottom:18px}
+.flag-strip h2{color:#fff;font-size:clamp(26px,3vw,38px);line-height:1.02;letter-spacing:-.03em;margin:8px 0 10px}
+.flag-strip .small{color:#c7d2f5;max-width:52ch}
+.flag-strip .eyebrow{color:#f5b84c}
+.flag-strip .inv-row input{background:#fff}
+.flag-strip .btn.ghost{background:transparent;color:#fff;border-color:#43538c}
+@media(max-width:900px){.flag-strip{grid-template-columns:1fr;padding:22px}}
+
+.proof-strip{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 26px;border-top:1px solid #26336b;padding-top:16px;color:#c7d2f5;font-size:14px}
+.proof-strip b{color:#fff;font-size:18px}
+
+.live-journey{grid-column:1/-1;display:flex;align-items:stretch;gap:10px;margin-top:6px}
+.journey-step{flex:1;background:#121c42;border:1px solid #26336b;border-radius:16px;padding:14px;min-width:0}
+.journey-step span{display:block;color:#f5b84c;font-size:11px;letter-spacing:.12em;font-weight:700;margin-bottom:8px}
+.journey-step b{display:block;color:#fff;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.journey-step small{display:block;color:#9fb0e8;margin-top:6px;line-height:1.4}
+.journey-step.flag-step{background:#3a1020;border-color:#7c2438}
+.journey-arrow{align-self:center;color:#f5b84c;font-weight:800}
+.small-proof{font-size:12px;opacity:.85}.small-proof b{font-size:13px}
+@media(max-width:1100px){.live-journey{flex-direction:column}.journey-arrow{transform:rotate(90deg)}}
+
+.tour-overlay{position:fixed;inset:0;background:rgba(5,10,35,.62);display:flex;align-items:center;justify-content:center;z-index:60;padding:20px}
+.tour-card{background:#fff;border-radius:24px;padding:32px;max-width:520px;width:100%;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.tour-card h2{font-size:30px;letter-spacing:-.03em;margin:8px 0 12px}
