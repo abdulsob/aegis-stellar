@@ -29,9 +29,10 @@ export interface Flag { id: string; target: string; at: string; severity: string
 const memFlags: Flag[] = [];
 const memWatch: { target: string; label: string; at: string; kind: string; userId?: string|null; userEmail?: string|null }[] = [];
 const lastSnapshots = new Map<string, Snapshot>();
+const snapshotHistory: Snapshot[] = []; // bounded flight-recorder entries, newest last
 let lastSnapshot: Snapshot | null = null; // legacy single-target field for UI
 export function resetFlagsForTests() { memFlags.length = 0; memWatch.length = 0;
-  lastSnapshots.clear(); lastSnapshot = null; persistence.tables = {}; persistence.lastError = null; }
+  lastSnapshots.clear(); snapshotHistory.length = 0; lastSnapshot = null; persistence.tables = {}; persistence.lastError = null; }
 
 // ---- Supabase persistence (migration-safe) ----
 const configured = () => Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
@@ -133,8 +134,12 @@ export async function loadFlags() {
   if (watch) for (const w of watch)
     if (!memWatch.some(x => x.target === w.target))
       memWatch.push({ target: w.target, label: w.label || '', at: w.created_at, kind: classifyWatchTarget(w.target), userId: w.user_id || null, userEmail: w.user_email || null });
-  if (snaps) for (const s of snaps) // newest first: first per target wins
+  if (snaps) for (const s of snaps) { // newest first: first per target wins
     if (s.snapshot && !lastSnapshots.has(s.target)) lastSnapshots.set(s.target, s.snapshot);
+    if (s.snapshot && !snapshotHistory.some(x => x.target === s.snapshot.target && x.at === s.snapshot.at))
+      snapshotHistory.push(s.snapshot); }
+  snapshotHistory.sort((x, y) => String(x.at).localeCompare(String(y.at)));
+  if (snapshotHistory.length > 200) snapshotHistory.splice(0, snapshotHistory.length - 200);
   if (!lastSnapshot && lastSnapshots.size) lastSnapshot = [...lastSnapshots.values()][0];
   return listFlags();
 }
@@ -424,6 +429,8 @@ export async function recheck(opts: { specimen?: boolean; targets?: string[];
     await supaUpsert('aegis_snapshots', { target: snap.target, snapshot: snap, created_at: snap.at,
       snapshot_key: `${snap.target}@${snap.at}` }, 'snapshot_key');
     lastSnapshots.set(resolved.target, snap); lastSnapshot = snap;
+    if (!snapshotHistory.some(x => x.target === snap.target && x.at === snap.at)) snapshotHistory.push(snap);
+    if (snapshotHistory.length > 200) snapshotHistory.splice(0, snapshotHistory.length - 200);
     allFlags.push(...flags);
     results.push({ target: resolved.target, kind: resolved.kind, label: resolved.label,
       evidence: resolved.evidence, baseline: !prev, snapshot: snap, newFlags: flags });
@@ -442,6 +449,10 @@ export async function recheck(opts: { specimen?: boolean; targets?: string[];
     newFlags: allFlags, deliveries: [...await deliverFlags(allFlags), ...await deliverToSubscriptions(allFlags)], feed: listFlags(), persistence: persistenceStatus(),
     schedule: 'Cron-compatible: GET/POST /api/flags/recheck (Vercel cron daily in vercel.json; CRON_SECRET bearer enforced when set). Material changes only, per watchlist target.' };
 }
+
+// Recorded snapshots for the What Changed timeline (newest first, bounded).
+export const listSnapshotHistory = () => [...snapshotHistory].reverse().slice(0, 100);
+export const listRecordedFlags = () => memFlags.slice(0, 100);
 
 // Account view helpers: saved watchlist + flags for watched targets.
 export const watchlistForUser = (userId: string) =>
