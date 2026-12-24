@@ -12,6 +12,7 @@
 // a checked-insert fallback before migration 202612230004 is applied.
 import { enrichHunt } from './bughunt.ts';
 import { scoreboard, actionPacket, baselinePercentile, shareCard, flagHash, deliverFlags, deliveryStatus } from './scoreboard.ts';
+import { deliverToSubscriptions, deliveryChannelsStatus } from './delivery.ts';
 
 export const MAX_RECHECK_TARGETS = 8;
 export const MAX_WATCHLIST = 50;
@@ -361,8 +362,8 @@ export const listFlags = () => { const snaps = Object.fromEntries(lastSnapshots)
     lastRecheck: scoreboard(memFlags, snaps, memWatch).lastRecheck },
   storage: persistenceStatus().backend, persistence: persistenceStatus(),
   watchlist: memWatch, lastSnapshot, snapshots: snaps,
-  delivery: deliveryStatus().delivery, deliveryLog: deliveryStatus().log,
-  api: 'GET /api/flags (feed+scoreboard+packets) · POST /api/flags/watch {target} · POST /api/flags/webhook {url,target} · POST /api/flags/recheck' }; };
+  delivery: deliveryChannelsStatus().delivery, deliveryLog: [...deliveryChannelsStatus().log, ...deliveryStatus().log].slice(0,20), deliveryChannels: deliveryChannelsStatus(),
+  api: 'GET /api/flags · GET /api/flags/rss · POST /api/flags/subscribe {channel,target,pool,minSeverity} · POST /api/flags/test · DELETE /api/flags/subscribe · POST /api/flags/watch · POST /api/flags/recheck' }; };
 export async function subscribeWatch(target: string, label = '') {
   const t = (target || '').trim(); if (!t) throw new Error('Watch target is required (pool, protocol or contract).');
   if (!memWatch.some(w => w.target === t) && memWatch.length >= MAX_WATCHLIST)
@@ -372,7 +373,7 @@ export async function subscribeWatch(target: string, label = '') {
   await supaUpsert('aegis_watchlist', { target: t, label: entry.label, created_at: entry.at },
     'target', `target=eq.${encodeURIComponent(t)}`);
   return { subscribed: entry, persistence: persistenceStatus(),
-    delivery: 'In-app feed + https webhook (POST /api/flags/webhook); walletless, no account.' };
+    delivery: 'Get flagged wherever you want: in-app, webhook, Discord, Slack, Telegram, email, RSS, API (POST /api/flags/subscribe); walletless, no account.' };
 }
 
 // Scheduled recheck (cron-compatible). Rechecks every watchlist target (or the
@@ -434,6 +435,6 @@ export async function recheck(opts: { specimen?: boolean; targets?: string[];
   return { recheckedAt: new Date().toISOString(), target: first.target, snapshot: first.snapshot,
     baseline: first.baseline, results, truncated,
     bound: `At most ${MAX_RECHECK_TARGETS} targets per recheck, sequential${truncated ? `; watchlist truncated to first ${limit}` : ''}.`,
-    newFlags: allFlags, deliveries: await deliverFlags(allFlags), feed: listFlags(), persistence: persistenceStatus(),
+    newFlags: allFlags, deliveries: [...await deliverFlags(allFlags), ...await deliverToSubscriptions(allFlags)], feed: listFlags(), persistence: persistenceStatus(),
     schedule: 'Cron-compatible: GET/POST /api/flags/recheck (Vercel cron daily in vercel.json; CRON_SECRET bearer enforced when set). Material changes only, per watchlist target.' };
 }

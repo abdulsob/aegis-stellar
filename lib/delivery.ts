@@ -1,0 +1,183 @@
+// Vigil flag delivery wherever the user wants it: in-app, https webhook,
+// Discord webhook, Slack webhook, Telegram, email (Resend env route or
+// RSS/mailto), RSS/Atom, API JSON. Walletless subscribe, severity + pool
+// filters, test flag, delivery log, unsubscribe by token.
+// SSRF: https only, no localhost/private/metadata literal hosts, redirects
+// not followed. Secrets: Telegram bot token from env TELEGRAM_BOT_TOKEN, or
+// user token stored AES-256-GCM encrypted only when DELIVERY_ENCRYPTION_KEY
+// is set; never logged, never returned.
+import { createHash, randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
+import { actionPacket, flagHash, shareCard } from './scoreboard.ts';
+
+export const CHANNELS = ['in-app','webhook','discord','slack','telegram','email','rss'] as const;
+export type Channel = typeof CHANNELS[number];
+export interface Sub { id:string; channel:Channel; target:string; pool:string; minSeverity:string;
+  at:string; tokenHash:string; secretEnc?:string|null; active:boolean }
+const subs: Sub[] = []; const log: any[] = [];
+let persistence = 'labelled in-memory (apply migration 202612240006 for Supabase persistence)';
+const SEV: Record<string,number> = { medium:1, high:2, critical:3 };
+export const resetDeliveryForTests=()=>{subs.length=0;log.length=0;};
+
+export function validateHttpsUrl(raw:string){
+  let u:URL; try{u=new URL(raw);}catch{throw new Error('Target must be a valid https URL.');}
+  if(u.protocol!=='https:') throw new Error('Only https targets are allowed.');
+  const h=u.hostname.toLowerCase();
+  if(h==='localhost'||h.endsWith('.local')||h.endsWith('.internal')||h==='metadata.google.internal')
+    throw new Error('Internal addresses are not allowed.');
+  const m=h.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+  if(m){const [a,b]=[+m[1],+m[2]];
+    if(a===10||a===127||a===0||(a===172&&b>=16&&b<=31)||(a===192&&b===168)||(a===169&&b===254)||a>=224)
+      throw new Error('Private/internal IP addresses are not allowed.');}
+  if(h.includes(':')) throw new Error('IP-literal targets are not allowed; use a public hostname.');
+  if(u.username||u.password) throw new Error('URLs with embedded credentials are not allowed.');
+  return u;
+}
+function validateTarget(channel:Channel,target:string){
+  const t=(target||'').trim();
+  if(channel==='in-app'||channel==='rss') return channel;
+  if(channel==='webhook') return validateHttpsUrl(t).toString();
+  if(channel==='discord'){const u=validateHttpsUrl(t);
+    if(!/(^|\.)discord(app)?\.com$/.test(u.hostname)||!u.pathname.includes('/api/webhooks/'))
+      throw new Error('Discord target must be a discord.com/api/webhooks/… URL.'); return u.toString();}
+  if(channel==='slack'){const u=validateHttpsUrl(t);
+    if(u.hostname!=='hooks.slack.com') throw new Error('Slack target must be a hooks.slack.com webhook URL.'); return u.toString();}
+  if(channel==='telegram'){ if(!/^-?\d{5,20}$/.test(t)&&!/^@[A-Za-z0-9_]{5,32}$/.test(t))
+      throw new Error('Telegram target must be a numeric chat id or @channel.'); return t;}
+  if(channel==='email'){ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)) throw new Error('Email target must be a valid email address.'); return t.toLowerCase();}
+  throw new Error('Unknown channel.');
+}
+// AES-256-GCM for user-supplied bot tokens; key from env only.
+function encSecret(secret:string){
+  const key=process.env.DELIVERY_ENCRYPTION_KEY;
+  if(!key) throw new Error('User bot tokens are only stored encrypted: set DELIVERY_ENCRYPTION_KEY server-side, or use the Vigil bot (TELEGRAM_BOT_TOKEN) with just your chat id. Token not stored.');
+  const k=createHash('sha256').update(key).digest(); const iv=randomBytes(12);
+  const c=createCipheriv('aes-256-gcm',k,iv);
+  const ct=Buffer.concat([c.update(secret,'utf8'),c.final()]);
+  return [iv.toString('base64'),c.getAuthTag().toString('base64'),ct.toString('base64')].join('.');
+}
+function decSecret(enc:string){
+  const key=process.env.DELIVERY_ENCRYPTION_KEY; if(!key) return null;
+  try{const [iv,tag,ct]=enc.split('.').map(s=>Buffer.from(s,'base64'));
+    const d=createDecipheriv('aes-256-gcm',createHash('sha256').update(key).digest(),iv);
+    d.setAuthTag(tag); return Buffer.concat([d.update(ct),d.final()]).toString('utf8');}catch{return null;}
+}
+async function supa(method:string,path:string,body?:any){
+  if(!process.env.SUPABASE_URL||!process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
+  try{const r=await fetch(`${process.env.SUPABASE_URL}/rest/v1/${path}`,{method,signal:AbortSignal.timeout(8000),
+    headers:{apikey:process.env.SUPABASE_SERVICE_ROLE_KEY,Authorization:`Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+    'content-type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},
+    body:body?JSON.stringify(body):undefined});
+    if(r.ok){persistence='Supabase aegis_delivery_subscriptions/aegis_delivery_log persisted';
+      return method==='GET'?await r.json().catch(()=>[]):true;}
+    persistence='labelled in-memory (delivery tables unavailable; apply migration 202612240006)';return null;
+  }catch{return null;}
+}
+export async function loadDelivery(){
+  const rows=await supa('GET','aegis_delivery_subscriptions?select=*&active=eq.true&limit=100');
+  if(Array.isArray(rows)) for(const r of rows) if(!subs.some(s=>s.id===r.sub_id))
+    subs.push({id:r.sub_id,channel:r.channel,target:r.target,pool:r.pool,minSeverity:r.min_severity,
+      at:r.created_at,tokenHash:r.token_hash,secretEnc:r.secret_enc,active:true});
+  return subs.length;
+}
+export async function subscribeDelivery(input:any){
+  await loadDelivery();
+  const channel=input?.channel as Channel;
+  if(!CHANNELS.includes(channel)) throw new Error(`Channel must be one of: ${CHANNELS.join(', ')}.`);
+  const target=validateTarget(channel,input?.target||'');
+  const pool=(input?.pool||'*').trim()||'*';
+  const minSeverity=['medium','high','critical'].includes(input?.minSeverity)?input.minSeverity:'medium';
+  if(subs.filter(s=>s.active).length>=100) throw new Error('Delivery subscriptions bounded at 100.');
+  let secretEnc:string|null=null;
+  if(channel==='telegram'&&input?.botToken) secretEnc=encSecret(String(input.botToken));
+  if(channel==='telegram'&&!secretEnc&&!process.env.TELEGRAM_BOT_TOKEN)
+    throw new Error('Telegram needs the Vigil bot configured (TELEGRAM_BOT_TOKEN env) or your own bot token with DELIVERY_ENCRYPTION_KEY set. Nothing stored.');
+  const token=randomBytes(24).toString('base64url');
+  const sub:Sub={id:randomBytes(8).toString('hex'),channel,target,pool,minSeverity,
+    at:new Date().toISOString(),tokenHash:createHash('sha256').update(token).digest('hex'),secretEnc,active:true};
+  subs.push(sub);
+  await supa('POST','aegis_delivery_subscriptions',{sub_id:sub.id,channel,target,pool,
+    min_severity:minSeverity,token_hash:sub.tokenHash,secret_enc:secretEnc,active:true,created_at:sub.at});
+  return { subscribed:{id:sub.id,channel,pool,minSeverity,
+      target:channel==='email'?target:channel==='telegram'?target:channel==='in-app'||channel==='rss'?channel:new URL(target).host},
+    unsubscribeToken:token,
+    note:'Keep the unsubscribe token; it is shown once. Walletless, no account.',
+    rss:channel==='rss'?'/api/flags/rss':undefined,
+    emailRoute:channel==='email'?(process.env.RESEND_API_KEY?'Resend env route active':'No email sender configured: use RSS /api/flags/rss or mailto compose from the flag card; subscription stored and labelled pending-sender'):undefined,
+    persistence };
+}
+export async function unsubscribeDelivery(id:string,token:string){
+  await loadDelivery();
+  const s=subs.find(x=>x.id===id&&x.active&&x.tokenHash===createHash('sha256').update(token||'').digest('hex'));
+  if(!s) throw new Error('Subscription not found or unsubscribe token invalid.');
+  s.active=false;
+  await supa('PATCH',`aegis_delivery_subscriptions?sub_id=eq.${encodeURIComponent(id)}`,{active:false});
+  return {unsubscribed:id,channel:s.channel};
+}
+// ---- Payload builders (unit-tested, labelled) ----
+export const flagText=(f:any)=>shareCard(f);
+export const webhookPayload=(f:any)=>({type:'vigil.flag',flag:f,packet:actionPacket(f),hash:flagHash(f)});
+export const discordPayload=(f:any)=>({content:flagText(f).slice(0,1900),
+  embeds:[{title:`🚩 ${f.title}`,description:f.evidence,color:f.severity==='critical'?0xd92d20:0xf79009,
+    fields:[{name:'Target',value:String(f.target)},{name:'Action',value:actionPacket(f).recommendedChange}]}]});
+export const slackPayload=(f:any)=>({text:flagText(f),
+  blocks:[{type:'section',text:{type:'mrkdwn',text:`*🚩 Vigil flag — ${f.target}*\n${f.title}\n${actionPacket(f).moneyConsequence}\n*Action:* ${actionPacket(f).recommendedChange}`}}]});
+export const telegramPayload=(chatId:string,f:any)=>({chat_id:chatId,text:flagText(f),disable_web_page_preview:true});
+export const emailPayload=(to:string,f:any)=>({to,subject:`🚩 Vigil flag — ${f.target}: ${f.title}`,
+  text:`${flagText(f)}\n\nEvidence: ${f.evidence}\nInvalidated by: ${f.invalidation}`});
+const xmlEsc=(s:any)=>String(s??'').replace(/[<>&'"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[c]!));
+export function rssFeed(flags:any[],base='https://vigil-stellar-abdulsobs-projects.vercel.app'){
+  const items=flags.filter(f=>!f.simulated).slice(0,50).map(f=>`<item><title>${xmlEsc(f.severity.toUpperCase())}: ${xmlEsc(f.title)} — ${xmlEsc(f.target)}</title><link>${base}/?view=flags</link><guid isPermaLink="false">${xmlEsc(flagHash(f))}</guid><pubDate>${new Date(f.at).toUTCString()}</pubDate><description>${xmlEsc(flagText(f))} Evidence: ${xmlEsc(f.evidence)}</description></item>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Vigil flags — get flagged before Stellar DeFi risk becomes reality</title><link>${base}/?view=flags</link><description>Material Stellar DeFi risk flags only. Advisory only.</description>${items}</channel></rss>`;
+}
+async function sendOne(s:Sub,f:any,fetchFn:typeof fetch){
+  if(s.channel==='in-app'||s.channel==='rss') return {ok:true,status:200,note:'in-app/RSS feed'};
+  const post=async(url:string,body:any,headers:any={})=>{
+    const r=await fetchFn(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
+      headers:{'content-type':'application/json',...headers},body:JSON.stringify(body)});
+    return {ok:r.ok,status:r.status};};
+  if(s.channel==='webhook') return post(s.target,webhookPayload(f));
+  if(s.channel==='discord') return post(s.target,discordPayload(f));
+  if(s.channel==='slack') return post(s.target,slackPayload(f));
+  if(s.channel==='telegram'){
+    const token=(s.secretEnc&&decSecret(s.secretEnc))||process.env.TELEGRAM_BOT_TOKEN;
+    if(!token) return {ok:false,status:null,note:'Telegram bot token not configured'};
+    return post(`https://api.telegram.org/bot${token}/sendMessage`,telegramPayload(s.target,f));}
+  if(s.channel==='email'){
+    if(!process.env.RESEND_API_KEY) return {ok:false,status:null,note:'No email sender configured (RESEND_API_KEY); use RSS/mailto'};
+    const p=emailPayload(s.target,f);
+    return post('https://api.resend.com/emails',{from:process.env.VIGIL_EMAIL_FROM||'Vigil <onboarding@resend.dev>',...p},
+      {Authorization:`Bearer ${process.env.RESEND_API_KEY}`});}
+  return {ok:false,status:null};
+}
+export async function deliverToSubscriptions(flags:any[],fetchFn:typeof fetch=fetch){
+  await loadDelivery(); const attempts:any[]=[];
+  for(const f of flags.filter(x=>!x.simulated))
+    for(const s of subs.filter(s=>s.active&&(s.pool==='*'||s.pool===f.target)
+        &&(SEV[f.severity]||1)>=(SEV[s.minSeverity]||1))){
+      let r:any; try{r=await sendOne(s,f,fetchFn);}catch(e:any){r={ok:false,status:null,note:e.message};}
+      const entry={at:new Date().toISOString(),flagId:f.id,channel:s.channel,subId:s.id,ok:!!r.ok,status:r.status??null,note:r.note||null};
+      log.unshift(entry); attempts.push(entry);
+      await supa('POST','aegis_delivery_log',{flag_id:f.id,channel:s.channel,sub_id:s.id,ok:entry.ok,status:entry.status,note:entry.note,created_at:entry.at});
+    }
+  return attempts;
+}
+export async function testDelivery(id:string,token:string,fetchFn:typeof fetch=fetch){
+  await loadDelivery();
+  const s=subs.find(x=>x.id===id&&x.active&&x.tokenHash===createHash('sha256').update(token||'').digest('hex'));
+  if(!s) throw new Error('Subscription not found or token invalid.');
+  const f={id:'vigil-test-flag',target:s.pool==='*'?'Vigil test':s.pool,at:new Date().toISOString(),
+    severity:'high',title:'[TEST] Vigil delivery test flag',whatChanged:'Test send requested by subscriber.',
+    evidence:'Labelled test, not a live risk event.',invalidation:'No action needed.'};
+  let r:any; try{r=await sendOne(s,f,fetchFn);}catch(e:any){r={ok:false,status:null,note:e.message};}
+  const entry={at:new Date().toISOString(),flagId:f.id,channel:s.channel,subId:s.id,ok:!!r.ok,status:r.status??null,note:r.note||'test'};
+  log.unshift(entry);
+  await supa('POST','aegis_delivery_log',{flag_id:f.id,channel:s.channel,sub_id:s.id,ok:entry.ok,status:entry.status,note:entry.note,created_at:entry.at});
+  return {test:entry,channel:s.channel};
+}
+export const deliveryChannelsStatus=()=>({channels:[...CHANNELS],
+  subscriptions:subs.filter(s=>s.active).length,persistence,
+  telegram:process.env.TELEGRAM_BOT_TOKEN?'Vigil bot env configured':'needs TELEGRAM_BOT_TOKEN env or user token + DELIVERY_ENCRYPTION_KEY',
+  email:process.env.RESEND_API_KEY?'Resend env route active':'no sender configured; RSS + mailto fallback',
+  rss:'/api/flags/rss',api:'GET /api/flags · POST /api/flags/subscribe · POST /api/flags/test · DELETE /api/flags/subscribe',
+  log:log.slice(0,20),
+  delivery:'Get flagged wherever you want: in-app, webhook, Discord, Slack, Telegram, email, RSS, API. Walletless.'});
