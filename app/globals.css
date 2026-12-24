@@ -191,3 +191,5 @@ h1,h2,.logo,.pool-name,.transform-verdict,.topbar-title,.hero-number,.stat-tile 
 .inv-row input,.inv-row select{height:52px;flex:1 1 200px}
 @media(max-width:640px){.inv-row input,.inv-row select{flex:0 0 52px;width:100%}}
 .brand-caption{white-space:normal;line-height:1.35}
+
+.judges-card{border-color:#f5b84c}.judge-steps{list-style:none;padding:0;margin:16px 0;display:grid;gap:10px}.judge-steps li{display:flex;gap:14px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:14px;padding:12px 14px}.judge-steps b{min-width:150px}.judge-steps span{flex:1;color:#4c5878}@media(max-width:640px){.judge-steps li{flex-wrap:wrap}.judge-steps b{min-width:0}}

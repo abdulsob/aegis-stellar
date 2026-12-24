@@ -183,6 +183,18 @@ function NextStep({ text, onClick }: { text: string; onClick: () => void }) {
   return <div className="nextstep"><button className="btn" onClick={onClick}>{text} →</button></div>;
 }
 
+function downloadFlagCard(f:any){
+  const c=document.createElement('canvas');c.width=1200;c.height=630;const x=c.getContext('2d');if(!x)return;
+  x.fillStyle='#0b1230';x.fillRect(0,0,1200,630);x.fillStyle='#e5484d';x.beginPath();x.moveTo(70,70);x.lineTo(230,105);x.lineTo(70,150);x.fill();
+  x.fillStyle='#fff';x.font='700 54px sans-serif';x.fillText('VIGIL FLAG',70,230);
+  x.font='700 40px sans-serif';const lines=[String(f.severity||'').toUpperCase()+' · '+String(f.target||''),String(f.title||'')];
+  lines.forEach((l,i)=>x.fillText(l.slice(0,52),70,300+i*58));
+  x.font='28px sans-serif';x.fillStyle='#c7d2f5';
+  x.fillText(String(f.packet?.moneyConsequence||'').slice(0,72),70,440);
+  x.fillText(String(f.packet?.recommendedChange||'').slice(0,72),70,490);
+  x.fillText('Get flagged before Stellar DeFi risk becomes reality · advisory only',70,570);
+  const a=document.createElement('a');a.download='vigil-flag-'+f.id+'.png';a.href=c.toDataURL('image/png');a.click();
+}
 export default function Page() {
   const [view, setView] = useState<View>('overview');
   const [live, setLive] = useState<any>(null);
@@ -487,7 +499,7 @@ export default function Page() {
         <div className="flag-strip">
           <div><p className="eyebrow">Get flagged · walletless</p>
           <h2>Get flagged before Stellar DeFi risk becomes reality.</h2>
-          <p className="small">Material changes only. {flags?.flags?.length ? `${flags.flags.length} flag(s) in the feed.` : 'No flags yet — watch a target or run a recheck.'}</p></div>
+          <p className="small">For the pool operator, asset issuer or risk team who must act before borrowing resumes or a configuration turns dangerous. Material changes only. {flags?.flags?.length ? `${flags.flags.length} flag(s) in the feed.` : 'No flags yet — watch a target or run a recheck.'}</p></div>
           <div className="flag-strip-actions">
             <div className="inv-row"><label className="sr-only" htmlFor="home-watch">Watch target</label>
             <input id="home-watch" value={watchTarget} onChange={e=>setWatchTarget(e.target.value)} placeholder="Pool, protocol or contract (C…)" />
@@ -516,6 +528,27 @@ export default function Page() {
           </div>
         </div>
 
+        <div className="card judges-card">
+          <p className="eyebrow">Judges start here · 60 seconds · no wallet, no account</p>
+          <h2>See Vigil flag, act and prove it</h2>
+          <ol className="judge-steps">
+            <li><b>0:00 Walkthrough</b><span>What Vigil does, in five short steps.</span><button className="btn ghost small-btn" onClick={()=>setTour(0)}>Open</button></li>
+            <li><b>0:15 Live flag</b><span>Standing flags, money at risk, exact action packet.</span><button className="btn ghost small-btn" onClick={()=>setView('flags')}>Open flags</button></li>
+            <li><b>0:30 Recheck live</b><span>Recheck watched pools now; material changes flag.</span><button className="btn ghost small-btn" onClick={()=>runRecheck(false)} disabled={busy==='recheck'}>{busy==='recheck'?'Rechecking…':'Recheck'}</button></li>
+            <li><b>0:45 Get flagged your way</b><span>Webhook, Discord, Slack, Telegram, email, RSS, API or MCP for agents.</span><button className="btn ghost small-btn" onClick={()=>setView('flags')}>Choose channel</button></li>
+            <li><b>0:60 Evidence</b><span>Verify the recorded fingerprint yourself.</span><button className="btn ghost small-btn" onClick={()=>setView('evidence')}>Verify</button></li>
+          </ol>
+          <p className="small"><b>Named user:</b> the Blend pool operator, asset issuer or risk team deciding whether to accept, resume or unfreeze a configuration. <b>Money outcome:</b> get flagged before a damaging configuration can be used, with the exact change to test.</p>
+        </div>
+        <div className="card">
+          <h2>Real, simulated, not yet — plainly</h2>
+          <div className="scroll"><table><thead><tr><th>Real and live</th><th>Simulated, labelled</th><th>Not yet / not claimed</th></tr></thead>
+          <tbody><tr><td>Pools, prices, liquidity, admin state and flags read live; standing flags and scoreboard; delivery subscriptions; evidence fingerprint recorded on Stellar Testnet.</td>
+          <td>Attacker profit, potential net extraction and safeguard before/after. Potential net is before unverified exit costs; a frozen pool is conditional, not an active exploit.</td>
+          <td>Vigil does not block transactions. Telegram and email sending switch on when Vigil's sender is configured. Complete mainnet history and mainnet LP concentration are not claimed. Scoreboard grading starts from flags raised now.</td></tr></tbody></table></div>
+          <p className="small"><b>Enforcement boundary:</b> some tools guard one price input or block one transaction inside a pool. Vigil is different: it watches the whole connected configuration across protocols and flags earlier, with an action packet for the operator. Advisory and verification only — never prevention, never universal safety.</p>
+          <Detail title="How Vigil maps to Stellar Hacks: Full Orbit"><p className="small">Blend pools and collateral configurations · Reflector and other price sources checked against executable liquidity · Soroban Testnet evidence registry · agent-ready MCP flag feed at <code>/api/mcp</code> plus API and RSS · walletless first, optional email account and Freighter label. Built during the submission period; Orbit and YieldBlox are labelled historical specimens, not the product.</p></Detail>
+        </div>
         <div className="card investigate-card">
           <p className="eyebrow">How Vigil earns the flag</p>
           <h2>Investigate anything on Stellar DeFi</h2>
@@ -881,7 +914,7 @@ export default function Page() {
             <p><span className={`tag ${f.severity==='critical'?'crit':f.severity==='high'?'high':'med'}`}>{f.severity.toUpperCase()}</span> <b>{f.title}</b> <span className="small">{f.target} · {fmtDate(f.at)}{f.simulated?' · simulated example, not a live event':''}</span></p>
             <p className="small"><b>Money:</b> {f.packet?.moneyConsequence}<br/><b>Action:</b> {f.packet?.recommendedChange}</p>
             <Detail title="Evidence and detail"><p className="small"><b>What changed:</b> {f.whatChanged}<br/><b>Evidence:</b> {f.evidence}<br/><b>Cleared by:</b> {f.invalidation}<br/><b>Compared with similar pools:</b> {f.baseline?.note}<br/><b>Recorded fingerprint:</b> <code className="hash">{f.hash?.slice(0,16)}…</code></p></Detail>
-            <div className="actions"><button className="btn ghost small-btn" onClick={()=>navigator.clipboard?.writeText(f.shareCard||'')}>Copy shareable flag card</button></div></div>)
+            <div className="actions"><button className="btn ghost small-btn" onClick={()=>navigator.clipboard?.writeText(f.shareCard||'')}>Copy flag card text</button><button className="btn ghost small-btn" onClick={()=>downloadFlagCard(f)}>Download flag card image</button></div></div>)
           : <p className="sub">No flags yet. Run a recheck to establish the baseline; standing critical checks flag immediately, later material changes flag against the baseline.</p>}
         </div>
         <NextStep text="Next: investigate a flagged pool" onClick={() => setView('overview')} />
