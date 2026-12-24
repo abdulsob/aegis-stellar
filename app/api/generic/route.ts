@@ -6,7 +6,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
     const g = await genericAssessment(body);
-    const report = await finalize({ product: 'Aegis preventive verification', ...g,
+    const report = await finalize({ product: 'Vigil preventive verification', ...g,
       classification: classify(g.before, `${g.sourceLabel} Best bid ${g.observed.bestBid?.price ?? 'none'}, ${g.observed.bidLevels} bid levels, latest trade ${g.observed.latestTradeTs ?? 'none'}.`) });
     return NextResponse.json(report);
   } catch (e: any) {
