@@ -35,7 +35,7 @@ test('discord/slack host validation, telegram token honesty',async()=>{
   await assert.rejects(()=>subscribeDelivery({channel:'discord',target:'https://example.com/api/webhooks/1'}));
   await assert.rejects(()=>subscribeDelivery({channel:'slack',target:'https://example.com/hook'}));
   const saved=process.env.TELEGRAM_BOT_TOKEN; delete process.env.TELEGRAM_BOT_TOKEN;
-  await assert.rejects(()=>subscribeDelivery({channel:'telegram',target:'123456'}),/TELEGRAM_BOT_TOKEN/);
+  await assert.rejects(()=>subscribeDelivery({channel:'telegram',target:'123456'}),/not switched on yet/);
   if(saved)process.env.TELEGRAM_BOT_TOKEN=saved;
 });
 
