@@ -192,14 +192,21 @@ export default function Page() {
   const [gErr, setGErr] = useState('');
   const [invQuery,setInvQuery]=useState(''); const [inv,setInv]=useState<any>(null); const [invErr,setInvErr]=useState(''); const [followQ,setFollowQ]=useState(''); const [followA,setFollowA]=useState('');
   const prefilled = useRef(false);
-  const [tour, setTour] = useState(-1); const TOUR=[['Get flagged','Watch any Stellar pool, protocol or contract walletless. Vigil rechecks on schedule and flags material changes only — no spam.'],['Bug-hunt investigation','Every flag is earned: connected parts mapped, damaging configurations quantified, overlooked checks hunted. Unknown is never called safe.'],['Action packet','Each flag carries the exact parameter change to test, simulated before/after, governance-ready.'],['Evidence receipt','Reports are hash pre-committed and recorded on Soroban testnet. Anyone can verify nothing was altered.'],['Delivery','Flags land in-app and to your https webhook. API feed for agents and governance: GET /api/flags.']];
-  const [flags, setFlags] = useState<any>(null); const [watchTarget, setWatchTarget] = useState(''); const [flagMsg, setFlagMsg] = useState(''); const [followSrc, setFollowSrc] = useState('');
+  const [tour, setTour] = useState(-1); const TOUR=[['Get flagged','Watch any Stellar pool, protocol or contract walletless. Vigil rechecks on schedule and flags material changes only — no spam.'],['Bug-hunt investigation','Every flag is earned: connected parts mapped, damaging configurations quantified, overlooked checks hunted. Unknown is never called safe.'],['Action packet','Each flag carries the exact parameter change to test, simulated before/after, governance-ready.'],['Evidence receipt','Reports are hash pre-committed and recorded on Soroban testnet. Anyone can verify nothing was altered.'],['Delivery','Get flagged wherever you want: in-app, webhook, Discord, Slack, Telegram, email, RSS, API.']];
+  const [flags, setFlags] = useState<any>(null); const [watchTarget, setWatchTarget] = useState(''); const [flagMsg, setFlagMsg] = useState(''); const [followSrc, setFollowSrc] = useState(''); const [dForm,setDForm]=useState({channel:'discord',target:'',pool:'*',minSeverity:'high',botToken:''}); const [dSub,setDSub]=useState<any>(null);
   async function loadFlags(){ try{ const r=await fetch('/api/flags'); setFlags(await r.json()); }catch{} }
   async function runRecheck(specimen=false){ setBusy('recheck'); setFlagMsg('');
     try{ const r=await fetch('/api/flags/recheck'+(specimen?'?specimen=1':''),{method:'POST'}); const j=await r.json();
       if(!r.ok) throw new Error(j.detail||j.error||'Recheck failed');
       setFlagMsg(`Rechecked ${j.target}: ${j.newFlags.length} new material flag(s)${j.baseline?' (baseline established)':''}.`); await loadFlags();
     }catch(e:any){ setFlagMsg(e.message); } setBusy(''); }
+  async function subscribeDelivery(){ const r=await fetch('/api/flags/subscribe',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(dForm)});
+    const j=await r.json(); if(j.error){setFlagMsg(j.error);return;} setDSub(j);
+    setFlagMsg(`Subscribed via ${j.subscribed.channel}. Keep unsubscribe token: ${j.unsubscribeToken}`); await loadFlags(); }
+  async function testDelivery(){ if(!dSub)return; const r=await fetch('/api/flags/test',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:dSub.subscribed.id,token:dSub.unsubscribeToken})});
+    const j=await r.json(); setFlagMsg(j.error||`Test flag via ${j.channel}: ${j.test.ok?'delivered':'not delivered — '+(j.test.note||j.test.status)}`); await loadFlags(); }
+  async function unsubscribeDelivery(){ if(!dSub)return; const r=await fetch('/api/flags/subscribe',{method:'DELETE',headers:{'content-type':'application/json'},body:JSON.stringify({id:dSub.subscribed.id,token:dSub.unsubscribeToken})});
+    const j=await r.json(); setFlagMsg(j.error||`Unsubscribed ${j.channel}.`); if(!j.error)setDSub(null); await loadFlags(); }
   async function subscribe(){ if(!watchTarget.trim())return;
     const r=await fetch('/api/flags/watch',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({target:watchTarget})});
     const j=await r.json(); setFlagMsg(j.error||`Watching ${j.subscribed.target}. ${j.delivery}`); await loadFlags(); }
@@ -706,9 +713,38 @@ export default function Page() {
             <button className="btn ghost" onClick={()=>runRecheck(true)} disabled={busy==='recheck'}>Specimen: simulated change</button>
           </div>
           {flagMsg&&<p className="note" aria-live="polite">{flagMsg}</p>}
-          <p className="small">{flags?.delivery || 'In-app flags feed. No email/Telegram integration exists; none is claimed.'} Storage: {flags?.storage || 'loading…'}. Scheduled recheck: daily cron-compatible endpoint /api/flags/recheck.</p>
+          <p className="small">{flags?.delivery || 'Get flagged wherever you want.'} Storage: {flags?.storage || 'loading…'}. Scheduled recheck: daily cron-compatible endpoint /api/flags/recheck.</p>
           {flags?.watchlist?.length>0&&<p className="small">Watching: {flags.watchlist.map((w:any)=>w.target).join(' · ')}</p>}
           {flags?.lastSnapshot&&<p className="small">Last snapshot: {flags.lastSnapshot.target} · {flags.lastSnapshot.verdict} · {flags.lastSnapshot.statusLabel} · coverage {flags.lastSnapshot.coverage}× · {fmtDate(flags.lastSnapshot.at)}</p>}
+        </div>
+        <div className="card"><h2>Get flagged wherever you want</h2>
+          <p className="sub">In-app, webhook, Discord, Slack, Telegram, email, RSS or API. Walletless, severity and pool filters, test flag before you rely on it.</p>
+          <div className="inv-row">
+            <label className="sr-only" htmlFor="d-channel">Channel</label>
+            <select id="d-channel" value={dForm.channel} onChange={e=>setDForm({...dForm,channel:e.target.value})}>
+              <option value="in-app">In-app</option><option value="webhook">Webhook</option><option value="discord">Discord</option>
+              <option value="slack">Slack</option><option value="telegram">Telegram</option><option value="email">Email</option><option value="rss">RSS</option>
+            </select>
+            <label className="sr-only" htmlFor="d-target">Delivery target</label>
+            <input id="d-target" value={dForm.target} onChange={e=>setDForm({...dForm,target:e.target.value})} placeholder={dForm.channel==='telegram'?'Telegram chat id or @channel':dForm.channel==='email'?'you@example.com':'https webhook URL'} />
+            <label className="sr-only" htmlFor="d-pool">Pool filter</label>
+            <input id="d-pool" value={dForm.pool} onChange={e=>setDForm({...dForm,pool:e.target.value})} placeholder="Pool or * for all" />
+            <label className="sr-only" htmlFor="d-sev">Minimum severity</label>
+            <select id="d-sev" value={dForm.minSeverity} onChange={e=>setDForm({...dForm,minSeverity:e.target.value})}>
+              <option value="medium">Medium+</option><option value="high">High+</option><option value="critical">Critical only</option>
+            </select>
+            <button className="btn" onClick={subscribeDelivery}>Subscribe</button>
+          </div>
+          {dForm.channel==='telegram'&&<div className="inv-row"><label className="sr-only" htmlFor="d-token">Your bot token (optional)</label>
+            <input id="d-token" type="password" value={dForm.botToken} onChange={e=>setDForm({...dForm,botToken:e.target.value})} placeholder="Your bot token (optional, encrypted server-side, never shown)" /></div>}
+          <div className="actions">
+            <button className="btn ghost" onClick={testDelivery} disabled={!dSub}>Send test flag</button>
+            <button className="btn ghost" onClick={unsubscribeDelivery} disabled={!dSub}>Unsubscribe</button>
+            <a className="btn ghost" href="/api/flags/rss" target="_blank" rel="noreferrer">RSS feed</a>
+            <a className="btn ghost" href="/api/flags" target="_blank" rel="noreferrer">API JSON</a>
+          </div>
+          <p className="small">{flags?.deliveryChannels?.telegram} · Email: {flags?.deliveryChannels?.email} · {flags?.deliveryChannels?.persistence}</p>
+          {flags?.deliveryLog?.length>0&&<p className="small">Delivery log: {flags.deliveryLog.slice(0,5).map((l:any)=>`${l.channel} ${l.ok?'ok':'failed'} ${fmtDate(l.at)}`).join(' · ')}</p>}
         </div>
         {flags?.scoreboard&&<div className="card"><h2>Public scoreboard — graded, never inflated</h2>
           <div className="stat-grid">
