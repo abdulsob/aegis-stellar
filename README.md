@@ -198,7 +198,19 @@ wallet or account. Get flagged wherever you want: in-app, https webhook, Discord
 Flag history persists via Supabase migration `202612230003_aegis_flags.sql`
 when configured, otherwise a labelled in-memory feed.
 
+Distinctive flight recorder: Vigil is the Stellar configuration flight
+recorder — it flags distance-to-danger across connected parts before guards
+must block. On Overview and Flags, and at `GET /api/distinctive`, from the
+live Orbit focus snapshot: (1) distance to danger per standing check
+(current value, danger threshold, signed margin, plain label — no opaque
+score), (2) blast radius map/list of connected parts with money exposed,
+(3) what-changed timeline from recorded snapshots/flags, and (4) an operator
+sign-off packet (accept/act checklist, copy/download export). Advisory only:
+Vigil blocks nothing and claims no prevention; a frozen pool is conditional
+configuration exposure, not an active exploit.
+
 ## Flag API (walletless)
+- `GET /api/distinctive` — flight recorder: distance to danger, blast radius, what-changed timeline, operator sign-off packet (also embedded in `GET /api/live`).
 - `GET /api/flags` — feed, public scoreboard, proof counters, action packets, baseline, share cards.
 - `POST /api/flags/watch` `{target}` — watch a pool, protocol or contract.
 - `POST /api/flags/subscribe` `{channel,target,pool,minSeverity}` — channels in-app, webhook, discord, slack, telegram, email, rss; `POST /api/flags/test` sends a labelled test flag; `DELETE /api/flags/subscribe` unsubscribes by token; `GET /api/flags/rss` RSS feed. Delivery attempts logged. Setup and honest limits: DELIVERY_SETUP.md.

@@ -7,7 +7,7 @@
   "scripts": {
     "demo": "node src/demo.mjs",
     "demo:live": "node src/demo.mjs live",
-    "test": "node --test test/sim.test.mjs test/engine.test.mjs test/discovery.test.mjs test/bughunt.test.mjs test/flags.test.mjs test/scoreboard.test.mjs test/delivery.test.mjs test/account.test.mjs test/mcp.test.mjs",
+    "test": "node --test test/sim.test.mjs test/engine.test.mjs test/discovery.test.mjs test/bughunt.test.mjs test/flags.test.mjs test/scoreboard.test.mjs test/delivery.test.mjs test/account.test.mjs test/mcp.test.mjs test/distinctive.test.mjs",
     "ui": "python3 -m http.server 4173",
     "dev": "next dev",
     "build": "next build",
