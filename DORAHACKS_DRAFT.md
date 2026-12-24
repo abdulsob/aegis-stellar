@@ -98,6 +98,6 @@ when configured, otherwise a labelled in-memory feed.
 ## Flag API (walletless)
 - `GET /api/flags` — feed, public scoreboard, proof counters, action packets, baseline, share cards.
 - `POST /api/flags/watch` `{target}` — watch a pool, protocol or contract.
-- `POST /api/flags/webhook` `{url, target}` — https webhook; new material flags POST as JSON with packet + pre-commit hash. Delivery attempts logged in the feed.
+- `POST /api/flags/webhook, Discord, Slack, Telegram, email, RSS` `{url, target}` — https webhook; new material flags POST as JSON with packet + pre-commit hash. Delivery attempts logged in the feed.
 - `POST /api/flags/recheck` — scheduled recheck (daily cron), material changes only.
 Flags are hash pre-committed at raise time and graded confirmed/false only after the outcome; ungraded flags are never counted as hits.
