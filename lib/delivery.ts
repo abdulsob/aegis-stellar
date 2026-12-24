@@ -47,18 +47,42 @@ function validateTarget(channel:Channel,target:string){
   throw new Error('Unknown channel.');
 }
 // AES-256-GCM for user-supplied bot tokens; key from env only.
+// DELIVERY_ENCRYPTION_KEY must be 32 random bytes, base64/base64url or 64-char hex
+// (generate: openssl rand -base64 32). Weak/short keys are rejected, never hashed up.
+export function deliveryEncryptionKey():Buffer|null{
+  const raw=(process.env.DELIVERY_ENCRYPTION_KEY||'').trim(); if(!raw) return null;
+  if(/^[0-9a-fA-F]{64}$/.test(raw)) return Buffer.from(raw,'hex');
+  try{const b=Buffer.from(raw.replace(/-/g,'+').replace(/_/g,'/'),'base64');
+    if(b.length===32) return b;}catch{}
+  throw new Error('DELIVERY_ENCRYPTION_KEY must be 32 random bytes in base64 (openssl rand -base64 32) or 64-char hex. Token not stored.');
+}
+const telegramTokenOk=(t?:string)=>!!t&&/^\d{5,20}:[A-Za-z0-9_-]{20,}$/.test(t.trim());
+export function deliveryEnvStatus(){
+  let encryption='not configured';
+  try{encryption=deliveryEncryptionKey()?'configured (32-byte key)':'not configured';}
+  catch{encryption='INVALID: must be 32 random bytes base64/hex';}
+  const from=(process.env.VIGIL_EMAIL_FROM||'').trim();
+  const fromOk=/^[^<>@\s]+@[^<>@\s]+\.[^<>@\s]+$/.test(from.replace(/^.*<|>.*$/g,''));
+  return {
+    telegramBot:telegramTokenOk(process.env.TELEGRAM_BOT_TOKEN)?'configured':'not configured (needs a Vigil bot token from BotFather; do not reuse another product bot)',
+    deliveryEncryption:encryption,
+    email:!process.env.RESEND_API_KEY?'not configured (needs RESEND_API_KEY)'
+      :from&&fromOk&&!/resend\.dev>?$/i.test(from)?'Resend configured with custom from (domain must be verified in Resend)'
+      :'Resend key set but VIGIL_EMAIL_FROM missing/test sender: onboarding@resend.dev can only email the Resend account owner; verify a domain to email subscribers',
+  };
+}
 function encSecret(secret:string){
-  const key=process.env.DELIVERY_ENCRYPTION_KEY;
-  if(!key) throw new Error('User bot tokens are only stored encrypted: set DELIVERY_ENCRYPTION_KEY server-side, or use the Vigil bot (TELEGRAM_BOT_TOKEN) with just your chat id. Token not stored.');
-  const k=createHash('sha256').update(key).digest(); const iv=randomBytes(12);
+  const k=deliveryEncryptionKey();
+  if(!k) throw new Error('User bot tokens are only stored encrypted: set DELIVERY_ENCRYPTION_KEY server-side, or use the Vigil bot (TELEGRAM_BOT_TOKEN) with just your chat id. Token not stored.');
+  const iv=randomBytes(12);
   const c=createCipheriv('aes-256-gcm',k,iv);
   const ct=Buffer.concat([c.update(secret,'utf8'),c.final()]);
   return [iv.toString('base64'),c.getAuthTag().toString('base64'),ct.toString('base64')].join('.');
 }
 function decSecret(enc:string){
-  const key=process.env.DELIVERY_ENCRYPTION_KEY; if(!key) return null;
+  let k:Buffer|null; try{k=deliveryEncryptionKey();}catch{return null;} if(!k) return null;
   try{const [iv,tag,ct]=enc.split('.').map(s=>Buffer.from(s,'base64'));
-    const d=createDecipheriv('aes-256-gcm',createHash('sha256').update(key).digest(),iv);
+    const d=createDecipheriv('aes-256-gcm',k,iv);
     d.setAuthTag(tag); return Buffer.concat([d.update(ct),d.final()]).toString('utf8');}catch{return null;}
 }
 async function supa(method:string,path:string,body?:any){
@@ -89,7 +113,7 @@ export async function subscribeDelivery(input:any){
   if(subs.filter(s=>s.active).length>=100) throw new Error('Delivery subscriptions bounded at 100.');
   let secretEnc:string|null=null;
   if(channel==='telegram'&&input?.botToken) secretEnc=encSecret(String(input.botToken));
-  if(channel==='telegram'&&!secretEnc&&!process.env.TELEGRAM_BOT_TOKEN)
+  if(channel==='telegram'&&!secretEnc&&!telegramTokenOk(process.env.TELEGRAM_BOT_TOKEN))
     throw new Error('Telegram needs the Vigil bot configured (TELEGRAM_BOT_TOKEN env) or your own bot token with DELIVERY_ENCRYPTION_KEY set. Nothing stored.');
   const token=randomBytes(24).toString('base64url');
   const sub:Sub={id:randomBytes(8).toString('hex'),channel,target,pool,minSeverity,
@@ -102,7 +126,7 @@ export async function subscribeDelivery(input:any){
     unsubscribeToken:token,
     note:'Keep the unsubscribe token; it is shown once. Walletless, no account.',
     rss:channel==='rss'?'/api/flags/rss':undefined,
-    emailRoute:channel==='email'?(process.env.RESEND_API_KEY?'Resend env route active':'No email sender configured: use RSS /api/flags/rss or mailto compose from the flag card; subscription stored and labelled pending-sender'):undefined,
+    emailRoute:channel==='email'?deliveryEnvStatus().email:undefined,
     persistence };
 }
 export async function unsubscribeDelivery(id:string,token:string){
@@ -139,7 +163,7 @@ async function sendOne(s:Sub,f:any,fetchFn:typeof fetch){
   if(s.channel==='discord') return post(s.target,discordPayload(f));
   if(s.channel==='slack') return post(s.target,slackPayload(f));
   if(s.channel==='telegram'){
-    const token=(s.secretEnc&&decSecret(s.secretEnc))||process.env.TELEGRAM_BOT_TOKEN;
+    const token=(s.secretEnc&&decSecret(s.secretEnc))||(telegramTokenOk(process.env.TELEGRAM_BOT_TOKEN)?process.env.TELEGRAM_BOT_TOKEN!.trim():null);
     if(!token) return {ok:false,status:null,note:'Telegram bot token not configured'};
     return post(`https://api.telegram.org/bot${token}/sendMessage`,telegramPayload(s.target,f));}
   if(s.channel==='email'){
@@ -176,8 +200,10 @@ export async function testDelivery(id:string,token:string,fetchFn:typeof fetch=f
 }
 export const deliveryChannelsStatus=()=>({channels:[...CHANNELS],
   subscriptions:subs.filter(s=>s.active).length,persistence,
-  telegram:process.env.TELEGRAM_BOT_TOKEN?'Vigil bot env configured':'needs TELEGRAM_BOT_TOKEN env or user token + DELIVERY_ENCRYPTION_KEY',
-  email:process.env.RESEND_API_KEY?'Resend env route active':'no sender configured; RSS + mailto fallback',
+  ...deliveryEnvStatus(),
+  discord:'live when subscriber supplies their discord.com/api/webhooks URL (no Vigil server needed)',
+  slack:'live when subscriber supplies their hooks.slack.com webhook URL (no Vigil workspace needed)',
+  webhook:'live when subscriber supplies an https webhook URL',
   rss:'/api/flags/rss',api:'GET /api/flags · POST /api/flags/subscribe · POST /api/flags/test · DELETE /api/flags/subscribe',
   log:log.slice(0,20),
   delivery:'Get flagged wherever you want: in-app, webhook, Discord, Slack, Telegram, email, RSS, API. Walletless.'});
