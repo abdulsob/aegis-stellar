@@ -211,15 +211,15 @@ function DistinctivePanel({ data, anchor }: { data: any; anchor: string }) {
   const stateClass = (st: string) => st === 'past-danger-line' ? 'crit'
     : st === 'clear-margin' ? 'obs' : 'high';
   return <div className="card distinctive" id={anchor}>
-    <p className="eyebrow">Distinctive · configuration flight recorder · live snapshot</p>
-    <h2>Distance to danger, blast radius, what changed — before guards must block</h2>
+    <p className="eyebrow">Pre-change clearance · live snapshot</p>
+    <h2>{dist.pastDangerLine>0 ? 'Not cleared. Sign off before you resume or change.' : 'Cleared on current evidence. Sign off before you change.'}</h2>
     <p className="sub">{data.position}</p>
     <p className="small"><b>{snap.pool}</b> · {snap.statusLabel} · verdict {snap.verdict}
       {snap.conditional ? ' (conditional — borrowing currently unavailable, not an active exploit)' : ''}
       {' '}· snapshot {fmtDate(snap.fetchedAt)} · <a href="/api/distinctive" target="_blank" rel="noreferrer">API JSON</a></p>
     <p className="small">{data.boundary}</p>
 
-    <h3 className="dist-h">1 · Distance to danger — {dist.standingCount} standing checks, {dist.pastDangerLine} past the line</h3>
+    <Detail title={`Why: distance to danger — ${dist.standingCount} standing checks, ${dist.pastDangerLine} past the line`}><h3 className="dist-h">Distance to danger — {dist.standingCount} standing checks, {dist.pastDangerLine} past the line</h3>
     <p className="small">Current value, danger line and signed margin for every standing check. No opaque score.</p>
     <div className="scroll"><table className="dist-table">
       <thead><tr><th>Standing check</th><th>Now</th><th>Danger line</th><th>Margin</th><th>Reading</th></tr></thead>
@@ -230,9 +230,9 @@ function DistinctivePanel({ data, anchor }: { data: any; anchor: string }) {
         <td><span className={`tag ${stateClass(r.state)}`}>{r.plainLabel}</span><span className="small block">{r.marginLabel}</span></td>
         <td className="small"><b>Cleared by:</b> {r.invalidation}</td>
       </tr>)}</tbody></table></div>
-    <Detail title="How distance to danger is measured"><p className="small">{dist.method} {snap.source}</p></Detail>
+    <p className="small">{dist.method} {snap.source}</p></Detail>
 
-    <h3 className="dist-h">2 · Blast radius — {blast.affected.length} connected parts</h3>
+    <Detail title={`Blast radius — ${blast.affected.length} connected parts`}><h3 className="dist-h">Blast radius — {blast.affected.length} connected parts</h3>
     <div className="blast-map" aria-label="Blast radius map">
       {blast.affected.map((x: any, i: number) => <span className="blast-step" key={x.part + i}>
         <span className="blast-node"><b>{x.part}</b><small>{x.kind}{x.moneyExposedUsd != null ? ` · ${$(x.moneyExposedUsd)}` : ''}</small></span>
@@ -253,17 +253,17 @@ function DistinctivePanel({ data, anchor }: { data: any; anchor: string }) {
       </tr>)}</tbody></table></div>
     <p className="small">{blast.money.reading}</p>
     {blast.map.unknowns.length > 0 && <Detail title="Connected parts Vigil cannot read yet">
-      {blast.map.unknowns.map((u: string, i: number) => <p className="small" key={i}>{u}</p>)}</Detail>}
+      {blast.map.unknowns.map((u: string, i: number) => <p className="small" key={i}>{u}</p>)}</Detail>}</Detail>
 
-    <h3 className="dist-h">3 · What changed — flight-recorder timeline</h3>
+    <Detail title="What changed"><h3 className="dist-h">What changed</h3>
     <ol className="timeline dist-timeline">
       {changed.timeline.map((e: any, i: number) => <li key={e.at + e.title + i}>
         <b>{e.title}</b><span>{fmtDate(e.at)} · {e.kind}{e.simulated ? ' · simulated specimen, not a live event' : ''}</span>
         <span>{e.detail}</span></li>)}
     </ol>
-    <p className="small">{changed.baselineNote} {changed.method}</p>
+    <p className="small">{changed.baselineNote} {changed.method}</p></Detail>
 
-    <h3 className="dist-h">4 · Operator sign-off packet — accept or act</h3>
+    <h3 className="dist-h">Operator sign-off — act, accept, or escalate</h3>
     <p className="small">{packet.title}. Tick a decision and the checklist, then copy or download the packet for governance. {doneCount}/{totalCount} checklist items ticked.</p>
     <div className="signoff-decisions" role="radiogroup" aria-label="Operator decision">
       {packet.decisions.map((d: any) => <label key={d.id} className="signoff-item">
@@ -318,7 +318,7 @@ export default function Page() {
   const [gErr, setGErr] = useState('');
   const [invQuery,setInvQuery]=useState(''); const [inv,setInv]=useState<any>(null); const [invErr,setInvErr]=useState(''); const [followQ,setFollowQ]=useState(''); const [followA,setFollowA]=useState('');
   const prefilled = useRef(false);
-  const [tour, setTour] = useState(-1); const closeTour = () => { localStorage.setItem('vigil-tour-seen', '1'); setTour(-1); }; const TOUR=[['Get flagged','Watch any Stellar pool, protocol or contract walletless. Vigil rechecks on schedule and flags material changes only — no spam.'],['Bug-hunt investigation','Every flag is earned: connected parts mapped, damaging configurations quantified, overlooked checks hunted. Unknown is never called safe.'],['Action packet','Each flag carries the exact parameter change to test, simulated before/after, governance-ready.'],['Evidence receipt','Reports are hash pre-committed and recorded on Soroban testnet. Anyone can verify nothing was altered.'],['Delivery and your account','Get flagged wherever you want: in-app, webhook, Discord, Slack, Telegram, email, RSS, API. No account or wallet needed — sign in with email only if you want your watchlist, delivery and flags saved.']];
+  const [tour, setTour] = useState(-1); const closeTour = () => { localStorage.setItem('vigil-tour-seen', '1'); setTour(-1); }; const TOUR=[['Before you change it, get clearance','Resuming, unfreezing, listing collateral, raising a cap or changing a price source? Vigil checks the whole configuration first — or flags why not.'],['Watch walletless','Add a pool, protocol or contract. No wallet or account needed. Vigil rechecks and flags material changes only.'],['Operator sign-off','Every flag ends in one decision: act, accept the risk, or escalate. Copy or download the packet for governance.'],['Evidence you can verify','Distance to danger, blast radius and what changed sit behind the decision, with a fingerprint recorded on Soroban testnet.'],['Get flagged wherever you are','In-app, webhook, Discord, Slack, Telegram, email, RSS, API or MCP. Sign in with email only to save your watchlist and delivery.']];
   const [account, setAccount] = useState<any>(null); const [showAccount, setShowAccount] = useState(false);
   const [authEmail, setAuthEmail] = useState(''); const [authMsg, setAuthMsg] = useState('');
   const [walletInput, setWalletInput] = useState(''); const tokenRef = useRef('');
@@ -606,10 +606,10 @@ export default function Page() {
       {view === 'overview' && <section className="home">
         <div className="flag-strip home-hero">
           <div>
-            <p className="eyebrow">Get flagged · walletless</p>
-            <h2>Get flagged before Stellar DeFi risk becomes reality.</h2>
-            <p className="small">Watch a pool, protocol or contract.</p>
-            <p className="small">Vigil rechecks it and flags material changes only.</p>
+            <p className="eyebrow">Pre-resume · pre-change clearance</p>
+            <h2>Before you resume, unfreeze or change a pool, get clearance — or get flagged.</h2>
+            <p className="small">For the operator who must sign off first.</p>
+            <p className="small">Vigil checks the whole configuration, flags what blocks clearance, and ends in one decision: act, accept, or escalate.</p>
           </div>
           <div className="flag-strip-actions">
             <div className="inv-row"><label className="sr-only" htmlFor="home-watch">Watch target</label>
@@ -617,68 +617,20 @@ export default function Page() {
             <button className="btn" onClick={subscribe}>Watch — get flagged</button></div>
             {flagMsg&&<p className="note" aria-live="polite">{flagMsg}</p>}
             <div className="actions">
-              <button className="btn ghost" onClick={()=>setView('flags')}>Flags feed</button>
-              <button className="btn ghost" onClick={()=>setView('investigations')}>Investigate</button>
+              <button className="btn ghost" onClick={()=>setView('flags')}>Clearance and flags</button>
               <button className="btn ghost" onClick={()=>setTour(0)}>Walkthrough</button>
             </div>
           </div>
         </div>
-
-        <div className="home-grid">
-          <div className="card home-card">
-            <p className="eyebrow">Live now</p>
-            <h2>{d ? `${d.pools.length} Blend pools checked live` : 'Checking live pools…'}</h2>
-            <p className="small">{d ? d.pools.map((x:any)=>x.name).join(' · ') : 'Stellar Testnet, walletless.'}</p>
-            <p className="small">{flags?.proof?.lastRecheck ? `Last recheck ${fmtDate(flags.proof.lastRecheck)}.` : 'Rechecks run on schedule.'}</p>
-            <div className="actions"><button className="btn ghost" onClick={()=>runRecheck(false)} disabled={busy==='recheck'}>{busy==='recheck'?'Rechecking…':'Recheck now'}</button></div>
+        <div className="card home-flags">
+          <p className="eyebrow">Flags standing</p>
+          <h2>{flags?.flags?.length ? `${flags.flags.length} standing flag${flags.flags.length===1?'':'s'}` : 'No standing flags'}</h2>
+          <p className="small">Material changes only.</p>
+          <p className="small">{flags?.proof?.lastRecheck ? `Last recheck ${fmtDate(flags.proof.lastRecheck)}.` : 'Rechecks run on schedule.'}</p>
+          <div className="actions">
+            <button className="btn" onClick={()=>setView('flags')}>Open clearance →</button>
+            <button className="btn ghost" onClick={()=>runRecheck(false)} disabled={busy==='recheck'}>{busy==='recheck'?'Rechecking…':'Recheck now'}</button>
           </div>
-
-          <div className="card home-card">
-            <p className="eyebrow">Flags</p>
-            <h2>{flags?.flags?.length ? `${flags.flags.length} standing flag${flags.flags.length===1?'':'s'}` : 'No standing flags'}</h2>
-            <p className="small">Material changes only.</p>
-            <p className="small">Each flag carries the money at risk, the exact action, and the evidence.</p>
-            <div className="actions"><button className="btn ghost" onClick={()=>setView('flags')}>Open flags →</button></div>
-          </div>
-
-          <div className="card home-card">
-            <p className="eyebrow">Your account</p>
-            <h2>{account ? 'Saved to your account' : 'No account needed'}</h2>
-            <p className="small">{account ? `${account.watchlist?.length||0} watching · ${account.subscriptions?.length||0} delivery · ${account.flags?.length||0} flags` : 'Sign in with email to save your watchlist and delivery.'}</p>
-            <p className="small">Get flags by Telegram, Discord, Slack, email, webhook, RSS or API.</p>
-            <div className="actions">
-              <button className="btn ghost" onClick={()=>setShowAccount(true)}>{account ? 'Your account' : 'Sign in / create account'}</button>
-              <button className="btn ghost" onClick={()=>setView('flags')}>Delivery</button>
-            </div>
-          </div>
-        </div>
-
-        <div className="card">
-          <p className="eyebrow">How Vigil works</p>
-          <h2>Watch. Get flagged. Act.</h2>
-          <ol className="judge-steps">
-            <li><b>1 · Watch</b><span>Add a pool, protocol or contract. No wallet or account needed.</span></li>
-            <li><b>2 · Get flagged</b><span>Vigil rechecks on schedule and flags material changes only, wherever you want them.</span></li>
-            <li><b>3 · Act</b><span>Each flag carries the money at risk, the exact action to test, and evidence you can verify.</span></li>
-          </ol>
-          <p className="small">Advisory and verification only. Vigil does not block transactions and never calls unknown safe.</p>
-        </div>
-        <div className="card investigate-card">
-          <p className="eyebrow">Investigate</p>
-          <h2>Search Stellar DeFi</h2>
-          <p className="small">Search a protocol or pool, or paste a contract.</p>
-          <p className="small">Unknown is never called safe.</p>
-          <div className="inv-row">
-            <label className="sr-only" htmlFor="inv-query">Investigation search</label>
-            <input id="inv-query" value={invQuery} onChange={e=>setInvQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')runInvestigate();}} placeholder="Blend · Soroswap · Aquarius · paste contract (C…)" />
-            <button className="btn" onClick={()=>runInvestigate()} disabled={busy==='investigate'}>{busy==='investigate'?'Investigating…':'Investigate'}</button>
-          </div>
-          {invErr&&<p className="note" role="alert">{invErr}</p>}
-          {inv&&<div className="inv-result" aria-live="polite">
-            <p><b>Investigation ready.</b></p>
-            <p className="small">Open Investigations for the full result, evidence and follow-ups.</p>
-            <div className="actions"><button className="btn ghost" onClick={()=>setView('investigations')}>Open investigation →</button></div>
-          </div>}
         </div>
       </section>}
 
@@ -883,8 +835,8 @@ export default function Page() {
       </section>}
 
 
-      {view === 'flags' && <section><h1>Get flagged before it breaks</h1>
-        <p className="sub">You will not always come and investigate — so Vigil watches for you and flags <b>material changes only</b>. No spam.</p>
+      {view === 'flags' && <section><h1>Clearance before you change it</h1>
+        <p className="sub">Before resuming, unfreezing or changing a configuration, get clearance — or get flagged. Then sign off: act, accept, or escalate.</p>
         <Detail title="What counts as material"><p className="small">Admin changes, verdict changes, cap or collateral-factor moves, price-source moves of 10% or more, coverage crossing 2×, concentration jumps, and new damaging configurations.</p></Detail>
         <div className="card"><h2>Watch a pool, protocol or contract — walletless</h2>
           <div className="inv-row">
@@ -940,10 +892,10 @@ export default function Page() {
         {(d?.distinctive || distinctiveFallback)
           ? <DistinctivePanel data={d?.distinctive || distinctiveFallback} anchor="distinctive-flags" />
           : <div className="card distinctive" id="distinctive-flags">
-              <p className="eyebrow">Distinctive · configuration flight recorder</p>
-              <h2>Distance to danger, blast radius, what changed</h2>
-              <p className="sub">Load the live Orbit snapshot to see each standing check’s margin to its danger line, every connected part and the money exposed, the recorded timeline, and the operator sign-off packet.</p>
-              <button className="btn" onClick={loadDistinctive} disabled={busy==='distinctive'}>{busy==='distinctive'?'Reading live snapshot…':'Load flight recorder'}</button>
+              <p className="eyebrow">Pre-change clearance</p>
+              <h2>Not cleared until you sign off</h2>
+              <p className="sub">Load the live snapshot for the clearance decision and operator sign-off packet. Distance to danger, blast radius and what changed sit behind it.</p>
+              <button className="btn" onClick={loadDistinctive} disabled={busy==='distinctive'}>{busy==='distinctive'?'Reading live snapshot…':'Load clearance'}</button>
             </div>}
         <div className="card"><h2>Flags feed</h2>
           {flags?.flags?.length ? flags.flags.map((f:any)=><div className="check" key={f.id}>
