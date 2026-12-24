@@ -12,7 +12,8 @@ import { actionPacket, flagHash, shareCard } from './scoreboard.ts';
 export const CHANNELS = ['in-app','webhook','discord','slack','telegram','email','rss'] as const;
 export type Channel = typeof CHANNELS[number];
 export interface Sub { id:string; channel:Channel; target:string; pool:string; minSeverity:string;
-  at:string; tokenHash:string; secretEnc?:string|null; active:boolean }
+  at:string; tokenHash:string; secretEnc?:string|null; active:boolean;
+  userId?:string|null; userEmail?:string|null }
 const subs: Sub[] = []; const log: any[] = [];
 let persistence = 'labelled in-memory (apply migration 202612240006 for Supabase persistence)';
 const SEV: Record<string,number> = { medium:1, high:2, critical:3 };
@@ -73,7 +74,7 @@ export function deliveryEnvStatus(){
 }
 function encSecret(secret:string){
   const k=deliveryEncryptionKey();
-  if(!k) throw new Error('User bot tokens are only stored encrypted: set DELIVERY_ENCRYPTION_KEY server-side, or use the Vigil bot (TELEGRAM_BOT_TOKEN) with just your chat id. Token not stored.');
+  if(!k) throw new Error('Your own bot token cannot be stored securely yet. Nothing was stored.');
   const iv=randomBytes(12);
   const c=createCipheriv('aes-256-gcm',k,iv);
   const ct=Buffer.concat([c.update(secret,'utf8'),c.final()]);
@@ -100,10 +101,11 @@ export async function loadDelivery(){
   const rows=await supa('GET','aegis_delivery_subscriptions?select=*&active=eq.true&limit=100');
   if(Array.isArray(rows)) for(const r of rows) if(!subs.some(s=>s.id===r.sub_id))
     subs.push({id:r.sub_id,channel:r.channel,target:r.target,pool:r.pool,minSeverity:r.min_severity,
-      at:r.created_at,tokenHash:r.token_hash,secretEnc:r.secret_enc,active:true});
+      at:r.created_at,tokenHash:r.token_hash,secretEnc:r.secret_enc,active:true,
+      userId:r.user_id||null,userEmail:r.user_email||null});
   return subs.length;
 }
-export async function subscribeDelivery(input:any){
+export async function subscribeDelivery(input:any, owner?:{userId:string;email:string}|null){
   await loadDelivery();
   const channel=input?.channel as Channel;
   if(!CHANNELS.includes(channel)) throw new Error(`Channel must be one of: ${CHANNELS.join(', ')}.`);
@@ -114,17 +116,22 @@ export async function subscribeDelivery(input:any){
   let secretEnc:string|null=null;
   if(channel==='telegram'&&input?.botToken) secretEnc=encSecret(String(input.botToken));
   if(channel==='telegram'&&!secretEnc&&!telegramTokenOk(process.env.TELEGRAM_BOT_TOKEN))
-    throw new Error('Telegram needs the Vigil bot configured (TELEGRAM_BOT_TOKEN env) or your own bot token with DELIVERY_ENCRYPTION_KEY set. Nothing stored.');
+    throw new Error('Telegram delivery is not switched on yet. Choose another channel for now — nothing was stored.');
   const token=randomBytes(24).toString('base64url');
   const sub:Sub={id:randomBytes(8).toString('hex'),channel,target,pool,minSeverity,
-    at:new Date().toISOString(),tokenHash:createHash('sha256').update(token).digest('hex'),secretEnc,active:true};
+    at:new Date().toISOString(),tokenHash:createHash('sha256').update(token).digest('hex'),secretEnc,active:true,
+    userId:owner?.userId||null,userEmail:owner?.email||null};
   subs.push(sub);
-  await supa('POST','aegis_delivery_subscriptions',{sub_id:sub.id,channel,target,pool,
-    min_severity:minSeverity,token_hash:sub.tokenHash,secret_enc:secretEnc,active:true,created_at:sub.at});
+  const row:any={sub_id:sub.id,channel,target,pool,
+    min_severity:minSeverity,token_hash:sub.tokenHash,secret_enc:secretEnc,active:true,created_at:sub.at};
+  if(owner){ row.user_id=owner.userId; row.user_email=owner.email; }
+  const savedRow=await supa('POST','aegis_delivery_subscriptions',row);
+  if(!savedRow&&owner){ const {user_id,user_email,...rest}=row;
+    await supa('POST','aegis_delivery_subscriptions',rest); }
   return { subscribed:{id:sub.id,channel,pool,minSeverity,
       target:channel==='email'?target:channel==='telegram'?target:channel==='in-app'||channel==='rss'?channel:new URL(target).host},
     unsubscribeToken:token,
-    note:'Keep the unsubscribe token; it is shown once. Walletless, no account.',
+    note:owner?'Saved to your account. Keep the unsubscribe token; it is shown once.':'Keep the unsubscribe token; it is shown once. No account needed — sign in to save this to your account.',
     rss:channel==='rss'?'/api/flags/rss':undefined,
     emailRoute:channel==='email'?deliveryEnvStatus().email:undefined,
     persistence };
@@ -164,10 +171,10 @@ async function sendOne(s:Sub,f:any,fetchFn:typeof fetch){
   if(s.channel==='slack') return post(s.target,slackPayload(f));
   if(s.channel==='telegram'){
     const token=(s.secretEnc&&decSecret(s.secretEnc))||(telegramTokenOk(process.env.TELEGRAM_BOT_TOKEN)?process.env.TELEGRAM_BOT_TOKEN!.trim():null);
-    if(!token) return {ok:false,status:null,note:'Telegram bot token not configured'};
+    if(!token) return {ok:false,status:null,note:'Telegram delivery is not switched on yet'};
     return post(`https://api.telegram.org/bot${token}/sendMessage`,telegramPayload(s.target,f));}
   if(s.channel==='email'){
-    if(!process.env.RESEND_API_KEY) return {ok:false,status:null,note:'No email sender configured (RESEND_API_KEY); use RSS/mailto'};
+    if(!process.env.RESEND_API_KEY) return {ok:false,status:null,note:'Email delivery is not switched on yet; use RSS or another channel'};
     const p=emailPayload(s.target,f);
     return post('https://api.resend.com/emails',{from:process.env.VIGIL_EMAIL_FROM||'Vigil <onboarding@resend.dev>',...p},
       {Authorization:`Bearer ${process.env.RESEND_API_KEY}`});}
@@ -207,3 +214,12 @@ export const deliveryChannelsStatus=()=>({channels:[...CHANNELS],
   rss:'/api/flags/rss',api:'GET /api/flags · POST /api/flags/subscribe · POST /api/flags/test · DELETE /api/flags/subscribe',
   log:log.slice(0,20),
   delivery:'Get flagged wherever you want: in-app, webhook, Discord, Slack, Telegram, email, RSS, API. Walletless.'});
+
+// Account view: a signed-in user's saved subscriptions (targets masked).
+export async function subscriptionsForUser(userId:string){
+  await loadDelivery();
+  return subs.filter(s=>s.active&&s.userId===userId).map(s=>({id:s.id,channel:s.channel,pool:s.pool,
+    minSeverity:s.minSeverity,at:s.at,
+    target:s.channel==='email'||s.channel==='telegram'?s.target
+      :s.channel==='in-app'||s.channel==='rss'?s.channel:new URL(s.target).host}));
+}

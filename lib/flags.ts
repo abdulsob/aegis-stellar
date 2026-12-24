@@ -27,7 +27,7 @@ export interface Flag { id: string; target: string; at: string; severity: string
   whatChanged: string; evidence: string; invalidation: string; simulated?: boolean }
 
 const memFlags: Flag[] = [];
-const memWatch: { target: string; label: string; at: string; kind: string }[] = [];
+const memWatch: { target: string; label: string; at: string; kind: string; userId?: string|null; userEmail?: string|null }[] = [];
 const lastSnapshots = new Map<string, Snapshot>();
 let lastSnapshot: Snapshot | null = null; // legacy single-target field for UI
 export function resetFlagsForTests() { memFlags.length = 0; memWatch.length = 0;
@@ -132,7 +132,7 @@ export async function loadFlags() {
   }
   if (watch) for (const w of watch)
     if (!memWatch.some(x => x.target === w.target))
-      memWatch.push({ target: w.target, label: w.label || '', at: w.created_at, kind: classifyWatchTarget(w.target) });
+      memWatch.push({ target: w.target, label: w.label || '', at: w.created_at, kind: classifyWatchTarget(w.target), userId: w.user_id || null, userEmail: w.user_email || null });
   if (snaps) for (const s of snaps) // newest first: first per target wins
     if (s.snapshot && !lastSnapshots.has(s.target)) lastSnapshots.set(s.target, s.snapshot);
   if (!lastSnapshot && lastSnapshots.size) lastSnapshot = [...lastSnapshots.values()][0];
@@ -361,19 +361,23 @@ export const listFlags = () => { const snaps = Object.fromEntries(lastSnapshots)
     receipts: memFlags.filter(f => !f.simulated).length,
     lastRecheck: scoreboard(memFlags, snaps, memWatch).lastRecheck },
   storage: persistenceStatus().backend, persistence: persistenceStatus(),
-  watchlist: memWatch, lastSnapshot, snapshots: snaps,
+  watchlist: memWatch.map(w=>({target:w.target,label:w.label,at:w.at,kind:w.kind})), lastSnapshot, snapshots: snaps,
   delivery: deliveryChannelsStatus().delivery, deliveryLog: [...deliveryChannelsStatus().log, ...deliveryStatus().log].slice(0,20), deliveryChannels: deliveryChannelsStatus(),
   api: 'GET /api/flags · GET /api/flags/rss · POST /api/flags/subscribe {channel,target,pool,minSeverity} · POST /api/flags/test · DELETE /api/flags/subscribe · POST /api/flags/watch · POST /api/flags/recheck' }; };
-export async function subscribeWatch(target: string, label = '') {
+export async function subscribeWatch(target: string, label = '', owner?: { userId: string; email: string } | null) {
   const t = (target || '').trim(); if (!t) throw new Error('Watch target is required (pool, protocol or contract).');
   if (!memWatch.some(w => w.target === t) && memWatch.length >= MAX_WATCHLIST)
     throw new Error(`Watchlist is bounded at ${MAX_WATCHLIST} targets.`);
-  const entry = { target: t, label: label.trim(), at: new Date().toISOString(), kind: classifyWatchTarget(t) };
-  if (!memWatch.some(w => w.target === t)) memWatch.push(entry);
+  const entry = { target: t, label: label.trim(), at: new Date().toISOString(), kind: classifyWatchTarget(t),
+    userId: owner?.userId || null, userEmail: owner?.email || null };
+  const existing = memWatch.find(w => w.target === t && (w.userId || null) === entry.userId);
+  if (!existing) memWatch.push(entry);
+  // Shared watchlist row stays ownerless (one row per target); account
+  // ownership is recorded separately so users never overwrite each other.
   await supaUpsert('aegis_watchlist', { target: t, label: entry.label, created_at: entry.at },
     'target', `target=eq.${encodeURIComponent(t)}`);
-  return { subscribed: entry, persistence: persistenceStatus(),
-    delivery: 'Get flagged wherever you want: in-app, webhook, Discord, Slack, Telegram, email, RSS, API (POST /api/flags/subscribe); walletless, no account.' };
+  return { subscribed: { target: entry.target, label: entry.label, at: entry.at, kind: entry.kind }, persistence: persistenceStatus(),
+    delivery: owner ? 'Saved to your account. Get flagged in-app, or add Discord, Slack, Telegram, email, webhook or RSS.' : 'Watching without an account. Sign in to save this watchlist to your account.' };
 }
 
 // Scheduled recheck (cron-compatible). Rechecks every watchlist target (or the
@@ -438,3 +442,14 @@ export async function recheck(opts: { specimen?: boolean; targets?: string[];
     newFlags: allFlags, deliveries: [...await deliverFlags(allFlags), ...await deliverToSubscriptions(allFlags)], feed: listFlags(), persistence: persistenceStatus(),
     schedule: 'Cron-compatible: GET/POST /api/flags/recheck (Vercel cron daily in vercel.json; CRON_SECRET bearer enforced when set). Material changes only, per watchlist target.' };
 }
+
+// Account view helpers: saved watchlist + flags for watched targets.
+export const watchlistForUser = (userId: string) =>
+  memWatch.filter(w => w.userId === userId).map(w => ({ target: w.target, label: w.label, at: w.at, kind: w.kind }));
+export const flagsForUser = (userId: string) => {
+  const targets = new Set(watchlistForUser(userId).map(w => w.target.toLowerCase()));
+  return memFlags.filter(f => targets.has(f.target.toLowerCase())).slice(0, 50)
+    .map(f => ({ id: f.id, target: f.target, at: f.at, severity: f.severity, title: f.title,
+      whatChanged: f.whatChanged, evidence: f.evidence, invalidation: f.invalidation,
+      simulated: !!f.simulated, hash: flagHash(f) }));
+};
