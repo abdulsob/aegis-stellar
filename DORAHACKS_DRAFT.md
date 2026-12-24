@@ -2,7 +2,7 @@
 Deadline 29 Dec 2026 21:00 WAT.
 
 Title: Vigil — Get flagged before Stellar DeFi risk becomes reality
-**Get flagged before Stellar DeFi risk becomes reality.** Vigil watches Stellar protocols, pools and contracts for you — walletless — and flags material changes and damaging configurations before funds are exposed. Investigation, bug-hunting and on-chain evidence support every flag; you do not have to come looking.
+**Before you resume, unfreeze or change a pool, get clearance — or get flagged.** Vigil is pre-resume and pre-change clearance for Stellar DeFi operators: it checks the whole connected configuration, flags what blocks clearance wherever the operator is, and ends in one sign-off decision — act, accept the risk, or escalate. Investigation, bug-hunting and on-chain evidence sit behind that decision.
 
 One-liner: Check the configuration before funds are exposed: Vigil
 discovers live Stellar DeFi pools, quantifies cross-layer
@@ -48,12 +48,11 @@ other chains. Current coverage labelled honestly; no customers claimed.
 
 Limits, stated plainly: mainnet complete Blend history and mainnet LP
 concentration require a paid indexer and are not claimed; Aquarius
-concentrated positions are labelled not enumerable; no email/Telegram
-alerts; PASS means implemented tests passed under stated assumptions,
+concentrated positions are labelled not enumerable; Telegram/email sending needs Vigil sender configured; PASS means implemented tests passed under stated assumptions,
 never universally safe.
 
 Judging alignment: Working product (30) live walletless app, open
-investigation, 18-check bug hunt, flags, Soroban proof, 37 tests ·
+investigation, 18-check bug hunt, flags, Soroban proof, 60 tests ·
 Innovation (25) preventive cross-layer investigator, not dashboard/
 audit/replay · Market fit (25) operators, issuers, risk/governance
 teams above · Code quality (20) deterministic server-side engine,
@@ -75,7 +74,7 @@ CCNSA73PPIKJL4NTMLPZYAZIP2NRYQSXASOIWIFHMTHKSX7VEMNIELT2 · Record tx
 428b51836bc3a5e2c770c027681cf2863f144f9a525b5eedb777f4473aa6c1df ·
 Demo video: pending founder recording (DEMO_SCRIPT.md,
 RECORDING_CHECKLIST.md).
-Run: npm install && npm run build && npm run start; npm test (24).
+Run: npm install && npm run build && npm run start; npm test (60 tests).
 
 ## Bug-hunt layer and proactive flagging
 
@@ -114,14 +113,12 @@ Flags are hash pre-committed at raise time and graded confirmed/false only after
 
 ## Judges start here — 60 seconds
 Open https://vigil-stellar-abdulsobs-projects.vercel.app (no wallet, no account):
-1. Walkthrough (first visit, replayable). 2. Flags: standing flag, money, action packet.
+1. Walkthrough (first visit, replayable). 2. Clearance: not-cleared decision, money, operator sign-off packet.
 3. Recheck now: live recheck flags material changes. 4. Get flagged your way:
 webhook, Discord, Slack, Telegram, email, RSS, API, or MCP for agents (`POST /api/mcp`,
 tools `vigil_flags`, `vigil_scoreboard`, `vigil_flag_card`, `vigil_watch`, `vigil_recheck`).
 5. Evidence: verify the recorded fingerprint yourself.
-Named user: the Blend pool operator, asset issuer or risk team deciding whether to
-accept, resume or unfreeze a configuration. Money outcome: get flagged before a
-damaging configuration can be used, with the exact change to test.
+Named user: the Blend pool operator who must sign off before resuming, unfreezing or changing a configuration. Money outcome: clearance, or a flag with the exact change to test, before the configuration can be used.
 
 ## Real, simulated, not yet
 | Real and live | Simulated, labelled | Not yet / not claimed |

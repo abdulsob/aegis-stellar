@@ -2,7 +2,7 @@
 
 *Formerly Aegis; renamed to avoid confusion with another Stellar hackathon project of that name. Internal identifiers, repository and contract names are unchanged.*
 
-**Get flagged before Stellar DeFi risk becomes reality.** Vigil watches Stellar protocols, pools and contracts for you — walletless — and flags material changes and damaging configurations before funds are exposed. Investigation, bug-hunting and on-chain evidence support every flag; you do not have to come looking.
+**Before you resume, unfreeze or change a pool, get clearance — or get flagged.** Vigil is pre-resume and pre-change clearance for Stellar DeFi operators: it checks the whole connected configuration, flags what blocks clearance wherever the operator is, and ends in one sign-off decision — act, accept the risk, or escalate. Investigation, bug-hunting and on-chain evidence sit behind that decision.
 
 **Live app: https://vigil-stellar-abdulsobs-projects.vercel.app**
 
@@ -52,7 +52,7 @@ validation, not the main experience.
 ## Run (one command)
 ```bash
 npm install && npm run build && npm run start   # http://localhost:3000
-npm test                                        # 52 tests
+npm test                                        # 60 tests
 npm run demo                                    # YieldBlox replay, offline CLI
 npm run demo:live                               # live Blend + Horizon CLI snapshot
 ```
@@ -147,7 +147,7 @@ RECORDING_CHECKLIST.md.
 
 ## Judging alignment (Stellar Hacks: Full Orbit)
 - **Working product (30)** — live production app above, walletless testnet
-  operating environment, one-command run, 37 tests, open investigation
+  operating environment, one-command run, 60 tests, open investigation
   across Blend (220 testnet pools enumerated complete) / Soroswap /
   Aquarius / classic AMM with LP concentration, 18-check bug hunt,
   proactive flags, deployed Soroban evidence registry with recorded hash.
@@ -198,19 +198,16 @@ wallet or account. Get flagged wherever you want: in-app, https webhook, Discord
 Flag history persists via Supabase migration `202612230003_aegis_flags.sql`
 when configured, otherwise a labelled in-memory feed.
 
-Distinctive flight recorder: Vigil is the Stellar configuration flight
-recorder — it flags distance-to-danger across connected parts before guards
-must block. On Overview and Flags, and at `GET /api/distinctive`, from the
-live Orbit focus snapshot: (1) distance to danger per standing check
-(current value, danger threshold, signed margin, plain label — no opaque
-score), (2) blast radius map/list of connected parts with money exposed,
-(3) what-changed timeline from recorded snapshots/flags, and (4) an operator
-sign-off packet (accept/act checklist, copy/download export). Advisory only:
+Clearance centre: on Flags and at `GET /api/distinctive`, the live snapshot
+opens with the clearance decision and operator sign-off packet — act, accept
+or escalate, copy/download for governance. Behind it, separated: distance to
+danger per standing check (no opaque score), blast radius across connected
+parts, and what-changed timeline. Advisory only:
 Vigil blocks nothing and claims no prevention; a frozen pool is conditional
 configuration exposure, not an active exploit.
 
 ## Flag API (walletless)
-- `GET /api/distinctive` — flight recorder: distance to danger, blast radius, what-changed timeline, operator sign-off packet (also embedded in `GET /api/live`).
+- `GET /api/distinctive` — clearance decision and operator sign-off packet, with distance to danger, blast radius and what-changed behind it (also embedded in `GET /api/live`).
 - `GET /api/flags` — feed, public scoreboard, proof counters, action packets, baseline, share cards.
 - `POST /api/flags/watch` `{target}` — watch a pool, protocol or contract.
 - `POST /api/flags/subscribe` `{channel,target,pool,minSeverity}` — channels in-app, webhook, discord, slack, telegram, email, rss; `POST /api/flags/test` sends a labelled test flag; `DELETE /api/flags/subscribe` unsubscribes by token; `GET /api/flags/rss` RSS feed. Delivery attempts logged. Setup and honest limits: DELIVERY_SETUP.md.
@@ -219,14 +216,12 @@ Flags are hash pre-committed at raise time and graded confirmed/false only after
 
 ## Judges start here — 60 seconds
 Open https://vigil-stellar-abdulsobs-projects.vercel.app (no wallet, no account):
-1. Walkthrough (first visit, replayable). 2. Flags: standing flag, money, action packet.
+1. Walkthrough (first visit, replayable). 2. Clearance: not-cleared decision, money, operator sign-off packet.
 3. Recheck now: live recheck flags material changes. 4. Get flagged your way:
 webhook, Discord, Slack, Telegram, email, RSS, API, or MCP for agents (`POST /api/mcp`,
 tools `vigil_flags`, `vigil_scoreboard`, `vigil_flag_card`, `vigil_watch`, `vigil_recheck`).
 5. Evidence: verify the recorded fingerprint yourself.
-Named user: the Blend pool operator, asset issuer or risk team deciding whether to
-accept, resume or unfreeze a configuration. Money outcome: get flagged before a
-damaging configuration can be used, with the exact change to test.
+Named user: the Blend pool operator who must sign off before resuming, unfreezing or changing a configuration. Money outcome: clearance, or a flag with the exact change to test, before the configuration can be used.
 
 ## Real, simulated, not yet
 | Real and live | Simulated, labelled | Not yet / not claimed |

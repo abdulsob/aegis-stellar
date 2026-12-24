@@ -1,11 +1,11 @@
-# Vigil demo — 90 seconds, live flag (record this version)
-0:00 Home: "Vigil. Get flagged before Stellar DeFi risk becomes reality. For the pool operator who must act before borrowing resumes."
-0:10 Judges Start Here / live journey: pools live, check timestamped.
-0:25 Flags feed: standing critical flag. Read money line from screen: potential net, before unverified exit costs, pool frozen, conditional, not active exploit.
-0:45 Action packet: exact change to test. Download flag card image; copy card text.
+# Vigil demo — 90 seconds, clearance live (record this version)
+0:00 Home: "Before you resume, unfreeze or change a pool, get clearance — or get flagged. Vigil is pre-change clearance for the operator who must sign off first."
+0:10 Watch walletless. Open Clearance and flags.
+0:25 Clearance decision: not cleared. Read money line from screen: potential net, before unverified exit costs, pool frozen, conditional, not active exploit.
+0:45 Operator sign-off: act, accept, or escalate. Tick decision, copy packet. Open distance to danger behind it, briefly.
 1:00 Get flagged your way: choose channel, send test flag where configured; show RSS/API/MCP (`/api/mcp`) for agents.
 1:15 Evidence: verify genuine fingerprint, tamper fails. "Advisory only. Vigil flags earlier across the whole configuration; it does not block transactions."
-1:30 Close on live flag: "Get flagged before it breaks."
+1:30 Close: "Get clearance — or get flagged, before risk becomes reality."
 Accuracy: read live numbers, never specimen as current; simulated labelled.
 
 ---
