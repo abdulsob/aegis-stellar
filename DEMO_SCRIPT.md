@@ -2,7 +2,7 @@
 
 Structure: first explain capabilities briefly (watch, bug-hunt, flag, action packet, evidence), then use Vigil live in the video through to result — live pools, live check, flag produced, action packet, evidence receipt. The app itself is the live product, not a walkthrough; explanation belongs in this video.
 
-Record production: https://aegis-stellar-abdulsobs-projects.vercel.app
+Record production: https://vigil-stellar-abdulsobs-projects.vercel.app
 Walletless, no account, Stellar testnet operating environment.
 **Read every number live from the screen.** Never recite a fixed value:
 say "approximately", keep the conditional wording, and if a live number

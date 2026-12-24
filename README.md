@@ -4,7 +4,7 @@
 
 **Get flagged before Stellar DeFi risk becomes reality.** Vigil watches Stellar protocols, pools and contracts for you — walletless — and flags material changes and damaging configurations before funds are exposed. Investigation, bug-hunting and on-chain evidence support every flag; you do not have to come looking.
 
-**Live app: https://aegis-stellar-abdulsobs-projects.vercel.app**
+**Live app: https://vigil-stellar-abdulsobs-projects.vercel.app**
 **Repository: https://github.com/abdulsob/aegis-stellar**
 
 **Discover / Assess and verify / Prove.** Vigil is preventive DeFi security
@@ -49,7 +49,7 @@ npm run demo:live                               # live Blend + Horizon CLI snaps
 No wallet, account or API key needed. Live assessment runs on open.
 
 ## Live application
-Production: https://aegis-stellar-abdulsobs-projects.vercel.app
+Production: https://vigil-stellar-abdulsobs-projects.vercel.app
 (public, no wallet/account; live assessment on open).
 
 ## What it does

@@ -59,7 +59,7 @@ audit/replay · Market fit (25) operators, issuers, risk/governance
 teams above · Code quality (20) deterministic server-side engine,
 methodology v1, honest limits, RLS storage.
 
-Links: Live https://aegis-stellar-abdulsobs-projects.vercel.app ·
+Links: Live https://vigil-stellar-abdulsobs-projects.vercel.app ·
 Repo https://github.com/abdulsob/aegis-stellar · Soroban contract
 CCNSA73PPIKJL4NTMLPZYAZIP2NRYQSXASOIWIFHMTHKSX7VEMNIELT2 · Record tx
 428b51836bc3a5e2c770c027681cf2863f144f9a525b5eedb777f4473aa6c1df ·

@@ -34,7 +34,7 @@ Judging alignment:
   No customers claimed.
 - Code quality (20): deterministic server-side engine, methodology v1,
   honest limits, RLS storage foundation.
-Links: live https://aegis-stellar-abdulsobs-projects.vercel.app,
+Links: live https://vigil-stellar-abdulsobs-projects.vercel.app,
 public GitHub https://github.com/abdulsob/aegis-stellar, Soroban contract
 CCNSA73PPIKJL4NTMLPZYAZIP2NRYQSXASOIWIFHMTHKSX7VEMNIELT2, record tx
 428b51836bc3a5e2c770c027681cf2863f144f9a525b5eedb777f4473aa6c1df, demo video pending founder recording (DEMO_SCRIPT.md + RECORDING_CHECKLIST.md).
