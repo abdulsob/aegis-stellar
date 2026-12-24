@@ -1,4 +1,4 @@
-# Aegis — agent notes
+# Vigil — agent notes
 Next.js + TypeScript app (app/, lib/); engine server-side only in lib/engine.ts,
 live discovery lib/live.ts (Blend SDK + Soroban RPC + Horizon, mainnet read-only,
 no keys). UI: app/page.tsx + app/globals.css, seven views grouped

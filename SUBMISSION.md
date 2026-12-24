@@ -1,10 +1,12 @@
 # DoraHacks submission prep — Stellar Hacks: Full Orbit
 Deadline 29 Dec 2026 21:00 WAT, submit prep 28 Dec. No submission without founder.
-Title: Aegis — Preventive DeFi Security for Stellar
-One-liner: Aegis discovers live Stellar DeFi configurations, finds
+Title: Vigil — Get flagged before Stellar DeFi risk becomes reality
+**Get flagged before Stellar DeFi risk becomes reality.** Vigil watches Stellar protocols, pools and contracts for you — walletless — and flags material changes and damaging configurations before funds are exposed. Investigation, bug-hunting and on-chain evidence support every flag; you do not have to come looking.
+
+One-liner: Vigil discovers live Stellar DeFi configurations, finds
 oracle-to-liquidity exposures before they are exploited, tests safeguards,
 flags material changes, and proves the assessment on Soroban.
-Story: YieldBlox lost ~$10M to a configuration, not a contract bug. Aegis is
+Story: YieldBlox lost ~$10M to a configuration, not a contract bug. Vigil is
 live-first and walletless on Stellar testnet: open it, investigate any
 protocol, pool, contract or asset — Blend, Soroswap, Aquarius and Stellar
 classic AMM discovered live (all 220 Blend testnet pools enumerated from
@@ -73,7 +75,7 @@ cause damage. A compare workspace diffs two configurations/reports side
 by side. Follow-up questions answer from computed evidence (deterministic;
 optional Groq reasoning only if a server-side key already exists, labelled).
 
-Proactive flagging: Aegis watches discovered/registered pools and rechecks
+Proactive flagging: Vigil watches discovered/registered pools and rechecks
 configuration, liquidity, oracle, concentration and admin state on a
 cron-compatible schedule (`/api/flags/recheck`, daily Vercel cron), flagging
 material changes only in a walletless in-app flags feed with severity,
@@ -81,3 +83,10 @@ what changed, evidence and invalidation. Watchlist subscribe needs no
 wallet or account. No email/Telegram integration exists; none is claimed.
 Flag history persists via Supabase migration `202612230003_aegis_flags.sql`
 when configured, otherwise a labelled in-memory feed.
+
+## Flag API (walletless)
+- `GET /api/flags` — feed, public scoreboard, proof counters, action packets, baseline, share cards.
+- `POST /api/flags/watch` `{target}` — watch a pool, protocol or contract.
+- `POST /api/flags/webhook` `{url, target}` — https webhook; new material flags POST as JSON with packet + pre-commit hash. Delivery attempts logged in the feed.
+- `POST /api/flags/recheck` — scheduled recheck (daily cron), material changes only.
+Flags are hash pre-committed at raise time and graded confirmed/false only after the outcome; ungraded flags are never counted as hits.

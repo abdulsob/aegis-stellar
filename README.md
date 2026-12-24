@@ -1,9 +1,13 @@
-# Aegis — Preventive DeFi Security for Stellar
+# Vigil — Get flagged before Stellar DeFi risk becomes reality
+
+*Formerly Aegis; renamed to avoid confusion with another Stellar hackathon project of that name. Internal identifiers, repository and contract names are unchanged.*
+
+**Get flagged before Stellar DeFi risk becomes reality.** Vigil watches Stellar protocols, pools and contracts for you — walletless — and flags material changes and damaging configurations before funds are exposed. Investigation, bug-hunting and on-chain evidence support every flag; you do not have to come looking.
 
 **Live app: https://aegis-stellar-abdulsobs-projects.vercel.app**
 **Repository: https://github.com/abdulsob/aegis-stellar**
 
-**Discover / Assess and verify / Prove.** Aegis is preventive DeFi security
+**Discover / Assess and verify / Prove.** Vigil is preventive DeFi security
 for Stellar: it answers, before funds are exposed, "should this collateral
 configuration be accepted, resumed or unfrozen — and what must change first?"
 
@@ -22,7 +26,7 @@ cross-check oracle price against executable market liquidity.
 
 **Innovation, plainly:** cross-layer oracle-to-liquidity exposure analysis.
 Audits check contracts, dashboards show prices, monitors alert after the
-fact. Aegis joins oracle mechanism + executable DEX depth + pool factors/
+fact. Vigil joins oracle mechanism + executable DEX depth + pool factors/
 caps/liquidity into one quantified simulation: cost to move and sustain a
 manipulated oracle price versus realistically extractable value, safeguard
 before/after retest, and a Soroban-recorded proof hash anyone can verify. Open it and it connects to Stellar mainnet (read-only),
@@ -85,15 +89,15 @@ Production: https://aegis-stellar-abdulsobs-projects.vercel.app
 Honesty separation on every report: Observed condition / Identified exposure /
 Simulated consequence / Verified vulnerability (not claimed without sufficient
 evidence). PASS = implemented tests passed under stated assumptions, never
-universally safe. Advisory + verification only; Aegis does not block
+universally safe. Advisory + verification only; Vigil does not block
 transactions on pools it does not operate.
 
 ## Live finding (22 Dec 2026, corrected after independent review)
-Aegis identified a conditional configuration exposure in Blend's Orbit
+Vigil identified a conditional configuration exposure in Blend's Orbit
 pool. If borrowing resumes and the concentrated USTRY ask liquidity
 withdraws, the model estimates approximately $160,277 in potential net
 extraction before unverified oUSD exit costs. The pool is currently
-Admin Frozen, so this is not a claim of an active exploit. Aegis
+Admin Frozen, so this is not a claim of an active exploit. Vigil
 identifies the exposure at the configuration level and tests safeguards
 before borrowing can resume. After safeguards the verdict is WARN, not
 PASS: top-3 bids are 99.94% of depth and coverage is exactly 2.00x.
@@ -111,7 +115,7 @@ print $0.1354 in the 22 Dec specimen); see METHODOLOGY.md.
 - Source: `contracts/aegis-evidence/` (`record(hash,verdict,method_version,timestamp)`, `get(hash)`).
 
 ## Storage
-Supabase PostgreSQL + Storage (Aegis project, separate from any other
+Supabase PostgreSQL + Storage (Vigil project, separate from any other
 product's): migrations in `supabase/migrations/`
 (protocols, pools, assessments, observations, findings, scenarios, safeguards,
 verifications, evidence, methodologies; indexes; RLS public-read published,
@@ -154,7 +158,7 @@ RECORDING_CHECKLIST.md.
 - Operating environment: **Stellar Testnet**, walletless (no Freighter, no user signing).
 - Investigation data layer: Testnet Horizon + Soroban RPC testnet (contracts, assets, AMM liquidity pools discovered live).
 - Evidence layer: Soroban testnet contract `CCNSA73PPIKJL4NTMLPZYAZIP2NRYQSXASOIWIFHMTHKSX7VEMNIELT2`; backend-controlled signer server-side only, secret never in browser/repo.
-- Mainnet Orbit/YieldBlox findings are **labelled mainnet historical regression specimens**, not testnet demo data. Where a protocol is absent on testnet, Aegis says so; mainnet data is never quietly substituted.
+- Mainnet Orbit/YieldBlox findings are **labelled mainnet historical regression specimens**, not testnet demo data. Where a protocol is absent on testnet, Vigil says so; mainnet data is never quietly substituted.
 
 ## Bug-hunt layer and proactive flagging
 
@@ -175,7 +179,7 @@ configurations/reports side by side. Follow-up questions answer from
 computed evidence (deterministic; optional Groq reasoning only if a
 server-side key already exists, labelled).
 
-Proactive flagging: Aegis watches discovered/registered pools and rechecks
+Proactive flagging: Vigil watches discovered/registered pools and rechecks
 configuration, liquidity, oracle, concentration and admin state on a
 cron-compatible schedule (`/api/flags/recheck`, daily Vercel cron), flagging
 material changes only in a walletless in-app flags feed with severity,
@@ -183,3 +187,10 @@ what changed, evidence and invalidation. Watchlist subscribe needs no
 wallet or account. No email/Telegram integration exists; none is claimed.
 Flag history persists via Supabase migration `202612230003_aegis_flags.sql`
 when configured, otherwise a labelled in-memory feed.
+
+## Flag API (walletless)
+- `GET /api/flags` — feed, public scoreboard, proof counters, action packets, baseline, share cards.
+- `POST /api/flags/watch` `{target}` — watch a pool, protocol or contract.
+- `POST /api/flags/webhook` `{url, target}` — https webhook; new material flags POST as JSON with packet + pre-commit hash. Delivery attempts logged in the feed.
+- `POST /api/flags/recheck` — scheduled recheck (daily cron), material changes only.
+Flags are hash pre-committed at raise time and graded confirmed/false only after the outcome; ungraded flags are never counted as hits.

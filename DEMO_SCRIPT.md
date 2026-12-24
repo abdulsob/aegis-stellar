@@ -1,4 +1,6 @@
-# Aegis demo script — one story, 2:30
+# Vigil demo script — one story, 2:30
+
+Structure: first explain capabilities briefly (watch, bug-hunt, flag, action packet, evidence), then use Vigil live in the video through to result — live pools, live check, flag produced, action packet, evidence receipt. The app itself is the live product, not a walkthrough; explanation belongs in this video.
 
 Record production: https://aegis-stellar-abdulsobs-projects.vercel.app
 Walletless, no account, Stellar testnet operating environment.
@@ -9,7 +11,7 @@ open investigation → bug-hunt flags → evidence.
 
 **0:00 — Overview (the problem).** Open the live app, let it load.
 "YieldBlox lost about $10M to a pool configuration, not a contract bug.
-Aegis checks the configuration before funds are exposed. No wallet, no
+Vigil checks the configuration before funds are exposed. No wallet, no
 account — it is already investigating, on Stellar testnet."
 
 **0:20 — Overview proof card (the finding, conditional).** Point at the
@@ -25,9 +27,9 @@ Moving and sustaining the manipulated oracle price costs approximately
 use the open search / a preset chip (e.g. "Find Blend lending pools"
 or "Soroswap").
 "Anyone can investigate anything: a protocol, pool, contract or asset.
-Aegis discovers it live — Blend, Soroswap, Aquarius and Stellar classic
+Vigil discovers it live — Blend, Soroswap, Aquarius and Stellar classic
 AMM on testnet, including all 220 Blend testnet pools from the factory
-history. Phoenix has no published testnet deployment, so Aegis labels
+history. Phoenix has no published testnet deployment, so Vigil labels
 it absent instead of inventing an adapter. Mainnet Orbit and YieldBlox
 are labelled historical specimens, never passed off as testnet data."
 
@@ -39,7 +41,7 @@ for overlooked configurations: stale oracle, thin VWAP window, caps
 above executable liquidity, maker and LP concentration, admin-state
 transitions, issuer freeze flags. LP concentration is only claimed
 complete when holder balances sum exactly to on-chain supply; unknown
-is never a pass. And you do not have to come looking: Aegis rechecks
+is never a pass. And you do not have to come looking: Vigil rechecks
 watched pools on schedule and flags material changes only — verdict
 changes, cap moves, coverage crossing two times. Walletless watchlist,
 in-app feed."
@@ -49,7 +51,7 @@ in-app feed."
 and the verdict answers one question: should this configuration be
 accepted, resumed or unfrozen? Apply safeguards and the same scenario
 is retested — FAIL becomes WARN, not PASS, because [read live
-concentration / coverage from screen] remain. Aegis does not overclaim."
+concentration / coverage from screen] remain. Vigil does not overclaim."
 
 **2:15 — On-chain Evidence (prove it).** Click On-chain Evidence.
 "The report hash is recorded on Soroban testnet, contract
@@ -59,7 +61,7 @@ field: invalid. Anyone can check, no wallet needed."
 
 **2:30 — Close (over the evidence screen or Overview).**
 "For Stellar DeFi operators, issuers listing collateral, and risk and
-governance teams — before accepting, resuming or unfreezing. Aegis:
+governance teams — before accepting, resuming or unfreezing. Vigil:
 check the configuration, before funds are exposed."
 
 ## Accuracy rules while recording
@@ -71,6 +73,6 @@ check the configuration, before funds are exposed."
   concentration need a paid indexer and are not claimed; Aquarius
   concentrated positions are labelled not enumerable.
 - PASS means implemented tests passed under stated assumptions, never
-  universally safe. Advisory + verification only; Aegis does not block
+  universally safe. Advisory + verification only; Vigil does not block
   transactions on pools it does not operate.
 - Full pre-flight: RECORDING_CHECKLIST.md.

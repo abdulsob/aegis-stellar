@@ -1,4 +1,4 @@
-# Aegis methodology v1 — validation notes
+# Vigil methodology v1 — validation notes
 Formulas independently checked 22 Dec 2026.
 - Blend scaling: c_factor/l_factor 7-decimal fixed point. Verified in installed
   @blend-capital/blend-sdk source (SCALAR_7=10^7; effective_collateral=amount*c_factor,
@@ -26,7 +26,7 @@ Formulas independently checked 22 Dec 2026.
   Sustaining cost repeats VWAP capture per 300s window under previous-window
   guard. Pool status disclosed (frozen/on-ice may limit borrowing today).
 - SDF mapping source: SDF Stellar DeFi Security Standards (Jul 2026); mapping
-  states what Aegis verifies, never implies SDF certification/endorsement.
+  states what Vigil verifies, never implies SDF certification/endorsement.
 - Report hash: canonical JSON (sorted keys) SHA-256; tamper fails verify.
 
 ## Orbit validation correction (22 Dec 2026, independent review)

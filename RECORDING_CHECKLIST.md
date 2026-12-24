@@ -1,4 +1,4 @@
-# Aegis demo recording checklist
+# Vigil demo recording checklist
 
 Script: DEMO_SCRIPT.md (one story, 2:30). Record production only:
 https://aegis-stellar-abdulsobs-projects.vercel.app — never localhost,
