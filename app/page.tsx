@@ -644,13 +644,13 @@ export default function Page() {
       <section className="landing-hero">
         <div className="landing-hero-copy">
           <p className="eyebrow">For the operator who must sign off</p>
-          <h1>Know if it can be drained.<br /><span>Before you turn borrowing back on.</span></h1>
-          <p className="landing-lede">You raise a cap. You move a collateral factor. A market maker quietly withdraws. Each change looks reasonable alone.</p>
-          <p className="landing-lede">Vigil rechecks them together — cap, factor, oracle, liquidity and admin state — and flags you if the combination can be drained. <b>Clearance, or a flag with the money exposed and the exact change that clears it.</b> No wallet to look.</p>
+          <h1>Know if the configuration can be drained.<br /><span>Before you resume, unfreeze or change it.</span></h1>
+          <p className="landing-lede">You raise a cap. You move a collateral factor. You swap an oracle. An admin unfreezes a pool. An issuer freezes an asset. A market maker quietly withdraws. Each change looks reasonable alone.</p>
+          <p className="landing-lede">Vigil rechecks them together — caps, factors, oracles, liquidity, admin and issuer controls — across Blend lending, Soroswap and Aquarius pools, and Stellar classic markets. It flags you if the combination can be drained. <b>Clearance, or a flag with the money exposed and the exact change that clears it.</b> No wallet to look.</p>
           <div className="landing-proofline">
             {flags?.flags?.length>0 && <span><b>{flags.flags.length}</b> flags standing now</span>}
             {flags?.scoreboard?.flagsRaised>0 && <span><b>{flags.scoreboard.flagsRaised}</b> flags raised and recorded</span>}
-            <span><b>Live</b> Stellar pools rechecked</span>
+            <span><b>Live</b> Blend · Soroswap · Aquarius · classic AMM</span>
             <span><b>Advisory only</b> — never enforcement</span>
           </div>
           {flags?.flags?.[0] && <div className="landing-specimen">
@@ -667,12 +667,12 @@ export default function Page() {
       <section className="landing-section" id="problem">
         <p className="eyebrow">The problem</p>
         <h2>Three questions before you sign off.</h2>
-        <p className="landing-body">A guard can watch one price and miss the drain. Vigil asks whether the parts still work together at the moment you resume, unfreeze or change the pool.</p>
+        <p className="landing-body">A guard can watch one price and miss the drain. Vigil asks whether the parts still work together at the moment you resume, unfreeze, raise a cap, move a factor, change an oracle, or ship an admin or issuer change — in a lending pool, an AMM pair, or a classic market.</p>
         
         <div className="landing-grid three">
-          <div className="landing-tile"><b>Can the price be moved for less than it unlocks?</b><p>Vigil compares manipulation cost with borrowable money. If moving the oracle is cheaper than what it releases, you are flagged.</p></div>
-          <div className="landing-tile"><b>Is the liquidity really there?</b><p>Depth can be one maker. Vigil shows concentration, coverage and how much can actually be paid out.</p></div>
-          <div className="landing-tile"><b>What exactly do you change?</b><p>Not “risk detected”. The parameter, the value, the margin to the danger line, and what clears the flag.</p></div>
+          <div className="landing-tile"><b>Can the price be moved for less than it unlocks?</b><p>Vigil compares manipulation cost with the money it releases — borrowed, swapped out, or withdrawn. If moving the oracle is cheaper than what it unlocks, you are flagged.</p></div>
+          <div className="landing-tile"><b>Is the liquidity really there?</b><p>Depth can be one maker, one LP, or one side of a pair. Vigil shows concentration, coverage, reserve imbalance and how much can actually be paid out.</p></div>
+          <div className="landing-tile"><b>Who can change the rules under you?</b><p>Admin state, upgrade authority, issuer freeze and clawback, oracle guards. Vigil flags the control that can turn a sound pool drainable — then names the exact parameter, value and margin that clears it.</p></div>
         </div>
       </section>
 
@@ -680,11 +680,11 @@ export default function Page() {
         <p className="eyebrow">How Vigil works</p>
         <h2>Watch. Get flagged. Sign off.</h2>
         <div className="landing-grid three">
-          <div className="landing-tile"><span className="landing-step">1</span><b>Watch</b><p>Name a pool, protocol or contract. No wallet. Vigil maps the connected parts and keeps rechecking them live.</p></div>
-          <div className="landing-tile"><span className="landing-step">2</span><b>Get flagged</b><p>Material change only — admin, cap, factor, oracle, coverage, concentration. Delivered to Telegram, Discord, Slack, email, webhook, RSS or API. Wherever you already are.</p></div>
+          <div className="landing-tile"><span className="landing-step">1</span><b>Watch</b><p>Name a lending pool, AMM pair, protocol, asset or contract. No wallet. Vigil maps the connected parts — oracle, liquidity, admin, issuer — and keeps rechecking them live.</p></div>
+          <div className="landing-tile"><span className="landing-step">2</span><b>Get flagged</b><p>Material change only — admin, cap, factor, oracle, issuer control, coverage, concentration, reserve imbalance. Delivered to Telegram, Discord, Slack, email, webhook, RSS or API. Wherever you already are.</p></div>
           <div className="landing-tile"><span className="landing-step">3</span><b>Sign off</b><p>Clearance first, then one operator decision: act, accept, or escalate. Copy the packet to governance with the evidence attached.</p></div>
         </div>
-        <p className="landing-body light">Vigil is advisory. It does not operate your pool, block transactions, or promise safety. It makes sure the person who must sign off sees the danger before the market does.</p>
+        <p className="landing-body light">Vigil is advisory. It does not operate your protocol, pool or market, block transactions, or promise safety. It makes sure the person who must sign off sees the danger before the market does.</p>
       </section>
 
       <section className="landing-section" id="proof">
@@ -703,25 +703,25 @@ export default function Page() {
         <p className="eyebrow">Limits, plainly</p>
         <h2>What Vigil will not claim.</h2>
         <div className="landing-grid three">
-          <div className="landing-tile"><b>Not enforcement</b><p>Vigil does not operate your pool, block transactions or secure contracts it does not control.</p></div>
+          <div className="landing-tile"><b>Not enforcement</b><p>Vigil does not operate your protocol, pool or market, block transactions or secure contracts it does not control.</p></div>
           <div className="landing-tile"><b>Not a safety score</b><p>Clear means the checks Vigil ran passed on current evidence. Unknown stays unknown, never safe.</p></div>
           <div className="landing-tile"><b>Not a customer claim</b><p>No operator customers are claimed today. Vigil earns trust by recording flags first and grading them in public.</p></div>
         </div>
-        <p className="landing-body">Free to check as guest. If operators pay later, it will be per pool monitored and per sign-off packet — priced against one avoided freeze or reimbursement, not against a dashboard seat.</p>
+        <p className="landing-body">Free to check as guest. If operators pay later, it will be per protocol, pool or market monitored and per sign-off packet — priced against one avoided freeze or reimbursement, not against a dashboard seat.</p>
       </section>
 
       <section className="landing-section" id="faq">
         <p className="eyebrow">Questions operators ask</p>
         <h2>Before you enter</h2>
         <Detail title="Do I need a wallet or an account?"><p className="small">No. Continue as guest and everything works. An email account only saves your watchlist, delivery and flags. A wallet only labels you — Vigil never asks for keys, signs, or moves funds.</p></Detail>
-        <Detail title="Does Vigil block attacks or secure my pool?"><p className="small">No. Vigil is advisory and earlier than a guard: it flags a drainable configuration before borrowing resumes or a change ships. Enforcement inside your contracts remains yours.</p></Detail>
+        <Detail title="Does Vigil block attacks or secure my pool?"><p className="small">No. Vigil is advisory and earlier than a guard: it flags a drainable configuration before you resume, unfreeze, raise a cap, change an oracle, or ship an admin or issuer change. Enforcement inside your contracts remains yours.</p></Detail>
         <Detail title="What does “not cleared” mean?"><p className="small">At least one standing check is past its danger line on current live evidence. Vigil shows the value, the line, the margin, the money exposed and the exact change that clears it. You decide: act, accept, or escalate.</p></Detail>
         <Detail title="Where do flags reach me?"><p className="small">In-app, Telegram, Discord, Slack, email, webhook, RSS and API — your choice, by pool and severity, with a test flag and delivery log. Some channels need the sender configured; Vigil labels that honestly instead of claiming delivery.</p></Detail>
         <Detail title="What if Vigil cannot read something?"><p className="small">It says not known, with the reason. Unknown is never presented as safe, and partial coverage is labelled partial.</p></Detail>
       </section>
 
       <section className="landing-final">
-        <h2>Before you flip borrowing on,<br />know if it can be drained.</h2>
+        <h2>Before you resume, unfreeze or change it,<br />know if it can be drained.</h2>
         <p>Get clearance — or get flagged.</p>
         <button className="btn landing-final-btn" onClick={()=>document.getElementById('enter')?.scrollIntoView({behavior:'smooth'})}>Choose how to enter →</button>
       </section>
