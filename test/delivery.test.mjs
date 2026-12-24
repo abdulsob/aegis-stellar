@@ -38,3 +38,52 @@ test('discord/slack host validation, telegram token honesty',async()=>{
   await assert.rejects(()=>subscribeDelivery({channel:'telegram',target:'123456'}),/TELEGRAM_BOT_TOKEN/);
   if(saved)process.env.TELEGRAM_BOT_TOKEN=saved;
 });
+
+import { deliveryEnvStatus, deliveryEncryptionKey } from '../lib/delivery.ts';
+import { randomBytes } from 'node:crypto';
+test('env handling: strict encryption key, status never leaks secrets',()=>{
+  const saved={...process.env};
+  try{
+    delete process.env.TELEGRAM_BOT_TOKEN; delete process.env.RESEND_API_KEY;
+    delete process.env.VIGIL_EMAIL_FROM; process.env.DELIVERY_ENCRYPTION_KEY='weak';
+    assert.throws(()=>deliveryEncryptionKey(),/32 random bytes/);
+    assert.match(deliveryEnvStatus().deliveryEncryption,/INVALID/);
+    process.env.DELIVERY_ENCRYPTION_KEY=randomBytes(32).toString('base64');
+    assert.equal(deliveryEncryptionKey().length,32);
+    assert.match(deliveryEnvStatus().telegramBot,/not configured/);
+    process.env.RESEND_API_KEY='re_dummy_test_only';
+    assert.match(deliveryEnvStatus().email,/only email the Resend account owner/);
+    process.env.VIGIL_EMAIL_FROM='Vigil <flags@notify.example.com>';
+    assert.match(deliveryEnvStatus().email,/custom from/);
+    assert.ok(!JSON.stringify(deliveryEnvStatus()).includes('re_dummy'));
+  }finally{ for(const k of ['TELEGRAM_BOT_TOKEN','RESEND_API_KEY','VIGIL_EMAIL_FROM','DELIVERY_ENCRYPTION_KEY'])
+    saved[k]===undefined?delete process.env[k]:process.env[k]=saved[k]; }
+});
+test('telegram/discord/slack/email payloads via fake fetch, labelled not live-sent',async()=>{
+  resetDeliveryForTests();
+  const saved={...process.env};
+  process.env.TELEGRAM_BOT_TOKEN='123456789:'+'A'.repeat(35);
+  process.env.RESEND_API_KEY='re_dummy_test_only';
+  process.env.VIGIL_EMAIL_FROM='Vigil <flags@notify.example.com>';
+  try{
+    const sent=[];
+    const fake=async(url,init)=>{sent.push({url:String(url),body:JSON.parse(init.body),
+      auth:init.headers?.Authorization||null});return{ok:true,status:200};};
+    const cases=[
+      {channel:'telegram',target:'123456789'},
+      {channel:'discord',target:'https://discord.com/api/webhooks/1/abc'},
+      {channel:'slack',target:'https://hooks.slack.com/services/T/B/x'},
+      {channel:'email',target:'user@example.com'}];
+    for(const c of cases){
+      const s=await subscribeDelivery({...c,pool:'Orbit',minSeverity:'high'});
+      const t=await testDelivery(s.subscribed.id,s.unsubscribeToken,fake);
+      assert.equal(t.test.ok,true,c.channel);
+      assert.ok(!JSON.stringify(t).includes('re_dummy'));
+    }
+    assert.match(sent[0].url,/api\.telegram\.org\/bot/); assert.equal(sent[0].body.chat_id,'123456789');
+    assert.ok(sent[1].body.embeds); assert.ok(sent[2].body.blocks);
+    assert.match(sent[3].url,/api\.resend\.com/); assert.equal(sent[3].body.from,'Vigil <flags@notify.example.com>');
+    assert.equal(sent[3].body.to,'user@example.com');
+  }finally{ for(const k of ['TELEGRAM_BOT_TOKEN','RESEND_API_KEY','VIGIL_EMAIL_FROM'])
+    saved[k]===undefined?delete process.env[k]:process.env[k]=saved[k]; resetDeliveryForTests(); }
+});
