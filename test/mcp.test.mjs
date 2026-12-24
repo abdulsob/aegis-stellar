@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert';
+import {handleMcp,MCP_TOOLS} from '../lib/mcp.ts';
+const flag={id:'f1',target:'Orbit',severity:'critical',title:'Standing critical',shareCard:'card',packet:{recommendedChange:'freeze'}};
+const deps={loadFlags:async()=>({flags:[flag],scoreboard:{graded:0},proof:{flagsStanding:1}}),subscribeWatch:async t=>({subscribed:{target:t}}),recheck:async()=>({newFlags:[flag]})};
+test('mcp initialize and tools list',async()=>{const a=await handleMcp({id:1,method:'initialize'},deps);assert.equal(a.result.serverInfo.name,'vigil-flags');
+ const b=await handleMcp({id:2,method:'tools/list'},deps);assert.equal(b.result.tools.length,5);assert.ok(MCP_TOOLS.some(t=>t.name==='vigil_flags'));});
+test('mcp flags filter and card',async()=>{const a=await handleMcp({id:3,method:'tools/call',params:{name:'vigil_flags',arguments:{severity:'critical'}}},deps);
+ assert.equal(a.result.structuredContent.flags[0].id,'f1');assert.match(a.result.structuredContent.advisory,/does not block/);
+ const b=await handleMcp({id:4,method:'tools/call',params:{name:'vigil_flag_card',arguments:{id:'f1'}}},deps);assert.equal(b.result.structuredContent.shareCard,'card');});
+test('mcp watch recheck unknown',async()=>{const a=await handleMcp({id:5,method:'tools/call',params:{name:'vigil_watch',arguments:{target:'Orbit'}}},deps);assert.equal(a.result.structuredContent.subscribed.target,'Orbit');
+ const b=await handleMcp({id:6,method:'tools/call',params:{name:'vigil_recheck'}},deps);assert.equal(b.result.structuredContent.newFlags.length,1);
+ const c=await handleMcp({id:7,method:'tools/call',params:{name:'nope'}},deps);assert.ok(c.error);});
