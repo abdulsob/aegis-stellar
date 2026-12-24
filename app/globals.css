@@ -166,3 +166,28 @@ h1,h2,.logo,.pool-name,.transform-verdict,.topbar-title,.hero-number,.stat-tile 
 .tour-card{background:#fff;border-radius:24px;padding:32px;max-width:520px;width:100%;box-shadow:0 30px 80px rgba(0,0,0,.35)}
 .tour-card h2{font-size:30px;letter-spacing:-.03em;margin:8px 0 12px}
 .inv-row{flex-wrap:wrap}.inv-row select{flex:0 1 180px;width:auto}.inv-row input{flex:1 1 200px;min-width:160px}.inv-row .btn{flex:0 0 auto}
+
+/* Standard product: account, first-visit walkthrough, gist/detail separation */
+.topbar-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.topbar-actions .btn{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sidebar-account{display:flex;flex-direction:column;gap:7px;padding:14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel2)}
+.sidebar-account b{color:var(--ink);overflow-wrap:anywhere}
+.account-card{max-width:640px;max-height:92vh;overflow:auto}
+.account-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:16px 0}
+.account-grid>div{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel2)}
+.account-grid h3{margin:0 0 8px;font-size:14px;color:var(--ink)}
+.tour-dots{display:flex;gap:6px;margin:12px 0 4px}
+.tour-dots span{width:26px;height:4px;border-radius:99px;background:var(--line2)}
+.tour-dots span.on{background:var(--accent)}
+.detail{border:1px solid var(--line);border-radius:12px;background:var(--panel2);margin:12px 0;overflow:hidden}
+.detail summary{cursor:pointer;padding:13px 16px;font-weight:650;color:var(--ink);list-style:none;display:flex;justify-content:space-between;gap:12px}
+.detail summary::-webkit-details-marker{display:none}
+.detail summary::after{content:'+';color:var(--accent);font-weight:800}
+.detail[open] summary::after{content:'–'}
+.detail-body{padding:2px 16px 14px;border-top:1px solid var(--line)}
+.faint{color:var(--faint)}
+@media(max-width:900px){.sidebar-account{display:none}.topbar{flex-wrap:wrap}.topbar-actions{order:2;width:100%;justify-content:flex-start}}
+@media(max-width:640px){.account-grid{grid-template-columns:1fr}.tour-card{padding:24px 20px}.topbar-actions .btn{flex:1 1 auto}}
+.inv-row input,.inv-row select{height:52px;flex:1 1 200px}
+@media(max-width:640px){.inv-row input,.inv-row select{flex:0 0 52px;width:100%}}
+.brand-caption{white-space:normal;line-height:1.35}

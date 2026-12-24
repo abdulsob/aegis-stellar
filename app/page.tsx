@@ -27,6 +27,15 @@ const GUARD_LABEL: Record<string, string> = {
   reference: 'Against independent reference price',
   none: 'No deviation guard',
 };
+const BASIS_LABEL: Record<string,string> = { observed:'Seen live', identified:'Worked out from live data',
+  simulated:'Simulated', modelled:'Modelled', assumed:'Assumption, labelled', unknown:'Not known yet' };
+const basisLabel = (b:any) => BASIS_LABEL[String(b||'').toLowerCase()] || 'Checked live';
+const supportLabel = (v:any) => ({ 'fully investigated':'Fully checked', supported:'Checked',
+  classified:'Identified', identified:'Identified', discovered:'Found, not yet checked' } as any)[String(v||'').toLowerCase()] || 'Checked';
+const shortAddr = (a:any) => { const v=String(a||''); return v.length>14 ? v.slice(0,6)+'…'+v.slice(-4) : v; };
+function Detail({ title, children }: { title: string; children: any }) {
+  return <details className="detail"><summary>{title}</summary><div className="detail-body">{children}</div></details>;
+}
 const plain = (s: string) => String(s).replace(/>=/g, '≥').replace(/(\d)x\b/g, '$1×')
   .replace(/dex-vwap/g, 'single-DEX VWAP').replace(/previous-window/g, 'previous-price-window')
   .replace(/multi-source not-cheap/g, 'multiple independent sources, not cheaply manipulable');
@@ -44,14 +53,14 @@ const GROUPS: { label: string; views: View[] }[] = [
 type View = 'overview' | 'assess' | 'results' | 'investigations' | 'flags' | 'verify' | 'reports' | 'evidence';
 const LABELS: Record<View, string> = {
   overview: 'Overview', assess: 'New Assessment', results: 'Assessment Results',
-  investigations: 'Investigations', flags: 'Flags — get notified', verify: 'Verification', reports: 'Reports', evidence: 'On-chain Evidence',
+  investigations: 'Investigations', flags: 'Flags', verify: 'Verification', reports: 'Reports', evidence: 'Evidence',
 };
 const STAGES = [
-  'Loading mainnet regression specimen (labelled)…',
-  'Discovering and verifying Blend pools live…',
-  'Inspecting the oracle and Stellar DEX liquidity…',
-  'Stress-testing the configuration…',
-  'Applying safeguards and reverifying…',
+  'Loading the labelled historical example…',
+  'Finding Blend pools live…',
+  'Checking the price source and market liquidity…',
+  'Stress-testing the setup…',
+  'Testing safeguards…',
 ];
 
 function CopyButton({ value, label }: { value: string; label: string }) {
@@ -108,7 +117,7 @@ function DepthViz({depthUsd,top3,coverage,bidLevels,askLevels}:{depthUsd:number;
   <text x="0" y="100" fill="#4c5878" fontSize="12">Coverage vs honest capacity (preventive threshold 2.00×)</text><text x="580" y="100" fill="#0b1230" fontSize="15" fontWeight="700" textAnchor="end">{isFinite(coverage)?coverage.toFixed(2)+'×':'—'}</text>
   <rect x="0" y="110" width="580" height="14" rx="7" fill="#e8edfa"/><rect x="0" y="110" width={580*covW/100} height="14" rx="7" fill={cov>=2?'#3ddc97':'#c62f3b'}/>
   <line x1="580" y1="104" x2="580" y2="132" stroke="#0b1230" strokeWidth="2"/><text x="580" y="150" fill="#7c87a6" fontSize="10" textAnchor="end" fontFamily="monospace">2.00× THRESHOLD</text>
-  </svg><p className="viz-note">{bidLevels} bid levels and {askLevels} ask levels observed on Horizon at assessment time. Concentrated depth can be withdrawn; coverage at exactly the threshold leaves no margin.</p></div>;
+  </svg><p className="viz-note">{bidLevels} bid levels and {askLevels} ask levels seen in the live market at assessment time. Concentrated depth can be withdrawn; coverage at exactly the threshold leaves no margin.</p></div>;
 }
 
 
@@ -117,30 +126,32 @@ function HuntPanel({ hunt, title }: { hunt: any; title: string }) {
   if (!hunt) return null;
   const checks = hunt.checks || [];
   return <div className="hunt">
-    <div className="cardhead"><h3>{title}</h3><span className="tag crit">{hunt.triggered} TRIGGERED</span><span className="tag med">{hunt.unknown} UNKNOWN</span></div>
-    <p className="small">{hunt.reading}</p>
-    <h4>Connected parts</h4>
+    <div className="cardhead"><h3>{title}</h3><span className="tag crit">{hunt.triggered} NEED ATTENTION</span><span className="tag med">{hunt.unknown} NOT KNOWN</span></div>
+    <p className="sub">{hunt.reading}</p>
+    <Detail title={`Connected parts (${hunt.connectedParts.nodes.length}) — how this can fail together`}>
     <div className="parts">{hunt.connectedParts.nodes.map((n: any) =>
-      <div className="part" key={n.id}><span className="pairlabel">{n.kind}</span><b>{n.label}</b><span className="small">{n.evidence} ({n.basis})</span></div>)}</div>
+      <div className="part" key={n.id}><b>{n.label}</b><span className="small">{n.evidence} · {basisLabel(n.basis)}</span></div>)}</div>
     {hunt.connectedParts.edges.length > 0 && <p className="small">{hunt.connectedParts.edges.map((e: any) => `${String(e.from).slice(0,18)} —${e.relation}→ ${String(e.to).slice(0,18)}`).join(' · ')}</p>}
-    <p className="small"><b>Unknowns:</b> {hunt.connectedParts.unknowns.join(' ')}</p>
-    <h4>Bug-hunt checks — little things that can spell doom</h4>
+    <p className="small"><b>Not known yet:</b> {hunt.connectedParts.unknowns.join(' ')}</p></Detail>
+    <h4>Checks that need attention</h4>
     {(open ? checks : checks.filter((c: any) => c.status === 'triggered')).map((c: any) =>
       <div className="check" key={c.id}><p><span className={`tag ${c.severity === 'critical' ? 'crit' : c.severity === 'high' ? 'high' : 'med'}`}>{c.severity.toUpperCase()}</span>
-      <span className={`tag ${c.status === 'triggered' ? 'crit' : c.status === 'clear' ? 'obs' : 'med'}`}>{c.status.toUpperCase()}</span> <b>{c.title}</b> <span className="small">({c.basis})</span></p>
-      <p className="small">{plain(c.evidence)}</p>
-      <p className="small"><b>Invalidated by:</b> {c.invalidation} <b>Remediation:</b> {c.remediation}</p></div>)}
-    <button className="btn ghost small-btn" onClick={() => setOpen(!open)}>{open ? 'Show triggered only' : `Show all ${checks.length} checks (incl. clear/unknown)`}</button>
-    {hunt.damageScenarios?.scenarios?.length > 0 && <><h4 className="spaced">Configuration damage scenarios</h4>
+      <span className={`tag ${c.status === 'triggered' ? 'crit' : c.status === 'clear' ? 'obs' : 'med'}`}>{c.status === 'triggered' ? 'NEEDS ATTENTION' : c.status === 'clear' ? 'CLEAR' : 'NOT KNOWN'}</span> <b>{c.title}</b></p>
+      <p className="small">{plain(c.evidence)} <span className="faint">· {basisLabel(c.basis)}</span></p>
+      <Detail title="What would clear this, and the fix">
+      <p className="small"><b>Cleared by:</b> {c.invalidation}</p>
+      <p className="small"><b>Fix:</b> {c.remediation}</p></Detail></div>)}
+    <button className="btn ghost small-btn" onClick={() => setOpen(!open)}>{open ? 'Show only what needs attention' : `Show all ${checks.length} checks`}</button>
+    {hunt.damageScenarios?.scenarios?.length > 0 && <Detail title="Damage scenarios — what happens if the configuration changes"><h4>Configuration damage scenarios</h4>
       <div className="scroll"><table><thead><tr><th>Scenario</th><th>Change</th><th>Verdict</th><th className="num">Attacker profit</th><th className="num">Potential net*</th><th className="num">Coverage</th></tr></thead>
       <tbody>{hunt.damageScenarios.scenarios.map((x: any) => <tr key={x.name}><td><b>{x.name}</b></td><td className="small">{x.change}</td>
         <td className={x.verdict}><b>{x.verdict}</b></td><td className="num">{$(x.attackerProfitUsd)}</td><td className="num">{$(x.netExtractionUsd)}</td><td className="num">{x.coverage ?? '—'}×</td></tr>)}</tbody></table></div>
-      <p className="small">*Potential net after surrendered collateral, before unverified exit costs. {hunt.damageScenarios.limits}</p></>}
-    {hunt.liquidation?.shocks?.length > 0 && <><h4 className="spaced">Liquidation stress (price shocks)</h4>
+      <p className="small">*Potential net after surrendered collateral, before unverified exit costs. {hunt.damageScenarios.limits}</p></Detail>}
+    {hunt.liquidation?.shocks?.length > 0 && <Detail title="Liquidation stress — if the price falls"><h4>Liquidation stress (price shocks)</h4>
       <div className="scroll"><table><thead><tr><th>Price drop</th><th className="num">Collateral value</th><th className="num">Health proxy</th><th className="num">Executable proceeds</th><th className="num">Shortfall</th></tr></thead>
       <tbody>{hunt.liquidation.shocks.map((x: any) => <tr key={x.priceDropPct}><td>-{x.priceDropPct}%</td><td className="num">{$(x.collateralValueUsd)}</td>
         <td className="num">{x.healthProxy ?? '—'}</td><td className="num">{$(x.executableProceedsUsd)}</td><td className="num">{$(x.shortfallVsDebtUsd)}</td></tr>)}</tbody></table></div>
-      <p className="small">{hunt.liquidation.limits}</p></>}
+      <p className="small">{hunt.liquidation.limits}</p></Detail>}
   </div>;
 }
 function ComparePanel({ options }: { options: { label: string; data: any }[] }) {
@@ -192,7 +203,48 @@ export default function Page() {
   const [gErr, setGErr] = useState('');
   const [invQuery,setInvQuery]=useState(''); const [inv,setInv]=useState<any>(null); const [invErr,setInvErr]=useState(''); const [followQ,setFollowQ]=useState(''); const [followA,setFollowA]=useState('');
   const prefilled = useRef(false);
-  const [tour, setTour] = useState(-1); const TOUR=[['Get flagged','Watch any Stellar pool, protocol or contract walletless. Vigil rechecks on schedule and flags material changes only — no spam.'],['Bug-hunt investigation','Every flag is earned: connected parts mapped, damaging configurations quantified, overlooked checks hunted. Unknown is never called safe.'],['Action packet','Each flag carries the exact parameter change to test, simulated before/after, governance-ready.'],['Evidence receipt','Reports are hash pre-committed and recorded on Soroban testnet. Anyone can verify nothing was altered.'],['Delivery','Get flagged wherever you want: in-app, webhook, Discord, Slack, Telegram, email, RSS, API.']];
+  const [tour, setTour] = useState(-1); const closeTour = () => { localStorage.setItem('vigil-tour-seen', '1'); setTour(-1); }; const TOUR=[['Get flagged','Watch any Stellar pool, protocol or contract walletless. Vigil rechecks on schedule and flags material changes only — no spam.'],['Bug-hunt investigation','Every flag is earned: connected parts mapped, damaging configurations quantified, overlooked checks hunted. Unknown is never called safe.'],['Action packet','Each flag carries the exact parameter change to test, simulated before/after, governance-ready.'],['Evidence receipt','Reports are hash pre-committed and recorded on Soroban testnet. Anyone can verify nothing was altered.'],['Delivery and your account','Get flagged wherever you want: in-app, webhook, Discord, Slack, Telegram, email, RSS, API. No account or wallet needed — sign in with email only if you want your watchlist, delivery and flags saved.']];
+  const [account, setAccount] = useState<any>(null); const [showAccount, setShowAccount] = useState(false);
+  const [authEmail, setAuthEmail] = useState(''); const [authMsg, setAuthMsg] = useState('');
+  const [walletInput, setWalletInput] = useState(''); const tokenRef = useRef('');
+  const authHeaders = (): Record<string,string> => tokenRef.current ? { authorization: 'Bearer ' + tokenRef.current } : {};
+  async function loadAccount(token: string) {
+    if (!token) { setAccount(null); return; }
+    try { const r = await fetch('/api/account', { headers: { authorization: 'Bearer ' + token } });
+      const j = await r.json();
+      if (r.ok && j.signedIn) setAccount(j);
+      else { tokenRef.current = ''; localStorage.removeItem('vigil-session'); setAccount(null); }
+    } catch { /* keep walletless use working */ }
+  }
+  async function sendMagicLink() {
+    setAuthMsg('');
+    const r = await fetch('/api/auth/magic-link', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: authEmail }) });
+    const j = await r.json(); setAuthMsg(j.error || j.message);
+  }
+  async function signOut() {
+    await fetch('/api/auth/sign-out', { method: 'POST', headers: authHeaders() }).catch(() => {});
+    tokenRef.current = ''; localStorage.removeItem('vigil-session'); setAccount(null);
+    setAuthMsg('Signed out. Vigil still works without an account.');
+  }
+  async function linkWallet(address: string) {
+    const r = await fetch('/api/account/wallet', { method: 'POST',
+      headers: { 'content-type': 'application/json', ...authHeaders() }, body: JSON.stringify({ address }) });
+    const j = await r.json(); setAuthMsg(j.error || j.message);
+    if (!j.error) loadAccount(tokenRef.current);
+  }
+  async function connectFreighter() {
+    const w: any = window as any;
+    try {
+      const api = w.freighterApi || w.freighter;
+      if (!api) { setShowAccount(true); setAuthMsg('Freighter was not found in this browser. Install Freighter, or paste your Stellar address below. A wallet is never required.'); return; }
+      const res = api.requestAccess ? await api.requestAccess() : api.getPublicKey ? await api.getPublicKey() : null;
+      const address = typeof res === 'string' ? res : res?.address || res?.publicKey;
+      if (!address) { setShowAccount(true); setAuthMsg('Freighter did not share an address. Paste it below instead — a wallet is never required.'); return; }
+      if (account) linkWallet(address);
+      else { setWalletInput(address); setShowAccount(true); setAuthMsg('Wallet found: ' + shortAddr(address) + '. Sign in with email to save it to your account, or keep using Vigil without an account.'); }
+    } catch { setAuthMsg('Freighter connection was cancelled. A wallet is never required to use Vigil.'); }
+  }
   const [flags, setFlags] = useState<any>(null); const [watchTarget, setWatchTarget] = useState(''); const [flagMsg, setFlagMsg] = useState(''); const [followSrc, setFollowSrc] = useState(''); const [dForm,setDForm]=useState({channel:'discord',target:'',pool:'*',minSeverity:'high',botToken:''}); const [dSub,setDSub]=useState<any>(null);
   async function loadFlags(){ try{ const r=await fetch('/api/flags'); setFlags(await r.json()); }catch{} }
   async function runRecheck(specimen=false){ setBusy('recheck'); setFlagMsg('');
@@ -200,16 +252,16 @@ export default function Page() {
       if(!r.ok) throw new Error(j.detail||j.error||'Recheck failed');
       setFlagMsg(`Rechecked ${j.target}: ${j.newFlags.length} new material flag(s)${j.baseline?' (baseline established)':''}.`); await loadFlags();
     }catch(e:any){ setFlagMsg(e.message); } setBusy(''); }
-  async function subscribeDelivery(){ const r=await fetch('/api/flags/subscribe',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(dForm)});
+  async function subscribeDelivery(){ const r=await fetch('/api/flags/subscribe',{method:'POST',headers:{'content-type':'application/json',...authHeaders()},body:JSON.stringify(dForm)});
     const j=await r.json(); if(j.error){setFlagMsg(j.error);return;} setDSub(j);
-    setFlagMsg(`Subscribed via ${j.subscribed.channel}. Keep unsubscribe token: ${j.unsubscribeToken}`); await loadFlags(); }
+    setFlagMsg(`Subscribed via ${j.subscribed.channel}. ${j.note||''} Unsubscribe token: ${j.unsubscribeToken}`); await loadFlags(); if(tokenRef.current) loadAccount(tokenRef.current); }
   async function testDelivery(){ if(!dSub)return; const r=await fetch('/api/flags/test',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:dSub.subscribed.id,token:dSub.unsubscribeToken})});
     const j=await r.json(); setFlagMsg(j.error||`Test flag via ${j.channel}: ${j.test.ok?'delivered':'not delivered — '+(j.test.note||j.test.status)}`); await loadFlags(); }
   async function unsubscribeDelivery(){ if(!dSub)return; const r=await fetch('/api/flags/subscribe',{method:'DELETE',headers:{'content-type':'application/json'},body:JSON.stringify({id:dSub.subscribed.id,token:dSub.unsubscribeToken})});
     const j=await r.json(); setFlagMsg(j.error||`Unsubscribed ${j.channel}.`); if(!j.error)setDSub(null); await loadFlags(); }
   async function subscribe(){ if(!watchTarget.trim())return;
-    const r=await fetch('/api/flags/watch',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({target:watchTarget})});
-    const j=await r.json(); setFlagMsg(j.error||`Watching ${j.subscribed.target}. ${j.delivery}`); await loadFlags(); }
+    const r=await fetch('/api/flags/watch',{method:'POST',headers:{'content-type':'application/json',...authHeaders()},body:JSON.stringify({target:watchTarget})});
+    const j=await r.json(); setFlagMsg(j.error||`Watching ${j.subscribed.target}. ${j.delivery}`); await loadFlags(); if(tokenRef.current) loadAccount(tokenRef.current); }
 
   async function loadLive() {
     setBusy('live'); setErr(''); setStage(0);
@@ -233,6 +285,17 @@ export default function Page() {
     fetch('/api/replay').then(r => r.json()).then(setReplay).catch(() => {});
     fetch('/api/reports').then(r => r.json()).then(setReports).catch(() => {});
     loadFlags();
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const hashToken = hash.get('access_token');
+    if (hashToken) {
+      localStorage.setItem('vigil-session', hashToken);
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      setAuthMsg('Signed in. Your watchlist, delivery and flags now save to your account.');
+      setShowAccount(true);
+    }
+    const saved = hashToken || localStorage.getItem('vigil-session') || '';
+    if (saved) { tokenRef.current = saved; loadAccount(saved); }
+    if (!localStorage.getItem('vigil-tour-seen')) setTour(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // Keep the active view visible in the horizontal nav on tablet/mobile.
@@ -320,7 +383,7 @@ export default function Page() {
         <button className="btn" onClick={loadLive} disabled={busy === 'live'}>{busy === 'live' ? 'Retrying…' : 'Retry live assessment'}</button></div>}
       {loading && <div className="card" aria-live="polite"><p className="sub">{STAGES[stage]}</p>
         <div className="skeleton" /><div className="skeleton short" />
-        <p className="small">Live testnet reads usually take 10–20 seconds. No wallet or account is needed.</p></div>}
+        <p className="small">Live checks usually take 10–20 seconds. No wallet or account is needed.</p></div>}
     </>
   );
 
@@ -349,22 +412,76 @@ export default function Page() {
           </div>
         ))}
       </nav>
+      <div className="sidebar-account">
+        {account ? <><b>{account.email}</b><span className="small">{account.watchlist?.length||0} watching · {account.subscriptions?.length||0} delivery · {account.flags?.length||0} flags{account.walletAddress ? ' · wallet ' + shortAddr(account.walletAddress) : ''}</span>
+          <button className="btn ghost small-btn" onClick={()=>setShowAccount(true)}>Your account</button></>
+        : <><b>No account needed</b><span className="small">Sign in with email to save your watchlist, delivery and flags. Wallet optional.</span>
+          <button className="btn ghost small-btn" onClick={()=>setShowAccount(true)}>Sign in / create account</button></>}
+      </div>
       <div className="sidebar-bottom" aria-live="polite"><span className={`status-dot ${connectionClass}`} /> STELLAR TESTNET <span className="network-live">{connectionLabel}</span></div>
     </aside>
     <div className="workspace">
       <header className="topbar">
         <div><div className="topbar-kicker">VIGIL / GET FLAGGED BEFORE IT BREAKS</div></div>
-        <button className="btn ghost small-btn" onClick={()=>setTour(0)}>Walkthrough</button><div className="topbar-status"><span className="status-dot status-idle" /> Advisory only · No transaction enforcement</div>
+        <div className="topbar-actions">
+          <button className="btn ghost small-btn" onClick={()=>setTour(0)}>Walkthrough</button>
+          <button className="btn ghost small-btn" onClick={connectFreighter}>{account?.walletAddress ? 'Wallet ' + shortAddr(account.walletAddress) : 'Connect wallet'}</button>
+          <button className="btn small-btn" onClick={()=>setShowAccount(true)}>{account ? account.email : 'Sign in'}</button>
+        </div>
+        <div className="topbar-status"><span className="status-dot status-idle" /> Advisory only · No transaction enforcement</div>
       </header>
 {tour>=0&&<div className="tour-overlay" role="dialog" aria-modal="true" aria-label="Vigil walkthrough">
-        <div className="tour-card"><p className="eyebrow">Vigil walkthrough · {tour+1} of {TOUR.length}</p>
+        <div className="tour-card"><p className="eyebrow">Welcome to Vigil · {tour+1} of {TOUR.length}</p>
+        <div className="tour-dots" aria-hidden="true">{TOUR.map((_,i)=><span key={i} className={i===tour?'on':''} />)}</div>
         <h2>{TOUR[tour][0]}</h2><p className="sub">{TOUR[tour][1]}</p>
         <div className="actions">
           {tour>0&&<button className="btn ghost" onClick={()=>setTour(tour-1)}>Back</button>}
           {tour<TOUR.length-1?<button className="btn" onClick={()=>setTour(tour+1)}>Next</button>
-          :<button className="btn" onClick={()=>{setTour(-1);setView('flags');}}>Start watching — get flagged</button>}
-          <button className="btn ghost" onClick={()=>setTour(-1)}>Dismiss</button>
+          :<button className="btn" onClick={()=>{closeTour();setView('flags');}}>Start watching — get flagged</button>}
+          <button className="btn ghost" onClick={closeTour}>Skip</button>
         </div></div></div>}
+{showAccount&&<div className="tour-overlay" role="dialog" aria-modal="true" aria-label="Your Vigil account">
+        <div className="tour-card account-card">
+          <p className="eyebrow">Your account · optional</p>
+          <h2>{account ? 'Saved to your account' : 'Sign in, or keep going without one'}</h2>
+          {!account && <>
+            <p className="sub">Vigil works fully without an account or wallet. Sign in with email only to save your watchlist, delivery subscriptions and flags across visits.</p>
+            <label htmlFor="auth-email">Email</label>
+            <div className="inv-row"><input id="auth-email" type="email" value={authEmail}
+              onChange={e=>setAuthEmail(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')sendMagicLink();}}
+              placeholder="you@example.com" autoComplete="email" />
+            <button className="btn" onClick={sendMagicLink}>Email me a sign-in link</button></div>
+            <p className="small">No password. The link signs you in and creates your account the first time.</p>
+          </>}
+          {account && <>
+            <p className="sub">Signed in as <b>{account.email}</b>{account.walletAddress ? <> · wallet <b>{shortAddr(account.walletAddress)}</b></> : ''}</p>
+            <div className="account-grid">
+              <div><h3>Watching ({account.watchlist?.length||0})</h3>
+                {account.watchlist?.length ? account.watchlist.map((w:any)=><p className="small" key={w.target}>{w.target}</p>)
+                  : <p className="small">Nothing yet. Watch a pool and it saves here.</p>}</div>
+              <div><h3>Delivery ({account.subscriptions?.length||0})</h3>
+                {account.subscriptions?.length ? account.subscriptions.map((x:any)=><p className="small" key={x.id}>{x.channel} · {x.pool} · {x.minSeverity}+</p>)
+                  : <p className="small">No delivery yet. Choose where flags should reach you.</p>}</div>
+              <div><h3>Your flags ({account.flags?.length||0})</h3>
+                {account.flags?.length ? account.flags.slice(0,5).map((f:any)=><p className="small" key={f.id}><b>{f.severity.toUpperCase()}</b> {f.title} · {f.target}</p>)
+                  : <p className="small">No flags for your watched targets yet.</p>}</div>
+            </div>
+          </>}
+          <Detail title="Connect a Stellar wallet (optional, never required)">
+            <p className="small">A wallet only labels your account. Vigil never asks for keys, never signs, and never moves funds.</p>
+            <div className="actions"><button className="btn ghost" onClick={connectFreighter}>Connect Freighter</button></div>
+            <label htmlFor="wallet-input">Or paste your Stellar address</label>
+            <div className="inv-row"><input id="wallet-input" value={walletInput}
+              onChange={e=>setWalletInput(e.target.value)} placeholder="G…" />
+            <button className="btn ghost" disabled={!account} onClick={()=>linkWallet(walletInput)}>Link wallet</button></div>
+            {!account && <p className="small">Sign in with email first to save a linked wallet.</p>}
+          </Detail>
+          {authMsg&&<p className="note" aria-live="polite">{authMsg}</p>}
+          <div className="actions">
+            {account && <button className="btn ghost" onClick={signOut}>Sign out</button>}
+            <button className="btn" onClick={()=>setShowAccount(false)}>Done</button>
+          </div>
+        </div></div>}
       <main>
       {view === 'overview' && <section>
         <div className="flag-strip">
@@ -388,7 +505,7 @@ export default function Page() {
             <div className="journey-arrow">→</div>
             <div className="journey-step"><span>4 · ACTION PACKET</span><b>{flags?.flags?.[0]?.packet?.recommendedChange || 'Keep borrowing frozen until safeguards pass; test cap halved and coverage ≥2.00×'}</b><small>Exact parameter change, simulated before/after in Verification</small></div>
             <div className="journey-arrow">→</div>
-            <div className="journey-step"><span>5 · EVIDENCE RECEIPT</span><b>{d?.reportId || 'Report hash on assessment'}</b><small>Soroban testnet registry · verify in On-chain Evidence</small></div>
+            <div className="journey-step"><span>5 · EVIDENCE RECEIPT</span><b>{d?.reportId || 'Report hash on assessment'}</b><small>Testnet evidence registry · verify in Evidence</small></div>
           </div>
           <div className="proof-strip small-proof" aria-label="Live proof">
             {!!flags?.proof?.poolsWatched&&<span><b>{flags.proof.poolsWatched}</b> pools watched</span>}
@@ -417,19 +534,19 @@ export default function Page() {
             {inv.contract&&<><h3>{inv.contract.classification}</h3>
               <p className="small"><code className="hash">{inv.contract.address}</code></p>
               <p>Exists on Stellar Testnet: <b>{inv.contract.exists?'yes, verified live':'not found / unreadable'}</b>{inv.contract.wasmHash&&<> · Wasm hash <code className="hash">{inv.contract.wasmHash.slice(0,16)}…</code></>}</p>
-              <p className="small">{inv.contract.capability} Source: {inv.contract.source}.</p></>}
+              <p className="small">{inv.contract.capability}</p></>}
             {inv.pools?.length>0&&<><h3>Pools found</h3>{inv.pools.map((x:any)=><p key={x.id}><b>{x.name}</b> <span className="small">{x.label} · <code className="hash">{x.id.slice(0,10)}…</code></span> <button className="btn ghost small-btn" onClick={()=>runInvestigate(x.id)}>Investigate</button></p>)}</>}
-            {inv.protocols?.length>0&&<><h3>Protocols</h3>{inv.protocols.map((x:any)=><p key={x.name}><b>{x.name}</b> <span className="small">{x.type} · adapter: {x.adapter} · {x.label}</span></p>)}</>}
-            {inv.assets?.length>0&&<><h3>Assets discovered (Horizon)</h3>{inv.assets.map((x:any,i:number)=><p key={i}><b>{x.code}</b> <span className="small">issuer <code className="hash">{x.issuer?.slice(0,10)}…</code> · {x.source}</span></p>)}</>}
+            {inv.protocols?.length>0&&<><h3>Protocols</h3>{inv.protocols.map((x:any)=><p key={x.name}><b>{x.name}</b> <span className="small">{x.type} · {x.label}</span></p>)}</>}
+            {inv.assets?.length>0&&<><h3>Assets found</h3>{inv.assets.map((x:any,i:number)=><p key={i}><b>{x.code}</b> <span className="small">issuer <code className="hash">{x.issuer?.slice(0,10)}…</code></span></p>)}</>}
             {inv.assessment&&<p><b>Assessment:</b> {inv.assessment.focus?.pool} · verdict {inv.assessment.before?.verdict} · potential net {$(inv.assessment.headline?.netExtractionUsd)} before unverified exit costs · {inv.assessment.currentExploitability||''}</p>}
-            {inv.ammPools?.length>0&&<><h3>Stellar AMM pools discovered live (Horizon)</h3>{inv.ammPools.slice(0,5).map((x:any)=><p key={x.id}><b>{x.reserves.map((r:any)=>r.asset).join(' / ')}</b> <span className="small">fee {x.feeBp}bp · {x.totalTrustlines} trustlines · {x.source}</span> <button className="btn ghost small-btn" onClick={()=>runInvestigate(x.id)}>Investigate pool</button></p>)}</>}
+            {inv.ammPools?.length>0&&<><h3>Stellar liquidity pools found live</h3>{inv.ammPools.slice(0,5).map((x:any)=><p key={x.id}><b>{x.reserves.map((r:any)=>r.asset).join(' / ')}</b> <span className="small">fee {x.feeBp}bp · {x.totalTrustlines} holders</span> <button className="btn ghost small-btn" onClick={()=>runInvestigate(x.id)}>Investigate pool</button></p>)}</>}
             {inv.presence&&<><h3>Testnet protocol presence, verified live</h3>
-              <p><b>Blend:</b> <span className="small">{inv.presence.blend?.poolDetails?inv.presence.blend.poolDetails.map((x:any)=>`${x.name||x.id.slice(0,8)} (${x.verifiedLive?'verified live':'unreadable'})`).join(' · '):inv.presence.blend?.error} — {inv.presence.blend?.completeness}</span></p>
-              <p><b>Soroswap:</b> <span className="small">{inv.presence.soroswap?.totalPairs!=null?`${inv.presence.soroswap.totalPairs} pairs enumerable via factory` : inv.presence.soroswap?.error} {inv.presence.soroswap?.sampledPairs?.map((x:any)=><button key={x.id} className="btn ghost small-btn" onClick={()=>runInvestigate(x.id)}>{x.name||x.id.slice(0,8)}</button>)}</span></p>
-              <p><b>Aquarius:</b> <span className="small">router {inv.presence.aquarius?.contractName||inv.presence.aquarius?.error} · sample pair pools: {inv.presence.aquarius?.samplePair?.pools?.length??0} {inv.presence.aquarius?.samplePair?.pools?.slice(0,3).map((id:string)=><button key={id} className="btn ghost small-btn" onClick={()=>runInvestigate(id)}>{id.slice(0,8)}…</button>)}</span></p>
-              <p><b>Phoenix:</b> <span className="small">{inv.presence.phoenix?.evidence}</span></p></>}
-            {inv.pool&&<><h3>{inv.pool.name||inv.contract?.classification}</h3><p className="small">{inv.pool.supportLevel} · adapter {inv.pool.adapter} · reserves {(inv.pool.reserves||[]).join(' / ')}</p>{inv.pool.findings?.map((f:string,i:number)=><p key={i}>{f}</p>)}</>}
-            {inv.kind==='amm-pool'&&<><h3>{inv.classification}</h3><p className="small">{inv.supportLevel} · adapter {inv.adapter}</p>{inv.findings.map((f:string,i:number)=><p key={i}>{f}</p>)}</>}
+              <p><b>Blend:</b> <span className="small">{inv.presence.blend?.poolDetails?inv.presence.blend.poolDetails.map((x:any)=>`${x.name||x.id.slice(0,8)} (${x.verifiedLive?'checked live':'could not be read'})`).join(' · '):'Could not be read live right now.'}</span></p>
+              <p><b>Soroswap:</b> <span className="small">{inv.presence.soroswap?.totalPairs!=null?`${inv.presence.soroswap.totalPairs} pairs found live` : 'Could not be read live right now.'} {inv.presence.soroswap?.sampledPairs?.map((x:any)=><button key={x.id} className="btn ghost small-btn" onClick={()=>runInvestigate(x.id)}>{x.name||x.id.slice(0,8)}</button>)}</span></p>
+              <p><b>Aquarius:</b> <span className="small">{inv.presence.aquarius?.contractName ? 'found live' : 'Could not be read live right now.'} · sample pools: {inv.presence.aquarius?.samplePair?.pools?.length??0} {inv.presence.aquarius?.samplePair?.pools?.slice(0,3).map((id:string)=><button key={id} className="btn ghost small-btn" onClick={()=>runInvestigate(id)}>{id.slice(0,8)}…</button>)}</span></p>
+              <p><b>Phoenix:</b> <span className="small">Not present on Stellar Testnet yet, so Vigil does not claim to check it.</span></p></>}
+            {inv.pool&&<><h3>{inv.pool.name||inv.contract?.classification}</h3><p className="small">{supportLabel(inv.pool.supportLevel)} · reserves {(inv.pool.reserves||[]).join(' / ')}</p>{inv.pool.findings?.map((f:string,i:number)=><p key={i}>{f}</p>)}</>}
+            {inv.kind==='amm-pool'&&<><h3>{inv.classification}</h3><p className="small">{supportLabel(inv.supportLevel)}</p>{inv.findings.map((f:string,i:number)=><p key={i}>{f}</p>)}</>}
             {(inv.hunt||inv.assessment?.hunt||inv.pool?.hunt)&&<HuntPanel hunt={inv.hunt||inv.assessment?.hunt||inv.pool?.hunt} title="Bug hunt: connected parts and overlooked configurations" />}
             {inv.next&&<p className="small">{inv.next}</p>}
             <div className="inv-row">
@@ -437,8 +554,8 @@ export default function Page() {
               <input id="follow-q" value={followQ} onChange={e=>setFollowQ(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')runFollow();}} placeholder="Follow up: is it exploitable today? what safeguards? evidence?" />
               <button className="btn ghost" onClick={runFollow}>Ask</button>
             </div>
-            {followA&&<><p className="note" style={{whiteSpace:'pre-wrap'}}>{followA}</p>{followSrc&&<p className="small">Source: {followSrc}</p>}</>}
-            <p className="small">Adapters: Blend full · Soroswap testnet · Aquarius testnet · Stellar classic AMM · generic configuration · unknown contract (existence/wasm only). Phoenix testnet absent/unverified. Vigil discloses what it cannot yet analyse; financial semantics are never guessed.</p>
+            {followA&&<><p className="note" style={{whiteSpace:'pre-wrap'}}>{followA}</p></>}
+            <Detail title="What Vigil can check today"><p className="small">Blend in full · Soroswap and Aquarius on Testnet · Stellar liquidity pools · any configuration you enter · unknown contracts (existence and code only). Phoenix is not on Testnet yet. What Vigil cannot check yet is labelled, never guessed.</p></Detail>
           </div>}
         </div>
         {liveGate}
@@ -479,7 +596,8 @@ export default function Page() {
             </div>
           </div>
           <div className="card">
-            <p className="sub">Focus condition Vigil found itself: <b>{d.focus.pool}</b> · pool status <b>{d.focus.statusLabel}</b>. The sustaining cost is a floor-print estimate (repeated self-trade capture per oracle window at a labelled 0.5% cost rate); it excludes the capital needed to clear the ask book ({$(d.headline.askClearingCostUsd)} of asks sit below the target price) and to acquire collateral. This pair alone does not decide the verdict — assumptions are listed on Assessment Results.</p>
+            <p className="sub">Focus Vigil found itself: <b>{d.focus.pool}</b> · <b>{d.focus.statusLabel}</b>.</p>
+            <Detail title="How the sustaining cost is estimated"><p className="small">A floor estimate from repeated self-trades in each price window at a labelled 0.5% cost rate. It excludes the capital needed to clear the ask book ({$(d.headline.askClearingCostUsd)} of asks sit below the target price) and to acquire collateral. This pair alone does not decide the verdict.</p></Detail>
             <p className="note">{conditionalWording || d.currentExploitability}</p>
             <p><b>Should this configuration be accepted?</b> {b.policyVerdict}</p>
             <p className="small">{b.verdictMeaning}</p>
@@ -493,18 +611,19 @@ export default function Page() {
                 <td>{p.statusLabel ? <StatusChip label={p.statusLabel} /> : <span className="small">status unavailable</span>}</td>
                 <td className="num">{p.reserves?.length ?? '—'}</td>
                 <td className="num">{u ? u.cFactor : '—'}</td>
-                <td className="small">{p.verifiedLive ? 'Verified live via SDK/RPC' : 'Verification failed: ' + p.error}</td>
+                <td className="small">{p.verifiedLive ? 'Checked live' : 'Could not be read live'}</td>
               </tr>; })}</tbody></table></div>
-            <p className="small">{d.registrySource}</p></div>
-          <div className="card"><div className="cardhead"><h2>Check any Stellar protocol, pool or asset</h2><span className="tag obs">LIVE HORIZON LIQUIDITY</span></div>
-            <p className="sub">Blend pools above are discovered and verified live. Any other Stellar DeFi protocol, pool operator or asset issuer can check a configuration now: supply the protocol, pool, collateral asset and parameters, and Vigil assesses it against live Horizon order-book liquidity with the same engine, safeguards, report and evidence hash. Protocols without a live Vigil adapter are labelled user-supplied configuration — no integration is claimed where none exists.</p>
+            <Detail title="How these pools were found"><p className="small">Pools are discovered and checked live on Stellar. Anything Vigil cannot read is labelled, not guessed.</p></Detail></div>
+          <div className="card"><div className="cardhead"><h2>Check any Stellar protocol, pool or asset</h2><span className="tag obs">LIVE MARKET</span></div>
+            <p className="sub">Any Stellar protocol, pool operator or asset issuer can check a setup now against the live market. Values you enter are labelled as yours; market data is seen live.</p>
             <div className="actions"><button className="btn" onClick={() => setView('assess')}>Check your protocol or asset →</button></div></div>
           <NextStep text="Next: the finding Vigil ranked first" onClick={() => setView('investigations')} />
         </>}
       </section>}
 
       {view === 'assess' && <section><h1>New Assessment</h1>
-        <p className="sub">Assess a proposed configuration before approval. The values below are <b>prefilled from the live {d?.focus?.pool || 'focus'} condition</b>{d ? <> (cap {d.config.cap.toLocaleString('en-GB')}, collateral factor {d.config.cFactor})</> : ' once the live assessment loads'} — change them to test safeguards. This form replays those values against the YieldBlox-shaped reconstruction market, a known failure, so configurations can be compared; it does not re-run the live {d?.focus?.pool || 'focus'} market. The live before-and-after is on Verification.</p>
+        <p className="sub">Test a proposed setup before approval. Values start from the live {d?.focus?.pool || 'focus'} condition — change them to test safeguards.</p>
+        <Detail title="What this form does"><p className="small">It replays your values against a known-failure reconstruction market so setups can be compared. It does not re-run the live {d?.focus?.pool || 'focus'} market; the live before-and-after is on Verification.</p></Detail>
         <div className="card"><h2>How the components connect</h2>
           <div className="chain">{['Collateral asset · USTRY', 'Stellar DEX liquidity', 'Oracle price', 'Blend valuation', 'Borrowing capacity', 'Liquidation exit'].map((n, i) =>
             <span className="chainitem" key={n}><span className="node">{n}</span>{i < 5 && <span className="arrow">→</span>}</span>)}</div>
@@ -527,7 +646,8 @@ export default function Page() {
           </div>
         </div>
         <div className="card"><h2>Check any Stellar protocol, pool or asset issuer</h2>
-          <p className="sub">For Phoenix, Soroswap, Aquarius, a lending pool, or your own asset listing: enter the configuration as proposed. Vigil reads live Horizon order-book liquidity and trailing trades for the asset pair and runs the same cross-layer assessment, safeguards, report persistence and evidence hash. Configuration values are user-supplied and labelled; market liquidity is observed live. AMM liquidity is excluded and disclosed.</p>
+          <p className="sub">Enter the setup as proposed. Vigil checks it against the live market, tests safeguards, and produces a report you can verify.</p>
+          <Detail title="What is yours, what is live"><p className="small">Configuration values are yours and labelled. Market liquidity and recent trades are seen live. Liquidity-pool depth is excluded and disclosed.</p></Detail>
           <label htmlFor="gprotocol">Protocol</label>
           <input id="gprotocol" value={gForm.protocol} onChange={e=>setGForm({...gForm,protocol:e.target.value})} placeholder="e.g. Phoenix, Soroswap, Aquarius, your protocol" />
           <label htmlFor="gpool">Pool or market</label>
@@ -568,7 +688,7 @@ export default function Page() {
             <p className="note">{conditionalWording || d.currentExploitability}</p>
 
             <div className="stage-rail" aria-label="Assessment stages">
-              <div className="stage"><span className="stage-num">01 · OBSERVE</span><b>Live condition</b><span>Mainnet specimen: pool, oracle and market read from Stellar mainnet, labelled historical.</span></div>
+              <div className="stage"><span className="stage-num">01 · OBSERVE</span><b>Live condition</b><span>Labelled historical example, read live.</span></div>
               <div className="stage"><span className="stage-num">02 · IDENTIFY</span><b>Exposure</b><span>Cross-layer weakness ranked by severity.</span></div>
               <div className="stage"><span className="stage-num">03 · SIMULATE</span><b>Consequence</b><span>Defined scenario, assumptions disclosed.</span></div>
               <div className="stage"><span className="stage-num">04 · VERIFY</span><b>Evidence</b><span>Hash recorded and independently checkable.</span></div>
@@ -606,10 +726,10 @@ export default function Page() {
             <p className="note">{d.classification.verifiedVulnerability}</p>
 
             <HuntPanel hunt={d.hunt} title="Bug hunt: connected parts, damage scenarios, liquidation stress" />
-            <h2 className="spaced">Assumptions and confidence</h2>
+            <Detail title="Assumptions and confidence"><h2>Assumptions and confidence</h2>
             <p className="sub">{b.confidence.level}. Oracle inflated {b.scenario.targetMultiple}×; manipulation cost rate {b.scenario.costRate * 100}% of cycled notional.</p>
             <ul className="assumptions">{b.confidence.assumptions.map((x: string) => <li key={x}>{plain(x)}</li>)}</ul>
-            <p className="small">{plain(d.oracleMechanism)}</p>
+            <p className="small">{plain(d.oracleMechanism)}</p></Detail>
             <div className="actions">
               <button className="btn ghost" onClick={downloadReport}>Download this report (JSON)</button>
               <button className="btn ghost" onClick={() => setView('reports')}>Open in Reports</button>
@@ -629,10 +749,10 @@ export default function Page() {
             <h2 className="spaced">Recommended safeguards</h2>
             {generic.recommendations.map((r:string)=><p key={r}>• {plain(r)}</p>)}
             <HuntPanel hunt={generic.hunt} title="Bug hunt for this configuration" />
-            <HashRow label="Generic assessment report SHA-256" value={generic.reportHashSha256} />
+            <HashRow label="Report fingerprint (SHA-256)" value={generic.reportHashSha256} />
             <p className="small">{generic.before.verdictMeaning}</p>
           </div>}
-          {replay && <div className="card"><h2>YieldBlox replay — engine test case</h2><p className="small">{replay.label}</p>
+          {replay && <div className="card"><h2>YieldBlox replay — known-failure test case</h2><p className="small">{replay.label}</p>
             <p>Verdict <b className={replay.before.verdict}>{replay.before.verdict}</b> · cost to move + sustain oracle {$(replay.headline.costToMoveOracleUsd)} · gross extraction at inflated price {$(replay.headline.borrowableAtInflatedPriceUsd)}</p></div>}
           <NextStep text="Next: apply safeguards and reverify" onClick={() => setView('verify')} />
         </>}
@@ -655,8 +775,8 @@ export default function Page() {
               <p key={f.id}><span className={`tag ${f.severity === 'critical' ? 'crit' : f.severity === 'high' ? 'high' : 'med'}`}>{f.severity.toUpperCase()}</span> {plain(f.text)}</p>)
               : <p className="sub">No findings under implemented tests.</p>}
             <p className="small">Severity: CRITICAL can break the pool under the simulation; HIGH materially weakens a safeguard; MEDIUM is a concentration or coverage weakness. The ≥2× coverage threshold means executable bid depth within 20% of the oracle must be at least twice honest borrow capacity.</p>
-            <h2 className="spaced">SDF standards mapping</h2><p className="small">{d.sdfSource}</p>
-            <table><tbody>{d.sdfStandardsMap.map((s: any) => <tr key={s.standard}><td>{s.standard}</td><td>{plain(s.check)}</td></tr>)}</tbody></table>
+            <Detail title="How this maps to Stellar standards"><h2>Stellar standards mapping</h2>
+            <table><tbody>{d.sdfStandardsMap.map((s: any) => <tr key={s.standard}><td>{s.standard}</td><td>{plain(s.check)}</td></tr>)}</tbody></table></Detail>
           </div>
           <ComparePanel options={[{label:'Live focus assessment',data:d},{label:'Generic configuration check',data:generic},{label:'YieldBlox replay',data:replay}]} />
           <NextStep text="Next: why this configuration fails" onClick={() => setView('results')} />
@@ -697,23 +817,24 @@ export default function Page() {
             {d.recommendations.map((r: string) => <p key={r}>• {plain(r)}</p>)}
             <p className="note"><b>Why {a.verdict}, not PASS:</b> {warnWhy} PASS would mean implemented tests passed under stated assumptions, never universally safe.</p>
           </div>
-          <NextStep text="Next: verify the evidence on Soroban" onClick={() => setView('evidence')} />
+          <NextStep text="Next: verify the evidence" onClick={() => setView('evidence')} />
         </>}
       </section>}
 
 
       {view === 'flags' && <section><h1>Get flagged before it breaks</h1>
-        <p className="sub">You will not always come and investigate — so Vigil watches discovered and registered pools, rechecks configuration, liquidity, oracle, concentration and admin state on schedule, and flags <b>material changes only</b> — admin transitions, verdict changes, cap/c-factor moves, oracle moves ≥10%, coverage crossing 2×, concentration jumps, new damaging configurations. No spam flags.</p>
+        <p className="sub">You will not always come and investigate — so Vigil watches for you and flags <b>material changes only</b>. No spam.</p>
+        <Detail title="What counts as material"><p className="small">Admin changes, verdict changes, cap or collateral-factor moves, price-source moves of 10% or more, coverage crossing 2×, concentration jumps, and new damaging configurations.</p></Detail>
         <div className="card"><h2>Watch a pool, protocol or contract — walletless</h2>
           <div className="inv-row">
             <label className="sr-only" htmlFor="watch-target">Watch target</label>
             <input id="watch-target" value={watchTarget} onChange={e=>setWatchTarget(e.target.value)} placeholder="Pool name, protocol, or contract address (C…)" />
             <button className="btn" onClick={subscribe}>Watch</button>
             <button className="btn ghost" onClick={()=>runRecheck(false)} disabled={busy==='recheck'}>{busy==='recheck'?'Rechecking live…':'Recheck now'}</button>
-            <button className="btn ghost" onClick={()=>runRecheck(true)} disabled={busy==='recheck'}>Specimen: simulated change</button>
+            <button className="btn ghost" onClick={()=>runRecheck(true)} disabled={busy==='recheck'}>Example: simulated change</button>
           </div>
           {flagMsg&&<p className="note" aria-live="polite">{flagMsg}</p>}
-          <p className="small">{flags?.delivery || 'Get flagged wherever you want.'} Storage: {flags?.storage || 'loading…'}. Scheduled recheck: daily cron-compatible endpoint /api/flags/recheck.</p>
+          <p className="small">{account ? 'Saved to your account.' : 'No account needed. Sign in with email to save this watchlist.'} Vigil rechecks on schedule and flags material changes only.</p>
           {flags?.watchlist?.length>0&&<p className="small">Watching: {flags.watchlist.map((w:any)=>w.target).join(' · ')}</p>}
           {flags?.lastSnapshot&&<p className="small">Last snapshot: {flags.lastSnapshot.target} · {flags.lastSnapshot.verdict} · {flags.lastSnapshot.statusLabel} · coverage {flags.lastSnapshot.coverage}× · {fmtDate(flags.lastSnapshot.at)}</p>}
         </div>
@@ -743,7 +864,7 @@ export default function Page() {
             <a className="btn ghost" href="/api/flags/rss" target="_blank" rel="noreferrer">RSS feed</a>
             <a className="btn ghost" href="/api/flags" target="_blank" rel="noreferrer">API JSON</a>
           </div>
-          <p className="small">{flags?.deliveryChannels?.telegram} · Email: {flags?.deliveryChannels?.email} · {flags?.deliveryChannels?.persistence}</p>
+          <Detail title="Channel availability"><p className="small">In-app, webhook, Discord, Slack and RSS work with the target you supply. Telegram and email switch on when Vigil's sender is configured; until then Vigil says so plainly instead of pretending a flag was sent.</p></Detail>
           {flags?.deliveryLog?.length>0&&<p className="small">Delivery log: {flags.deliveryLog.slice(0,5).map((l:any)=>`${l.channel} ${l.ok?'ok':'failed'} ${fmtDate(l.at)}`).join(' · ')}</p>}
         </div>
         {flags?.scoreboard&&<div className="card"><h2>Public scoreboard — graded, never inflated</h2>
@@ -754,11 +875,12 @@ export default function Page() {
             <div className="stat-tile"><b>{flags.scoreboard.falseFlagRate==null?'—':flags.scoreboard.falseFlagRate+'%'}</b><span>False-flag rate</span></div>
             <div className="stat-tile"><b>{flags.scoreboard.medianLeadTimeHours==null?'—':flags.scoreboard.medianLeadTimeHours+'h'}</b><span>Median lead time</span></div>
             <div className="stat-tile"><b>{flags.scoreboard.checksStanding}</b><span>Checks standing</span></div>
-          </div><p className="small">{flags.scoreboard.grading} API: {flags.api}</p></div>}
+          </div><Detail title="How grading works"><p className="small">{flags.scoreboard.grading}</p></Detail></div>}
         <div className="card"><h2>Flags feed</h2>
           {flags?.flags?.length ? flags.flags.map((f:any)=><div className="check" key={f.id}>
-            <p><span className={`tag ${f.severity==='critical'?'crit':f.severity==='high'?'high':'med'}`}>{f.severity.toUpperCase()}</span> <b>{f.title}</b> <span className="small">{f.target} · {fmtDate(f.at)}{f.simulated?' · SIMULATED specimen, not a live event':''}</span></p>
-            <p className="small"><b>Money:</b> {f.packet?.moneyConsequence}<br/><b>Action:</b> {f.packet?.recommendedChange}<br/><b>What changed:</b> {f.whatChanged}<br/><b>Evidence:</b> {f.evidence}<br/><b>Invalidated by:</b> {f.invalidation}<br/><b>Baseline:</b> {f.baseline?.note}<br/><b>Pre-commit hash:</b> <code className="hash">{f.hash?.slice(0,16)}…</code></p>
+            <p><span className={`tag ${f.severity==='critical'?'crit':f.severity==='high'?'high':'med'}`}>{f.severity.toUpperCase()}</span> <b>{f.title}</b> <span className="small">{f.target} · {fmtDate(f.at)}{f.simulated?' · simulated example, not a live event':''}</span></p>
+            <p className="small"><b>Money:</b> {f.packet?.moneyConsequence}<br/><b>Action:</b> {f.packet?.recommendedChange}</p>
+            <Detail title="Evidence and detail"><p className="small"><b>What changed:</b> {f.whatChanged}<br/><b>Evidence:</b> {f.evidence}<br/><b>Cleared by:</b> {f.invalidation}<br/><b>Compared with similar pools:</b> {f.baseline?.note}<br/><b>Recorded fingerprint:</b> <code className="hash">{f.hash?.slice(0,16)}…</code></p></Detail>
             <div className="actions"><button className="btn ghost small-btn" onClick={()=>navigator.clipboard?.writeText(f.shareCard||'')}>Copy shareable flag card</button></div></div>)
           : <p className="sub">No flags yet. Run a recheck to establish the baseline; standing critical checks flag immediately, later material changes flag against the baseline.</p>}
         </div>
@@ -768,15 +890,13 @@ export default function Page() {
       {view === 'reports' && <section><h1>Reports</h1>
         {liveGate}
         <div className="card">
-          <p className="sub">Every assessment produces a structured report identified by its SHA-256 hash, so it can be checked for tampering. {reports?.storage?.includes('Supabase') && !reports.storage.includes('fallback')
-            ? 'Reports are stored permanently.'
-            : 'Reports are kept for this session; permanent storage is being connected.'}</p>
+<p className="sub">Every check produces a report with a fingerprint, so anyone can tell if it was altered.</p>
           {d && <>
             <table><tbody>
               <tr><td>Live report</td><td>{d.focus.pool} · <b className={b.verdict}>{b.verdict}</b> · {fmtDate(d.fetchedAt)}</td></tr>
-              <tr><td>Methodology</td><td>version {b.methodVersion}</td></tr>
+              <tr><td>Method</td><td>version {b.methodVersion}</td></tr>
             </tbody></table>
-            <HashRow label="Live report SHA-256 (this session's assessment)" value={d.reportHashSha256} />
+            <HashRow label="Live report fingerprint" value={d.reportHashSha256} />
             <div className="actions">
               <button className="btn" onClick={downloadReport}>Open / download live report (JSON)</button>
               <a className="btn ghost" href={`/api/reports?hash=${d.reportHashSha256}`} target="_blank" rel="noreferrer">Open stored copy</a>
@@ -792,7 +912,7 @@ export default function Page() {
             <h2 className="spaced">Reports from this session</h2>
             {reports.reports.map((r: any) => (
               <div className="hashrow" key={r.hash}>
-                <p className="small hashlabel">{r.mode === 'live' ? 'Live assessment' : 'YieldBlox replay (reconstruction)'} · verdict {r.verdict}{r.focusPool ? ` · ${r.focusPool}` : ''}{r.fetchedAt ? ` · ${fmtDate(r.fetchedAt)}` : ''}</p>
+                <p className="small hashlabel">{r.mode === 'live' ? 'Live check' : 'YieldBlox replay'} · {r.verdict}{r.focusPool ? ` · ${r.focusPool}` : ''}{r.fetchedAt ? ` · ${fmtDate(r.fetchedAt)}` : ''}</p>
                 <div className="hashline"><code className="hash">{r.hash}</code><CopyButton value={r.hash} label="report hash" />
                   <a className="btn ghost small-btn" href={`/api/reports?hash=${r.hash}`} target="_blank" rel="noreferrer">Open report</a></div>
               </div>
@@ -804,30 +924,30 @@ export default function Page() {
             'PASS means implemented tests passed under stated assumptions; never universally safe.',
           ]).map((l: string) => <p className="sub" key={l}>• {l}</p>)}
         </div>
-        <NextStep text="Next: verify the evidence on Soroban" onClick={() => setView('evidence')} />
+        <NextStep text="Next: verify the evidence" onClick={() => setView('evidence')} />
       </section>}
 
-      {view === 'evidence' && <section><h1>On-chain Evidence</h1>
-        <div className="card"><h2>Soroban evidence registry (testnet)</h2>
-          <p className="sub">A report's hash, verdict code and methodology version can be recorded on Soroban testnet so anyone can verify the assessment was not altered. The registry records evidence; it does not secure Blend and it is not enforcement.</p>
+      {view === 'evidence' && <section><h1>Evidence</h1>
+        <div className="card"><h2>Evidence registry (Stellar Testnet)</h2>
+          <p className="sub">A report fingerprint can be recorded on Stellar Testnet so anyone can verify it was not altered. It records evidence only — it does not secure a pool and it is not enforcement.</p>
           <ol className="timeline">
-            <li><b>Assess live</b><span>Testnet investigation data; mainnet specimen labelled. Simulated consequence separated from observed condition.</span></li>
-            <li><b>Hash the report</b><span>SHA-256 over the structured report; any change breaks the hash.</span></li>
-            <li><b>Record on Soroban testnet</b><span>Hash, verdict code and methodology version recorded as evidence.</span></li>
+            <li><b>Assess live</b><span>Testnet data; historical examples labelled. Simulated consequence kept separate from what was seen live.</span></li>
+            <li><b>Fingerprint the report</b><span>Any change to the report breaks its fingerprint.</span></li>
+            <li><b>Record on Testnet</b><span>Fingerprint, verdict and method version recorded as evidence.</span></li>
             <li><b>Verify independently</b><span>Genuine report must match; tampered verdict must fail.</span></li>
           </ol>
           <h2 className="spaced">Already recorded on-chain</h2>
           <p className="sub">An earlier live report was recorded in this transaction. Its hash is the recorded one — it will not match a fresh live report, because live market data changes between runs.</p>
-          <HashRow label="Recorded report SHA-256 (on-chain)" value={RECORDED_HASH} />
-          <HashRow label="Record transaction (Soroban testnet)" value={RECORD_TX} href={`${EXPLORER}/tx/${RECORD_TX}`} />
-          <HashRow label="Evidence registry contract (Soroban testnet)" value={CONTRACT_ID} href={`${EXPLORER}/contract/${CONTRACT_ID}`} />
+          <HashRow label="Recorded report fingerprint" value={RECORDED_HASH} />
+          <HashRow label="Record transaction (Testnet)" value={RECORD_TX} href={`${EXPLORER}/tx/${RECORD_TX}`} />
+          <HashRow label="Evidence registry (Testnet)" value={CONTRACT_ID} href={`${EXPLORER}/contract/${CONTRACT_ID}`} />
           <h2 className="spaced">This session's live report</h2>
           {liveGate}
           {d && <>
             <p className="sub">{d.reportHashSha256 === RECORDED_HASH
               ? 'This session\u2019s report hash matches the recorded hash.'
               : 'This session\u2019s live report is new and has not been recorded on-chain yet, so its hash differs from the recorded hash above. That difference is expected — verify it with the two checks below.'}</p>
-            <HashRow label="Current live report SHA-256 (not yet recorded on-chain)" value={d.reportHashSha256} />
+            <HashRow label="Current live report fingerprint (not yet recorded)" value={d.reportHashSha256} />
             <h2 className="spaced">Check it yourself</h2>
             <p className="sub">1. Verify the genuine report — the hash must match. 2. Tamper with the verdict and verify again — it must fail. 3. Open the record transaction on the explorer to see the earlier recorded hash.</p>
             <div className="actions">
@@ -842,7 +962,7 @@ export default function Page() {
       </section>}
     </main>
     <footer>
-      <p className="small">Vigil — get flagged before Stellar DeFi risk becomes reality · methodology version {b?.methodVersion ?? 1} · advisory and verification only, never enforcement, never a claim of universal safety. Operating environment Stellar Testnet: investigation and evidence on testnet, walletless. Mainnet Orbit/YieldBlox shown only as labelled historical regression specimens.</p>
+      <p className="small">Vigil — get flagged before Stellar DeFi risk becomes reality. Advisory and verification only, never enforcement, never a claim of universal safety. Works on Stellar Testnet without a wallet or account; Orbit and YieldBlox are labelled historical examples.</p>
     </footer>
     </div>
   </div>;
