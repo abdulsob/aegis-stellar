@@ -1,3 +1,14 @@
+# Vigil demo — 90 seconds, live flag (record this version)
+0:00 Home: "Vigil. Get flagged before Stellar DeFi risk becomes reality. For the pool operator who must act before borrowing resumes."
+0:10 Judges Start Here / live journey: pools live, check timestamped.
+0:25 Flags feed: standing critical flag. Read money line from screen: potential net, before unverified exit costs, pool frozen, conditional, not active exploit.
+0:45 Action packet: exact change to test. Download flag card image; copy card text.
+1:00 Get flagged your way: choose channel, send test flag where configured; show RSS/API/MCP (`/api/mcp`) for agents.
+1:15 Evidence: verify genuine fingerprint, tamper fails. "Advisory only. Vigil flags earlier across the whole configuration; it does not block transactions."
+1:30 Close on live flag: "Get flagged before it breaks."
+Accuracy: read live numbers, never specimen as current; simulated labelled.
+
+---
 # Vigil demo script — one story, 2:30
 
 Structure: first explain capabilities briefly (watch, bug-hunt, flag, action packet, evidence), then use Vigil live in the video through to result — live pools, live check, flag produced, action packet, evidence receipt. The app itself is the live product, not a walkthrough; explanation belongs in this video.

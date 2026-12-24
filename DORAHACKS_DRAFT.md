@@ -111,3 +111,27 @@ when configured, otherwise a labelled in-memory feed.
 - `POST /api/flags/webhook, Discord, Slack, Telegram, email, RSS` `{url, target}` — https webhook; new material flags POST as JSON with packet + pre-commit hash. Delivery attempts logged in the feed.
 - `POST /api/flags/recheck` — scheduled recheck (daily cron), material changes only.
 Flags are hash pre-committed at raise time and graded confirmed/false only after the outcome; ungraded flags are never counted as hits.
+
+## Judges start here — 60 seconds
+Open https://vigil-stellar-abdulsobs-projects.vercel.app (no wallet, no account):
+1. Walkthrough (first visit, replayable). 2. Flags: standing flag, money, action packet.
+3. Recheck now: live recheck flags material changes. 4. Get flagged your way:
+webhook, Discord, Slack, Telegram, email, RSS, API, or MCP for agents (`POST /api/mcp`,
+tools `vigil_flags`, `vigil_scoreboard`, `vigil_flag_card`, `vigil_watch`, `vigil_recheck`).
+5. Evidence: verify the recorded fingerprint yourself.
+Named user: the Blend pool operator, asset issuer or risk team deciding whether to
+accept, resume or unfreeze a configuration. Money outcome: get flagged before a
+damaging configuration can be used, with the exact change to test.
+
+## Real, simulated, not yet
+| Real and live | Simulated, labelled | Not yet / not claimed |
+|---|---|---|
+| Pools, prices, liquidity, admin state, standing flags, scoreboard, delivery subscriptions, Soroban Testnet evidence fingerprint | Attacker profit, potential net extraction (before unverified exit costs), safeguard before/after; frozen pool = conditional, not active exploit | No transaction blocking; Telegram/email sending needs Vigil sender configured; complete mainnet history/LP concentration not claimed; scoreboard grading starts now |
+
+Enforcement boundary: price guards and circuit breakers block inside one pool.
+Vigil watches the whole connected configuration across protocols and flags earlier,
+with an operator action packet. Advisory and verification only, never prevention.
+
+Full Orbit mapping: Blend collateral configurations; Reflector/other price sources
+vs executable liquidity; Soroban Testnet evidence; MCP/API/RSS flag feed for agents
+and operators; walletless first, optional email account and Freighter label.
