@@ -399,6 +399,8 @@ export default function Page() {
     return () => clearInterval(t);
   }, [busy]);
   useEffect(() => {
+    // New visitor: introduction opens immediately, once. No standalone page.
+    if (!localStorage.getItem('vigil-tour-seen') && !window.location.hash.includes('access_token')) setTour(0);
     const v = new URLSearchParams(window.location.search).get('view');
     if (v && ['overview','assess','results','investigations','flags','verify','reports','evidence'].includes(v)) setView(v as View);
     loadLive();
@@ -415,7 +417,6 @@ export default function Page() {
     }
     const saved = hashToken || localStorage.getItem('vigil-session') || '';
     if (saved) { tokenRef.current = saved; loadAccount(saved); }
-    if (!localStorage.getItem('vigil-tour-seen')) setTour(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // Clearance loads itself when the operator opens Flags — no extra click.
@@ -552,7 +553,7 @@ export default function Page() {
       <header className="topbar">
         <div><div className="topbar-kicker">VIGIL / GET FLAGGED BEFORE IT BREAKS</div></div>
         <div className="topbar-actions">
-          <button className="btn ghost small-btn" onClick={()=>setTour(0)}>Walkthrough</button>
+          <button className="help-btn" onClick={()=>setTour(0)} title="Replay introduction" aria-label="Replay introduction">?</button>
           <button className="btn ghost small-btn" onClick={connectFreighter}>{account?.walletAddress ? 'Wallet ' + shortAddr(account.walletAddress) : 'Connect wallet'}</button>
           <button className="btn small-btn" onClick={()=>setShowAccount(true)}>{account ? account.email : 'Sign in'}</button>
         </div>
@@ -626,7 +627,6 @@ export default function Page() {
             {flagMsg&&<p className="note" aria-live="polite">{flagMsg}</p>}
             <div className="actions">
               <button className="btn ghost" onClick={()=>setView('flags')}>Clearance and flags</button>
-              <button className="btn ghost" onClick={()=>setTour(0)}>Walkthrough</button>
             </div>
           </div>
         </div>

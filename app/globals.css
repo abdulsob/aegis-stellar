@@ -294,3 +294,5 @@ footer{line-height:1.75}
 .form-card{align-items:center;row-gap:18px}
 .form-card label{margin:0}
 @media(max-width:900px){.form-card{row-gap:8px}.form-card label{margin:18px 0 0}}
+
+.help-btn{width:32px;height:32px;border-radius:50%;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer;font-size:14px;line-height:1}.help-btn:hover{color:var(--accent);border-color:var(--accent)}
