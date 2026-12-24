@@ -1,0 +1,14 @@
+import test from 'node:test'; import assert from 'node:assert';
+import { scoreboard, actionPacket, baselinePercentile, subscribeWebhook, deliverFlags, resetScoreboardForTests, flagHash } from '../lib/scoreboard.ts';
+const flag={id:'f1',target:'Orbit',at:'2026-12-24T00:00:00Z',severity:'critical',title:'Cap exceeds liquidity',whatChanged:'cap raised',evidence:'live',invalidation:'cap cut'};
+test('scoreboard never counts ungraded as hits',()=>{const s=scoreboard([flag,{...flag,id:'f2',simulated:true}],{Orbit:{at:flag.at,checksTriggered:['x']}},[{target:'Orbit'}]);
+ assert.equal(s.flagsRaised,1);assert.equal(s.graded,0);assert.equal(s.falseFlagRate,null);assert.equal(s.poolsWatched,1);});
+test('action packet exact cap change + hash stable',()=>{const p=actionPacket(flag,{cap:250000,netExtractionUsd:160277});
+ assert.match(p.recommendedChange,/125,000/);assert.equal(p.preCommitHash,flagHash(flag));assert.match(p.moneyConsequence,/160,277/);});
+test('baseline needs peers',()=>{assert.equal(baselinePercentile({target:'A',coverage:1},{}).percentile,null);
+ assert.equal(baselinePercentile({target:'A',coverage:3},{B:{target:'B',coverage:1},C:{target:'C',coverage:2}}).percentile,100);});
+test('webhook https only + delivery logged',async()=>{resetScoreboardForTests();
+ assert.throws(()=>subscribeWebhook('http://x.example/hook'));
+ subscribeWebhook('https://hooks.example.com/vigil','Orbit');
+ const attempts=await deliverFlags([flag], async()=>({ok:true,status:200}));
+ assert.equal(attempts.length,1);assert.equal(attempts[0].ok,true);});
