@@ -300,6 +300,8 @@ function downloadFlagCard(f:any){
 }
 export default function Page() {
   const [view, setView] = useState<View>('overview');
+  const [entered, setEntered] = useState(false);
+  const [entryMode, setEntryMode] = useState('');
   const [live, setLive] = useState<any>(null);
   const [replay, setReplay] = useState<any>(null);
   const [err, setErr] = useState('');
@@ -350,7 +352,7 @@ export default function Page() {
   async function signOut() {
     await fetch('/api/auth/sign-out', { method: 'POST', headers: authHeaders() }).catch(() => {});
     tokenRef.current = ''; localStorage.removeItem('vigil-session'); setAccount(null);
-    setAuthMsg('Signed out. Vigil still works without an account.');
+    setAuthMsg('Signed out. Vigil still works without an account.'); localStorage.removeItem('vigil-entered'); setEntered(false); setShowAccount(false);
   }
   async function linkWallet(address: string) {
     const r = await fetch('/api/account/wallet', { method: 'POST',
@@ -362,13 +364,14 @@ export default function Page() {
     const w: any = window as any;
     try {
       const api = w.freighterApi || w.freighter;
-      if (!api) { setShowAccount(true); setAuthMsg('Freighter was not found in this browser. Install Freighter, or paste your Stellar address below. A wallet is never required.'); return; }
+      if (!api) { setAuthMsg('Freighter was not found in this browser. Paste your Stellar address instead, or continue as guest. A wallet is never required.'); return false; }
       const res = api.requestAccess ? await api.requestAccess() : api.getPublicKey ? await api.getPublicKey() : null;
       const address = typeof res === 'string' ? res : res?.address || res?.publicKey;
-      if (!address) { setShowAccount(true); setAuthMsg('Freighter did not share an address. Paste it below instead — a wallet is never required.'); return; }
+      if (!address) { setAuthMsg('Freighter did not share an address. Paste it instead — a wallet is never required.'); return false; }
       if (account) linkWallet(address);
-      else { setWalletInput(address); setShowAccount(true); setAuthMsg('Wallet found: ' + shortAddr(address) + '. Sign in with email to save it to your account, or keep using Vigil without an account.'); }
-    } catch { setAuthMsg('Freighter connection was cancelled. A wallet is never required to use Vigil.'); }
+      else { setWalletInput(address); localStorage.setItem('vigil-wallet-label', address); setAuthMsg('Wallet connected: ' + shortAddr(address) + '. It only labels you — Vigil never asks for keys, signs, or moves funds.'); }
+      return true;
+    } catch { setAuthMsg('Freighter connection was cancelled. A wallet is never required to use Vigil.'); return false; }
   }
   const [flags, setFlags] = useState<any>(null); const [watchTarget, setWatchTarget] = useState(''); const [flagMsg, setFlagMsg] = useState(''); const [followSrc, setFollowSrc] = useState(''); const [dForm,setDForm]=useState({channel:'discord',target:'',pool:'*',minSeverity:'high',botToken:''}); const [dSub,setDSub]=useState<any>(null);
   async function loadFlags(){ try{ const r=await fetch('/api/flags'); setFlags(await r.json()); }catch{} }
@@ -393,6 +396,28 @@ export default function Page() {
     const r=await fetch('/api/flags/watch',{method:'POST',headers:{'content-type':'application/json',...authHeaders()},body:JSON.stringify({target:watchTarget})});
     const j=await r.json(); setFlagMsg(j.error||`Watching ${j.subscribed.target}. ${j.delivery}`); await loadFlags(); if(tokenRef.current) loadAccount(tokenRef.current); }
 
+  function enterApp(mode: string) {
+    localStorage.setItem('vigil-entered', mode);
+    setEntryMode(mode); setEntered(true); setView('overview');
+    // Spotlight walkthrough only after entry, first time only.
+    if (!localStorage.getItem('vigil-tour-seen')) setTimeout(() => setTour(0), 80);
+    window.scrollTo({ top: 0 });
+  }
+  async function enterWithWallet() {
+    if (walletInput.trim()) {
+      const a = walletInput.trim();
+      if (!/^G[A-Z2-7]{55}$/.test(a)) { setAuthMsg('That does not look like a Stellar address (G…, 56 characters). Check it, or continue as guest.'); return; }
+      localStorage.setItem('vigil-wallet-label', a);
+      setAuthMsg('Wallet saved as your label: ' + shortAddr(a) + '.');
+      enterApp('wallet'); return;
+    }
+    if (await connectFreighter()) enterApp('wallet');
+  }
+  async function enterWithEmail() {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authEmail.trim())) { setAuthMsg('Enter your email first. We send a sign-in link — no password.'); return; }
+    await sendMagicLink();
+  }
+
   async function loadLive() {
     setBusy('live'); setErr(''); setStage(0);
     try {
@@ -409,10 +434,18 @@ export default function Page() {
     return () => clearInterval(t);
   }, [busy]);
   useEffect(() => {
-    // New visitor: introduction opens immediately, once. No standalone page.
-    if (!localStorage.getItem('vigil-tour-seen') && !window.location.hash.includes('access_token')) { setView('overview'); setTour(0); }
+    // Public landing first. App pages appear only after the visitor chooses
+    // how to enter (email, wallet, or guest) — or returns already entered,
+    // signs in from a magic link, or follows a deep link to a view.
     const v = new URLSearchParams(window.location.search).get('view');
-    if (v && ['overview','assess','results','investigations','flags','verify','reports','evidence'].includes(v)) setView(v as View);
+    const deepLink = v && ['overview','assess','results','investigations','flags','verify','reports','evidence'].includes(v);
+    const returning = localStorage.getItem('vigil-entered') || localStorage.getItem('vigil-session')
+      || window.location.hash.includes('access_token') || deepLink;
+    if (returning) {
+      setEntered(true); setEntryMode(localStorage.getItem('vigil-entered') || 'returning');
+      if (!localStorage.getItem('vigil-tour-seen') && !window.location.hash.includes('access_token')) { setView('overview'); setTour(0); }
+    }
+    if (deepLink) setView(v as View);
     loadLive();
     fetch('/api/replay').then(r => r.json()).then(setReplay).catch(() => {});
     fetch('/api/reports').then(r => r.json()).then(setReports).catch(() => {});
@@ -567,6 +600,134 @@ export default function Page() {
   })() : '';
 
   const conditionalWording = d && b.verdict !== 'PASS' ? `Vigil identified a conditional configuration exposure in Blend's ${d.focus.pool} pool. If borrowing resumes and the concentrated USTRY ask liquidity withdraws, the model estimates approximately ${$(d.headline.netExtractionUsd)} in potential net extraction before unverified ${d.borrowAsset?.asset || 'borrowed-asset'} exit costs. The pool is currently ${d.focus.statusLabel}, so this is not a claim of an active exploit. Vigil identifies the exposure at the configuration level and tests safeguards before borrowing can resume. If the configuration changes, the pool unfreezes, or liquidity improves, Vigil reassesses from fresh live data — this finding is not hardcoded.` : '';
+
+  if (!entered) {
+    const entryChooser = (
+      <div className="entry-card" aria-label="Choose how to enter Vigil">
+        <p className="eyebrow">Enter Vigil</p>
+        <h2>Choose how you want to start.</h2>
+        <p className="entry-sub">Create an account, sign in, connect a wallet — or look around as guest. Nothing here needs a wallet, and Vigil never asks for keys.</p>
+        <label htmlFor="landing-email">Email — sign in or create account</label>
+        <div className="entry-row">
+          <input id="landing-email" type="email" value={authEmail} autoComplete="email"
+            onChange={e=>setAuthEmail(e.target.value)}
+            onKeyDown={e=>{if(e.key==='Enter')enterWithEmail();}}
+            placeholder="you@example.com" />
+          <button className="btn" onClick={enterWithEmail}>Email me a sign-in link</button>
+        </div>
+        <p className="entry-note">No password. The link signs you in and creates your account the first time. Your watchlist, delivery and flags then save across visits.</p>
+        <div className="entry-divider"><span>or</span></div>
+        <label htmlFor="landing-wallet">Stellar wallet — optional label only</label>
+        <div className="entry-row">
+          <input id="landing-wallet" value={walletInput} onChange={e=>setWalletInput(e.target.value)}
+            placeholder="Paste G… address, or leave empty for Freighter" />
+          <button className="btn ghost" onClick={enterWithWallet}>Connect wallet</button>
+        </div>
+        <p className="entry-note">A wallet only labels you. Vigil never signs and never moves funds.</p>
+        <div className="entry-divider"><span>or</span></div>
+        <button className="btn entry-guest" onClick={()=>enterApp('guest')}>Continue as guest →</button>
+        <p className="entry-note">Full clearance, flags and investigations. Nothing saved to an account.</p>
+        {authMsg && <p className="note" aria-live="polite">{authMsg}</p>}
+      </div>
+    );
+    return <div className="landing">
+      <header className="landing-nav">
+        <div className="brand-lockup"><div className="brand-mark"><ShieldMark /></div>
+          <div><div className="logo">VIGIL</div><div className="brand-caption">GET FLAGGED BEFORE IT BREAKS</div></div></div>
+        <nav className="landing-links" aria-label="Landing">
+          <a href="#problem">The problem</a><a href="#how">How it works</a>
+          <a href="#proof">Proof</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>
+        </nav>
+        <button className="btn small-btn" onClick={()=>document.getElementById('enter')?.scrollIntoView({behavior:'smooth'})}>Enter Vigil</button>
+      </header>
+
+      <section className="landing-hero">
+        <div className="landing-hero-copy">
+          <p className="eyebrow">Pre-resume · pre-change clearance for Stellar DeFi</p>
+          <h1>The pool did not break.<br />The configuration became drainable.<br /><span>Nobody told the operator.</span></h1>
+          <p className="landing-lede">A cap is raised. A collateral factor moves. A market maker quietly withdraws. Borrowing resumes — and the first person to notice is the attacker.</p>
+          <p className="landing-lede"><b>Vigil tells you before that moment.</b> Before you resume, unfreeze or change a pool, get clearance — or get flagged, wherever you are.</p>
+          <div className="landing-proofline">
+            {flags?.flags?.length>0 && <span><b>{flags.flags.length}</b> flags standing now</span>}
+            {flags?.scoreboard?.flagsRaised>0 && <span><b>{flags.scoreboard.flagsRaised}</b> flags raised and recorded</span>}
+            <span><b>Live</b> Stellar pools rechecked</span>
+            <span><b>Advisory only</b> — never enforcement</span>
+          </div>
+        </div>
+        <div id="enter">{entryChooser}</div>
+      </section>
+
+      <section className="landing-section" id="problem">
+        <p className="eyebrow">The problem</p>
+        <h2>Guards watch one input. Damage comes from connected parts.</h2>
+        <p className="landing-body">An oracle can be honest and still be cheap to move. Liquidity can look deep and still be one maker. A cap can be reasonable and still exceed what the market can actually pay out. Each part passes its own check. Together, they drain.</p>
+        <p className="landing-body">That is the moment operators fear: flipping borrowing back on without proof it is safe — or freezing a pool for months because nobody can prove it either way. Vigil exists for that decision.</p>
+        <div className="landing-grid three">
+          <div className="landing-tile"><b>Distance to danger</b><p>Every standing check with its current value, danger line and margin. No opaque score to trust blindly.</p></div>
+          <div className="landing-tile"><b>Blast radius</b><p>The connected parts a bad configuration reaches, and the money exposed at each step.</p></div>
+          <div className="landing-tile"><b>Exact action</b><p>Not “risk detected”. The parameter to change, the value to change it to, and what clears the flag.</p></div>
+        </div>
+      </section>
+
+      <section className="landing-section dark" id="how">
+        <p className="eyebrow">How Vigil works</p>
+        <h2>Watch. Get flagged. Sign off.</h2>
+        <div className="landing-grid three">
+          <div className="landing-tile"><span className="landing-step">1</span><b>Watch</b><p>Name a pool, protocol or contract. No wallet. Vigil maps the connected parts and keeps rechecking them live.</p></div>
+          <div className="landing-tile"><span className="landing-step">2</span><b>Get flagged</b><p>Material change only — admin, cap, factor, oracle, coverage, concentration. Delivered to Telegram, Discord, Slack, email, webhook, RSS or API. Wherever you already are.</p></div>
+          <div className="landing-tile"><span className="landing-step">3</span><b>Sign off</b><p>Clearance first, then one operator decision: act, accept, or escalate. Copy the packet to governance with the evidence attached.</p></div>
+        </div>
+        <p className="landing-body light">Vigil is advisory. It does not operate your pool, block transactions, or promise safety. It makes sure the person who must sign off sees the danger before the market does.</p>
+      </section>
+
+      <section className="landing-section" id="proof">
+        <p className="eyebrow">Proof, not promises</p>
+        <h2>Vigil grades its own flags in public.</h2>
+        <p className="landing-body">Every flag is fingerprint-committed when raised, then graded confirmed or false only after the outcome is known. Ungraded flags never count as hits. History starts now and is never backfilled.</p>
+        <div className="landing-grid three">
+          <div className="landing-tile"><b>{flags?.scoreboard?.flagsRaised>0 ? flags.scoreboard.flagsRaised+' raised' : 'Recorded when raised'}</b><p>Flags recorded by the recorder so far, each with evidence and what would clear it.</p></div>
+          <div className="landing-tile"><b>{flags?.scoreboard?.graded>0 ? flags.scoreboard.graded+' graded' : 'Graded after outcome'}</b><p>False-flag rate {flags?.scoreboard?.falseFlagRate==null ? 'not yet measurable — and Vigil says so instead of inventing one' : flags.scoreboard.falseFlagRate + '%'}.</p></div>
+          <div className="landing-tile"><b>Evidence receipts</b><p>Reports carry a fingerprint you can verify yourself, with a Soroban testnet record. Verify the evidence, do not trust the claim.</p></div>
+        </div>
+        <p className="landing-body">Live today across Blend, Soroswap, Aquarius and Stellar classic markets, with coverage labelled honestly where a protocol is absent or history is partial. Unknown is never shown as safe.</p>
+      </section>
+
+      <section className="landing-section" id="pricing">
+        <p className="eyebrow">Pricing hypothesis</p>
+        <h2>Free to check. Paid to never miss the change.</h2>
+        <div className="landing-grid three">
+          <div className="landing-tile"><b>Guest — free</b><p>Clearance checks, flags feed, investigations and evidence. No account, no wallet.</p></div>
+          <div className="landing-tile"><b>Operator — hypothesis</b><p>Per-pool monitoring with delivery wherever your team lives, sign-off packets and recorder history. Priced against one avoided freeze or reimbursement.</p></div>
+          <div className="landing-tile"><b>API / policy gate — hypothesis</b><p>Flags and clearance inside your own tooling, governance flow or agent. Contract pricing per integration.</p></div>
+        </div>
+        <p className="landing-body">No customers are claimed today. The hypothesis is simple: an operator who must sign off will pay for clearance and early warning. Vigil earns that by being right in public first.</p>
+      </section>
+
+      <section className="landing-section" id="faq">
+        <p className="eyebrow">Questions operators ask</p>
+        <h2>Before you enter</h2>
+        <Detail title="Do I need a wallet or an account?"><p className="small">No. Continue as guest and everything works. An email account only saves your watchlist, delivery and flags. A wallet only labels you — Vigil never asks for keys, signs, or moves funds.</p></Detail>
+        <Detail title="Does Vigil block attacks or secure my pool?"><p className="small">No. Vigil is advisory and earlier than a guard: it flags a drainable configuration before borrowing resumes or a change ships. Enforcement inside your contracts remains yours.</p></Detail>
+        <Detail title="What does “not cleared” mean?"><p className="small">At least one standing check is past its danger line on current live evidence. Vigil shows the value, the line, the margin, the money exposed and the exact change that clears it. You decide: act, accept, or escalate.</p></Detail>
+        <Detail title="Where do flags reach me?"><p className="small">In-app, Telegram, Discord, Slack, email, webhook, RSS and API — your choice, by pool and severity, with a test flag and delivery log. Some channels need the sender configured; Vigil labels that honestly instead of claiming delivery.</p></Detail>
+        <Detail title="What if Vigil cannot read something?"><p className="small">It says not known, with the reason. Unknown is never presented as safe, and partial coverage is labelled partial.</p></Detail>
+      </section>
+
+      <section className="landing-final">
+        <h2>Before you flip borrowing on,<br />know if it can be drained.</h2>
+        <p>Get clearance — or get flagged.</p>
+        <button className="btn landing-final-btn" onClick={()=>document.getElementById('enter')?.scrollIntoView({behavior:'smooth'})}>Choose how to enter →</button>
+      </section>
+      <footer className="landing-footer">
+        <span><b>VIGIL</b> · Get flagged before Stellar DeFi risk becomes reality.</span>
+        <span>Advisory only · Stellar testnet evidence · Mainnet read-only</span>
+      </footer>
+      <div className="landing-mobile-bar">
+        <button className="btn" onClick={()=>enterApp('guest')}>Continue as guest</button>
+        <button className="btn ghost" onClick={()=>document.getElementById('enter')?.scrollIntoView({behavior:'smooth'})}>Sign in / account</button>
+      </div>
+    </div>;
+  }
 
   return <div className="app-shell">
     <aside className="sidebar">
