@@ -20,7 +20,7 @@ if (mode === 'live') {
 const before = assess(market, config);
 const rec = recommend(market, config, before);
 const after = assess(market, rec.revised);
-const report = { product: 'Aegis preventive verification', methodVersion: METHOD_VERSION, mode, label,
+const report = { product: 'Vigil preventive verification', methodVersion: METHOD_VERSION, mode, label,
   proposedConfig: config, before, recommendations: rec.actions, revisedConfig: rec.revised, after,
   prevention: { attackerProfitBefore: before.metrics.attackerProfit, attackerProfitAfter: after.metrics.attackerProfit,
     coverageBefore: before.metrics.coverage, coverageAfter: after.metrics.coverage,
@@ -30,7 +30,7 @@ report.reportHashSha256 = crypto.createHash('sha256').update(canonical).digest('
 fs.writeFileSync(new URL('../report.json', import.meta.url), JSON.stringify(report, null, 2));
 
 const $ = n => '$' + Math.round(n).toLocaleString();
-console.log(`\nAEGIS — preventive collateral verification (${mode})\n${label}\n`);
+console.log(`\nVIGIL — preventive collateral verification (${mode})\n${label}\n`);
 for (const [name, r] of [['PROPOSED', before], ['REVISED ', after]]) {
   console.log(`${name} verdict ${r.verdict} | cap ${r.config.cap.toLocaleString()} c=${r.config.cFactor} oracle=${r.config.oracleType} guard=${r.config.guardType}`);
   console.log(`  honest borrow ${$(r.metrics.honestBorrow)} | attack extraction ${$(r.metrics.effectiveBorrow)} | attacker profit ${$(r.metrics.attackerProfit)} | coverage ${r.metrics.coverage.toFixed(2)}x | liquidation shortfall ${$(r.metrics.liquidationShortfall)}`);
