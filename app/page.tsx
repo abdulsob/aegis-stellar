@@ -603,170 +603,83 @@ export default function Page() {
           </div>
         </div></div>}
       <main>
-      {view === 'overview' && <section>
-        <div className="flag-strip">
-          <div><p className="eyebrow">Get flagged · walletless</p>
-          <h2>Get flagged before Stellar DeFi risk becomes reality.</h2>
-          <p className="small">For the pool operator, asset issuer or risk team who must act before borrowing resumes or a configuration turns dangerous. Material changes only. {flags?.flags?.length ? `${flags.flags.length} flag(s) in the feed.` : 'No flags yet — watch a target or run a recheck.'}</p></div>
+      {view === 'overview' && <section className="home">
+        <div className="flag-strip home-hero">
+          <div>
+            <p className="eyebrow">Get flagged · walletless</p>
+            <h2>Get flagged before Stellar DeFi risk becomes reality.</h2>
+            <p className="small">Watch a pool, protocol or contract.</p>
+            <p className="small">Vigil rechecks it and flags material changes only.</p>
+          </div>
           <div className="flag-strip-actions">
             <div className="inv-row"><label className="sr-only" htmlFor="home-watch">Watch target</label>
             <input id="home-watch" value={watchTarget} onChange={e=>setWatchTarget(e.target.value)} placeholder="Pool, protocol or contract (C…)" />
             <button className="btn" onClick={subscribe}>Watch — get flagged</button></div>
-            <div className="actions"><button className="btn ghost" onClick={()=>setView('flags')}>Open flags feed →</button>
-            <button className="btn ghost" onClick={()=>runRecheck(false)} disabled={busy==='recheck'}>{busy==='recheck'?'Rechecking…':'Recheck now'}</button><button className="btn ghost" onClick={()=>setTour(0)}>Walkthrough</button></div>
             {flagMsg&&<p className="note" aria-live="polite">{flagMsg}</p>}
-          </div>
-          <div className="live-journey" aria-label="Vigil live journey">
-            <div className="journey-step"><span>1 · LIVE POOLS</span><b>{d ? `${d.pools.length} Blend pools verified live` : 'Discovering pools…'}</b><small>{d ? d.pools.map((x:any)=>x.name).join(' · ') : 'Stellar testnet, walletless'}</small></div>
-            <div className="journey-arrow">→</div>
-            <div className="journey-step"><span>2 · LIVE CHECK</span><b>{busy==='live' ? STAGES[stage] : d ? `${d.focus.pool} checked ${fmtDate(d.fetchedAt)}` : 'Check running…'}</b><small>Oracle vs executable liquidity · bug-hunt checks</small></div>
-            <div className="journey-arrow">→</div>
-            <div className="journey-step flag-step"><span>3 · FLAG</span><b>{d ? `${displayVerdict} — ${d.focus.pool} ${d.focus.statusLabel}` : 'Flag pending live check'}</b><small>{d ? `Potential net ${$(d.headline.netExtractionUsd)} before unverified exit costs · conditional, not active exploit` : ''}</small></div>
-            <div className="journey-arrow">→</div>
-            <div className="journey-step"><span>4 · ACTION PACKET</span><b>{flags?.flags?.[0]?.packet?.recommendedChange || 'Keep borrowing frozen until safeguards pass; test cap halved and coverage ≥2.00×'}</b><small>Exact parameter change, simulated before/after in Verification</small></div>
-            <div className="journey-arrow">→</div>
-            <div className="journey-step"><span>5 · EVIDENCE RECEIPT</span><b>{d?.reportId || 'Report hash on assessment'}</b><small>Testnet evidence registry · verify in Evidence</small></div>
-          </div>
-          <div className="proof-strip small-proof" aria-label="Live proof">
-            {!!flags?.proof?.poolsWatched&&<span><b>{flags.proof.poolsWatched}</b> pools watched</span>}
-            {!!flags?.proof?.targetsChecked&&<span><b>{flags.proof.targetsChecked}</b> targets checked</span>}
-            {!!flags?.proof?.flagsStanding&&<span><b>{flags.proof.flagsStanding}</b> flags standing</span>}
-            {!!flags?.proof?.receipts&&<span><b>{flags.proof.receipts}</b> hash receipts</span>}
-            <span>Last recheck <b>{flags?.proof?.lastRecheck ? fmtDate(flags.proof.lastRecheck) : 'not yet'}</b></span>
+            <div className="actions">
+              <button className="btn ghost" onClick={()=>setView('flags')}>Flags feed</button>
+              <button className="btn ghost" onClick={()=>setView('investigations')}>Investigate</button>
+              <button className="btn ghost" onClick={()=>setTour(0)}>Walkthrough</button>
+            </div>
           </div>
         </div>
 
-        {d?.distinctive
-          ? <DistinctivePanel data={d.distinctive} anchor="distinctive-home" />
-          : !err && <div className="card distinctive" id="distinctive-home">
-              <p className="eyebrow">Distinctive · configuration flight recorder</p>
-              <h2>Distance to danger, blast radius, what changed — before guards must block</h2>
-              <p className="sub">Reading the live Orbit snapshot: distance to danger per standing check, the blast radius across connected parts, the what-changed timeline, and the operator sign-off packet.</p>
-            </div>}
-        <div className="card judges-card">
-          <p className="eyebrow">Judges start here · 60 seconds · no wallet, no account</p>
-          <h2>See Vigil flag, act and prove it</h2>
-          <ol className="judge-steps">
-            <li><b>0:00 Walkthrough</b><span>What Vigil does, in five short steps.</span><button className="btn ghost small-btn" onClick={()=>setTour(0)}>Open</button></li>
-            <li><b>0:15 Live flag</b><span>Standing flags, money at risk, exact action packet.</span><button className="btn ghost small-btn" onClick={()=>setView('flags')}>Open flags</button></li>
-            <li><b>0:30 Recheck live</b><span>Recheck watched pools now; material changes flag.</span><button className="btn ghost small-btn" onClick={()=>runRecheck(false)} disabled={busy==='recheck'}>{busy==='recheck'?'Rechecking…':'Recheck'}</button></li>
-            <li><b>0:45 Get flagged your way</b><span>Webhook, Discord, Slack, Telegram, email, RSS, API or MCP for agents.</span><button className="btn ghost small-btn" onClick={()=>setView('flags')}>Choose channel</button></li>
-            <li><b>0:60 Evidence</b><span>Verify the recorded fingerprint yourself.</span><button className="btn ghost small-btn" onClick={()=>setView('evidence')}>Verify</button></li>
-          </ol>
-          <p className="small"><b>Named user:</b> the Blend pool operator, asset issuer or risk team deciding whether to accept, resume or unfreeze a configuration. <b>Money outcome:</b> get flagged before a damaging configuration can be used, with the exact change to test.</p>
+        <div className="home-grid">
+          <div className="card home-card">
+            <p className="eyebrow">Live now</p>
+            <h2>{d ? `${d.pools.length} Blend pools checked live` : 'Checking live pools…'}</h2>
+            <p className="small">{d ? d.pools.map((x:any)=>x.name).join(' · ') : 'Stellar Testnet, walletless.'}</p>
+            <p className="small">{flags?.proof?.lastRecheck ? `Last recheck ${fmtDate(flags.proof.lastRecheck)}.` : 'Rechecks run on schedule.'}</p>
+            <div className="actions"><button className="btn ghost" onClick={()=>runRecheck(false)} disabled={busy==='recheck'}>{busy==='recheck'?'Rechecking…':'Recheck now'}</button></div>
+          </div>
+
+          <div className="card home-card">
+            <p className="eyebrow">Flags</p>
+            <h2>{flags?.flags?.length ? `${flags.flags.length} standing flag${flags.flags.length===1?'':'s'}` : 'No standing flags'}</h2>
+            <p className="small">Material changes only.</p>
+            <p className="small">Each flag carries the money at risk, the exact action, and the evidence.</p>
+            <div className="actions"><button className="btn ghost" onClick={()=>setView('flags')}>Open flags →</button></div>
+          </div>
+
+          <div className="card home-card">
+            <p className="eyebrow">Your account</p>
+            <h2>{account ? 'Saved to your account' : 'No account needed'}</h2>
+            <p className="small">{account ? `${account.watchlist?.length||0} watching · ${account.subscriptions?.length||0} delivery · ${account.flags?.length||0} flags` : 'Sign in with email to save your watchlist and delivery.'}</p>
+            <p className="small">Get flags by Telegram, Discord, Slack, email, webhook, RSS or API.</p>
+            <div className="actions">
+              <button className="btn ghost" onClick={()=>setShowAccount(true)}>{account ? 'Your account' : 'Sign in / create account'}</button>
+              <button className="btn ghost" onClick={()=>setView('flags')}>Delivery</button>
+            </div>
+          </div>
         </div>
+
         <div className="card">
-          <h2>Real, simulated, not yet — plainly</h2>
-          <div className="scroll"><table><thead><tr><th>Real and live</th><th>Simulated, labelled</th><th>Not yet / not claimed</th></tr></thead>
-          <tbody><tr><td>Pools, prices, liquidity, admin state and flags read live; standing flags and scoreboard; delivery subscriptions; evidence fingerprint recorded on Stellar Testnet.</td>
-          <td>Attacker profit, potential net extraction and safeguard before/after. Potential net is before unverified exit costs; a frozen pool is conditional, not an active exploit.</td>
-          <td>Vigil does not block transactions. Telegram and email sending switch on when Vigil's sender is configured. Complete mainnet history and mainnet LP concentration are not claimed. Scoreboard grading starts from flags raised now.</td></tr></tbody></table></div>
-          <p className="small"><b>Enforcement boundary:</b> some tools guard one price input or block one transaction inside a pool. Vigil is different: it watches the whole connected configuration across protocols and flags earlier, with an action packet for the operator. Advisory and verification only — never prevention, never universal safety.</p>
-          <Detail title="How Vigil maps to Stellar Hacks: Full Orbit"><p className="small">Blend pools and collateral configurations · Reflector and other price sources checked against executable liquidity · Soroban Testnet evidence registry · agent-ready MCP flag feed at <code>/api/mcp</code> plus API and RSS · walletless first, optional email account and Freighter label. Built during the submission period; Orbit and YieldBlox are labelled historical specimens, not the product.</p></Detail>
+          <p className="eyebrow">How Vigil works</p>
+          <h2>Watch. Get flagged. Act.</h2>
+          <ol className="judge-steps">
+            <li><b>1 · Watch</b><span>Add a pool, protocol or contract. No wallet or account needed.</span></li>
+            <li><b>2 · Get flagged</b><span>Vigil rechecks on schedule and flags material changes only, wherever you want them.</span></li>
+            <li><b>3 · Act</b><span>Each flag carries the money at risk, the exact action to test, and evidence you can verify.</span></li>
+          </ol>
+          <p className="small">Advisory and verification only. Vigil does not block transactions and never calls unknown safe.</p>
         </div>
         <div className="card investigate-card">
-          <p className="eyebrow">How Vigil earns the flag</p>
-          <h2>Investigate anything on Stellar DeFi</h2>
-          <p className="small">Search or paste a contract (C…). Unknown is never called safe.</p>
+          <p className="eyebrow">Investigate</p>
+          <h2>Search Stellar DeFi</h2>
+          <p className="small">Search a protocol or pool, or paste a contract.</p>
+          <p className="small">Unknown is never called safe.</p>
           <div className="inv-row">
             <label className="sr-only" htmlFor="inv-query">Investigation search</label>
-            <input id="inv-query" value={invQuery} onChange={e=>setInvQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')runInvestigate();}} placeholder="Blend Orbit pool · Soroswap · paste contract address · is this oracle supported by liquidity?" />
+            <input id="inv-query" value={invQuery} onChange={e=>setInvQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')runInvestigate();}} placeholder="Blend · Soroswap · Aquarius · paste contract (C…)" />
             <button className="btn" onClick={()=>runInvestigate()} disabled={busy==='investigate'}>{busy==='investigate'?'Investigating…':'Investigate'}</button>
-          </div>
-          <div className="inv-chips">
-            {['Find Blend lending pools','Orbit pool','Soroswap','Aquarius','Phoenix'].map(c=><button key={c} className="btn ghost small-btn" onClick={()=>{setInvQuery(c);runInvestigate(c);}}>{c}</button>)}
-            <button className="btn ghost small-btn" onClick={()=>setView('assess')}>Check any protocol / issuer →</button>
           </div>
           {invErr&&<p className="note" role="alert">{invErr}</p>}
           {inv&&<div className="inv-result" aria-live="polite">
-            {inv.contract&&<><h3>{inv.contract.classification}</h3>
-              <p className="small"><code className="hash">{inv.contract.address}</code></p>
-              <p>Exists on Stellar Testnet: <b>{inv.contract.exists?'yes, verified live':'not found / unreadable'}</b>{inv.contract.wasmHash&&<> · Wasm hash <code className="hash">{inv.contract.wasmHash.slice(0,16)}…</code></>}</p>
-              <p className="small">{inv.contract.capability}</p></>}
-            {inv.pools?.length>0&&<><h3>Pools found</h3>{inv.pools.map((x:any)=><p key={x.id}><b>{x.name}</b> <span className="small">{x.label} · <code className="hash">{x.id.slice(0,10)}…</code></span> <button className="btn ghost small-btn" onClick={()=>runInvestigate(x.id)}>Investigate</button></p>)}</>}
-            {inv.protocols?.length>0&&<><h3>Protocols</h3>{inv.protocols.map((x:any)=><p key={x.name}><b>{x.name}</b> <span className="small">{x.type} · {x.label}</span></p>)}</>}
-            {inv.assets?.length>0&&<><h3>Assets found</h3>{inv.assets.map((x:any,i:number)=><p key={i}><b>{x.code}</b> <span className="small">issuer <code className="hash">{x.issuer?.slice(0,10)}…</code></span></p>)}</>}
-            {inv.assessment&&<p><b>Assessment:</b> {inv.assessment.focus?.pool} · verdict {inv.assessment.before?.verdict} · potential net {$(inv.assessment.headline?.netExtractionUsd)} before unverified exit costs · {inv.assessment.currentExploitability||''}</p>}
-            {inv.ammPools?.length>0&&<><h3>Stellar liquidity pools found live</h3>{inv.ammPools.slice(0,5).map((x:any)=><p key={x.id}><b>{x.reserves.map((r:any)=>r.asset).join(' / ')}</b> <span className="small">fee {x.feeBp}bp · {x.totalTrustlines} holders</span> <button className="btn ghost small-btn" onClick={()=>runInvestigate(x.id)}>Investigate pool</button></p>)}</>}
-            {inv.presence&&<><h3>Testnet protocol presence, verified live</h3>
-              <p><b>Blend:</b> <span className="small">{inv.presence.blend?.poolDetails?inv.presence.blend.poolDetails.map((x:any)=>`${x.name||x.id.slice(0,8)} (${x.verifiedLive?'checked live':'could not be read'})`).join(' · '):'Could not be read live right now.'}</span></p>
-              <p><b>Soroswap:</b> <span className="small">{inv.presence.soroswap?.totalPairs!=null?`${inv.presence.soroswap.totalPairs} pairs found live` : 'Could not be read live right now.'} {inv.presence.soroswap?.sampledPairs?.map((x:any)=><button key={x.id} className="btn ghost small-btn" onClick={()=>runInvestigate(x.id)}>{x.name||x.id.slice(0,8)}</button>)}</span></p>
-              <p><b>Aquarius:</b> <span className="small">{inv.presence.aquarius?.contractName ? 'found live' : 'Could not be read live right now.'} · sample pools: {inv.presence.aquarius?.samplePair?.pools?.length??0} {inv.presence.aquarius?.samplePair?.pools?.slice(0,3).map((id:string)=><button key={id} className="btn ghost small-btn" onClick={()=>runInvestigate(id)}>{id.slice(0,8)}…</button>)}</span></p>
-              <p><b>Phoenix:</b> <span className="small">Not present on Stellar Testnet yet, so Vigil does not claim to check it.</span></p></>}
-            {inv.pool&&<><h3>{inv.pool.name||inv.contract?.classification}</h3><p className="small">{supportLabel(inv.pool.supportLevel)} · reserves {(inv.pool.reserves||[]).join(' / ')}</p>{inv.pool.findings?.map((f:string,i:number)=><p key={i}>{f}</p>)}</>}
-            {inv.kind==='amm-pool'&&<><h3>{inv.classification}</h3><p className="small">{supportLabel(inv.supportLevel)}</p>{inv.findings.map((f:string,i:number)=><p key={i}>{f}</p>)}</>}
-            {(inv.hunt||inv.assessment?.hunt||inv.pool?.hunt)&&<HuntPanel hunt={inv.hunt||inv.assessment?.hunt||inv.pool?.hunt} title="Bug hunt: connected parts and overlooked configurations" />}
-            {inv.next&&<p className="small">{inv.next}</p>}
-            <div className="inv-row">
-              <label className="sr-only" htmlFor="follow-q">Follow-up question</label>
-              <input id="follow-q" value={followQ} onChange={e=>setFollowQ(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')runFollow();}} placeholder="Follow up: is it exploitable today? what safeguards? evidence?" />
-              <button className="btn ghost" onClick={runFollow}>Ask</button>
-            </div>
-            {followA&&<><p className="note" style={{whiteSpace:'pre-wrap'}}>{followA}</p></>}
-            <Detail title="What Vigil can check today"><p className="small">Blend in full · Soroswap and Aquarius on Testnet · Stellar liquidity pools · any configuration you enter · unknown contracts (existence and code only). Phoenix is not on Testnet yet. What Vigil cannot check yet is labelled, never guessed.</p></Detail>
+            <p><b>Investigation ready.</b></p>
+            <p className="small">Open Investigations for the full result, evidence and follow-ups.</p>
+            <div className="actions"><button className="btn ghost" onClick={()=>setView('investigations')}>Open investigation →</button></div>
           </div>}
         </div>
-        {liveGate}
-        {d && <>
-          <div className="proof-hero">
-            <div>
-              <p className="eyebrow">Stellar Testnet · walletless · material changes only</p>
-              <h1>Get flagged<span className="accent-line">before Stellar DeFi risk becomes reality.</span></h1>
-              <p className="hero-lede">Vigil watches for you, flags what could break, proves it. Advisory only.</p>
-              <p className="hero-proof-line">Live assessment · {fmtDate(d.fetchedAt)} · no wallet, no account.</p>
-              <div className="actions">
-                <button className="btn" onClick={() => setView('flags')}>Get flagged — watch a pool →</button>
-                <button className="btn ghost" onClick={() => setView('investigations')}>See why: the finding</button>
-                <button className="btn ghost" onClick={loadLive} disabled={busy === 'live'}>{busy === 'live' ? STAGES[stage] : 'Run live assessment again'}</button>
-              </div>
-            </div>
-            <div className="proof-card">
-              <div className="proof-inner">
-                <div className="proof-head"><h2>Live assessment · {d.protocol}</h2><span className={`verdict ${displayVerdict}`}>{displayVerdict}</span></div>
-                {poolFrozen && b.verdict !== 'PASS' && <div className="condition-banner"><span className="condition-pill">POOL FROZEN</span><div><b>Conditional configuration exposure</b><p>Borrowing is currently unavailable. This is not an active-exploit finding.</p></div></div>}
-                <p className="small pairlabel">POTENTIAL NET EXTRACTION · SIMULATED · CONDITIONAL ON BORROWING RESUMING{poolFrozen ? ' · POOL CURRENTLY FROZEN' : ''}</p>
-                <div className="hero-number">{$(d.headline.netExtractionUsd)}</div>
-                <p className="hero-sub">After surrendered collateral, before unverified {d.borrowAsset?.asset || 'borrowed-asset'} exit costs. {poolFrozen ? 'Not an active exploit: borrowing is currently unavailable.' : 'Simulated consequence, not realised loss.'}</p>
-                <div className="stat-grid">
-                  <div className="stat-tile"><b>{$(d.headline.costToMoveOracleUsd)}</b><span>Sustain cost, simulated</span></div>
-                  <div className="stat-tile"><b className="red">{$(d.headline.borrowableAtInflatedPriceUsd)}</b><span>Gross extractable, simulated</span></div>
-                  <div className="stat-tile"><b>{$(d.headline.availableBorrowingLiquidityUsd)}</b><span>Borrowing liquidity (caps gross)</span></div>
-                  <div className="stat-tile"><b>{price(d.focus.oraclePrice)}</b><span>USTRY oracle</span></div>
-                  <div className="stat-tile"><b>{d.focus.cFactor}</b><span>Collateral factor</span></div>
-                  <div className="stat-tile"><b>{d.focus.supplyCap.toLocaleString('en-GB')}</b><span>Supply cap</span></div>
-                </div>
-                <ExposureScale cost={d.headline.costToMoveOracleUsd} gross={d.headline.borrowableAtInflatedPriceUsd} net={d.headline.netExtractionUsd} />
-              </div>
-              <div className="proof-foot">
-                <button onClick={() => setView('results')}>See the full assessment ↗</button>
-                <button onClick={() => setView('evidence')}>Verify the evidence ↗</button>
-              </div>
-            </div>
-          </div>
-          <div className="card">
-            <p className="sub">Focus Vigil found itself: <b>{d.focus.pool}</b> · <b>{d.focus.statusLabel}</b>.</p>
-            <Detail title="How the sustaining cost is estimated"><p className="small">A floor estimate from repeated self-trades in each price window at a labelled 0.5% cost rate. It excludes the capital needed to clear the ask book ({$(d.headline.askClearingCostUsd)} of asks sit below the target price) and to acquire collateral. This pair alone does not decide the verdict.</p></Detail>
-            <p className="note">{conditionalWording || d.currentExploitability}</p>
-            <p><b>Should this configuration be accepted?</b> {b.policyVerdict}</p>
-            <p className="small">{b.verdictMeaning}</p>
-          </div>
-          <div className="card"><div className="cardhead"><h2>Discovered Blend pools</h2><span className="tag obs">OBSERVED LIVE</span></div>
-            <p className="small">Last check {fmtDate(d.fetchedAt)} · {d.pools.length} pools discovered and verified live.</p>
-            <div className="scroll"><table><thead><tr><th>Pool</th><th>Status</th><th className="num">Reserves</th><th className="num">USTRY c-factor</th><th>Verification</th></tr></thead>
-            <tbody>{d.pools.map((p: any) => { const u = p.reserves?.find((r: any) => r.asset === 'USTRY');
-              return <tr key={p.id} className={p.name===d.focus.pool?'pool-row-focus':''}>
-                <td><b>{p.name}</b>{p.name===d.focus.pool && <span className="small block">focus condition</span>}</td>
-                <td>{p.statusLabel ? <StatusChip label={p.statusLabel} /> : <span className="small">status unavailable</span>}</td>
-                <td className="num">{p.reserves?.length ?? '—'}</td>
-                <td className="num">{u ? u.cFactor : '—'}</td>
-                <td className="small">{p.verifiedLive ? 'Checked live' : 'Could not be read live'}</td>
-              </tr>; })}</tbody></table></div>
-            <Detail title="How these pools were found"><p className="small">Pools are discovered and checked live on Stellar. Anything Vigil cannot read is labelled, not guessed.</p></Detail></div>
-          <div className="card"><div className="cardhead"><h2>Check any Stellar protocol, pool or asset</h2><span className="tag obs">LIVE MARKET</span></div>
-            <p className="sub">Any Stellar protocol, pool operator or asset issuer can check a setup now against the live market. Values you enter are labelled as yours; market data is seen live.</p>
-            <div className="actions"><button className="btn" onClick={() => setView('assess')}>Check your protocol or asset →</button></div></div>
-          <NextStep text="Next: the finding Vigil ranked first" onClick={() => setView('investigations')} />
-        </>}
       </section>}
 
       {view === 'assess' && <section><h1>New Assessment</h1>
