@@ -8,7 +8,7 @@ test('action packet exact cap change + hash stable',()=>{const p=actionPacket(fl
 test('baseline needs peers',()=>{assert.equal(baselinePercentile({target:'A',coverage:1},{}).percentile,null);
  assert.equal(baselinePercentile({target:'A',coverage:3},{B:{target:'B',coverage:1},C:{target:'C',coverage:2}}).percentile,100);});
 test('webhook https only + delivery logged',async()=>{resetScoreboardForTests();
- assert.throws(()=>subscribeWebhook('http://x.example/hook'));
- subscribeWebhook('https://hooks.example.com/vigil','Orbit');
+ await assert.rejects(()=>subscribeWebhook('http://x.example/hook'));
+ await subscribeWebhook('https://hooks.example.com/vigil','Orbit');
  const attempts=await deliverFlags([flag], async()=>({ok:true,status:200}));
  assert.equal(attempts.length,1);assert.equal(attempts[0].ok,true);});
