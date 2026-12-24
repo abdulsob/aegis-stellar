@@ -296,3 +296,13 @@ footer{line-height:1.75}
 @media(max-width:900px){.form-card{row-gap:8px}.form-card label{margin:18px 0 0}}
 
 .help-btn{width:32px;height:32px;border-radius:50%;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer;font-size:14px;line-height:1}.help-btn:hover{color:var(--accent);border-color:var(--accent)}
+
+/* Spotlight walkthrough: cards click through the actual UI */
+.spot-tour{position:fixed;inset:0;z-index:70}
+.spot-ring{position:fixed;border:3px solid #f5b84c;border-radius:18px;box-shadow:0 0 0 9999px rgba(5,10,35,.68);pointer-events:none;transition:top .35s ease,left .35s ease,width .35s ease,height .35s ease}
+.spot-card{position:fixed;background:#fff;border-radius:20px;padding:26px;box-shadow:0 30px 80px rgba(0,0,0,.4);max-height:calc(100vh - 32px);overflow:auto}
+.spot-card h2{font-size:25px;letter-spacing:-.03em;margin:8px 0 10px}
+.spot-card .sub{line-height:1.7}
+.spot-card .actions{margin-top:18px}
+@media(max-width:640px){.spot-card{left:12px;right:12px;bottom:12px;top:auto;width:auto;padding:22px 20px}.spot-card h2{font-size:22px}.spot-card .actions .btn{flex:1 1 auto}}
+@media(prefers-reduced-motion:reduce){.spot-ring{transition:none}}

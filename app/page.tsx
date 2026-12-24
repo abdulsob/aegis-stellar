@@ -263,7 +263,7 @@ function DistinctivePanel({ data, anchor }: { data: any; anchor: string }) {
     </ol>
     <p className="small">{changed.baselineNote} {changed.method}</p></Detail>
 
-    <h3 className="dist-h">Operator sign-off — act, accept, or escalate</h3>
+    <div data-tour="clearance"><h3 className="dist-h">Operator sign-off — act, accept, or escalate</h3>
     <p className="small">{packet.title}. Tick a decision and the checklist, then copy or download the packet for governance. {doneCount}/{totalCount} checklist items ticked.</p>
     <div className="signoff-decisions" role="radiogroup" aria-label="Operator decision">
       {packet.decisions.map((d: any) => <label key={d.id} className="signoff-item">
@@ -282,7 +282,7 @@ function DistinctivePanel({ data, anchor }: { data: any; anchor: string }) {
         {copied ? 'Packet copied' : 'Copy sign-off packet'}</button>
       <button className="btn ghost" onClick={downloadPacket}>Download packet (.md)</button>
       <a className="btn ghost" href="/api/distinctive" target="_blank" rel="noreferrer">Distinctive API JSON</a>
-    </div>
+    </div></div>
   </div>;
 }
 
@@ -318,7 +318,17 @@ export default function Page() {
   const [gErr, setGErr] = useState('');
   const [invQuery,setInvQuery]=useState(''); const [inv,setInv]=useState<any>(null); const [invErr,setInvErr]=useState(''); const [followQ,setFollowQ]=useState(''); const [followA,setFollowA]=useState('');
   const prefilled = useRef(false);
-  const [tour, setTour] = useState(-1); const closeTour = () => { localStorage.setItem('vigil-tour-seen', '1'); setTour(-1); }; const TOUR=[['Before you change it, get clearance','Resuming, unfreezing, listing collateral, raising a cap or changing a price source? Vigil checks the whole configuration first — or flags why not.'],['Watch walletless','Add a pool, protocol or contract. No wallet or account needed. Vigil rechecks and flags material changes only.'],['Operator sign-off','Every flag ends in one decision: act, accept the risk, or escalate. Copy or download the packet for governance.'],['Evidence you can verify','Distance to danger, blast radius and what changed sit behind the decision, with a fingerprint recorded on Soroban testnet.'],['Get flagged wherever you are','In-app, webhook, Discord, Slack, Telegram, email, RSS, API or MCP. Sign in with email only to save your watchlist and delivery.']];
+  const [tour, setTour] = useState(-1);
+  const [tourRect, setTourRect] = useState<any>(null);
+  const TOUR = [
+    { view: 'overview' as View, target: '[data-tour="watch"]', title: 'Watch this pool', body: 'Type a pool, protocol or contract here. No wallet. No account. Vigil keeps checking it for you.' },
+    { view: 'overview' as View, target: '[data-tour="flags"]', title: 'Flags stand here', body: 'When something material changes, the flag stands here with the money at risk and the exact action. Nothing is hidden.' },
+    { view: 'flags' as View, target: '[data-tour="clearance"]', title: 'Clearance, then sign off', body: 'Before you resume, unfreeze or change a pool, Vigil says cleared or not cleared. You decide: act, accept, or escalate.' },
+    { view: 'flags' as View, target: '[data-tour="delivery"]', title: 'Get flagged wherever you are', body: 'Choose Discord, Slack, Telegram, email, webhook or RSS. Send a test flag first, so you know it reaches you.' },
+    { view: 'overview' as View, target: '[data-tour="account"]', title: 'Account only to save', body: 'Sign in with email only if you want your watchlist and delivery saved. Wallet is optional. Vigil works without both.' },
+  ];
+  const closeTour = (nextView: View = 'overview') => { localStorage.setItem('vigil-tour-seen', '1'); setTour(-1); setTourRect(null); setView(nextView); };
+  const goTour = (i: number) => { setTourRect(null); setView(TOUR[i].view); setTour(i); };
   const [account, setAccount] = useState<any>(null); const [showAccount, setShowAccount] = useState(false);
   const [authEmail, setAuthEmail] = useState(''); const [authMsg, setAuthMsg] = useState('');
   const [walletInput, setWalletInput] = useState(''); const tokenRef = useRef('');
@@ -400,7 +410,7 @@ export default function Page() {
   }, [busy]);
   useEffect(() => {
     // New visitor: introduction opens immediately, once. No standalone page.
-    if (!localStorage.getItem('vigil-tour-seen') && !window.location.hash.includes('access_token')) setTour(0);
+    if (!localStorage.getItem('vigil-tour-seen') && !window.location.hash.includes('access_token')) { setView('overview'); setTour(0); }
     const v = new URLSearchParams(window.location.search).get('view');
     if (v && ['overview','assess','results','investigations','flags','verify','reports','evidence'].includes(v)) setView(v as View);
     loadLive();
@@ -427,6 +437,38 @@ export default function Page() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, live]);
+  // Spotlight walkthrough: highlight the actual element, card beside it.
+  useEffect(() => {
+    if (tour < 0) return;
+    let alive = true;
+    const measure = (scroll = false) => {
+      const el = document.querySelector(TOUR[tour].target) as HTMLElement | null;
+      if (!el || !alive) return;
+      if (scroll) {
+        const tall = el.getBoundingClientRect().height > window.innerHeight - 650;
+        if (tall) window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 90, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        else el.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }
+      const r = el.getBoundingClientRect();
+      setTourRect({ top: r.top, left: r.left, width: r.width, height: r.height, vw: window.innerWidth, vh: window.innerHeight });
+    };
+    const t0 = setTimeout(() => measure(true), 60);
+    const t1 = setTimeout(() => measure(false), 420);
+    const t2 = setTimeout(() => measure(false), 900);
+    const onMove = () => measure(false);
+    window.addEventListener('resize', onMove);
+    window.addEventListener('scroll', onMove, true);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeTour();
+      if (e.key === 'ArrowRight' && tour < TOUR.length - 1) goTour(tour + 1);
+      if (e.key === 'ArrowLeft' && tour > 0) goTour(tour - 1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => { alive = false; clearTimeout(t0); clearTimeout(t1); clearTimeout(t2);
+      window.removeEventListener('resize', onMove); window.removeEventListener('scroll', onMove, true);
+      window.removeEventListener('keydown', onKey); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tour, view, distinctiveFallback, live]);
   // Keep the active view visible in the horizontal nav on tablet/mobile.
   useEffect(() => {
     document.querySelector('.side-nav button.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -553,22 +595,42 @@ export default function Page() {
       <header className="topbar">
         <div><div className="topbar-kicker">VIGIL / GET FLAGGED BEFORE IT BREAKS</div></div>
         <div className="topbar-actions">
-          <button className="help-btn" onClick={()=>setTour(0)} title="Replay introduction" aria-label="Replay introduction">?</button>
+          <button className="help-btn" onClick={()=>goTour(0)} title="Replay introduction" aria-label="Replay introduction">?</button>
           <button className="btn ghost small-btn" onClick={connectFreighter}>{account?.walletAddress ? 'Wallet ' + shortAddr(account.walletAddress) : 'Connect wallet'}</button>
-          <button className="btn small-btn" onClick={()=>setShowAccount(true)}>{account ? account.email : 'Sign in'}</button>
+          <button className="btn small-btn" data-tour="account" onClick={()=>setShowAccount(true)}>{account ? account.email : 'Sign in'}</button>
         </div>
         <div className="topbar-status"><span className="status-dot status-idle" /> Advisory only · No transaction enforcement</div>
       </header>
-{tour>=0&&<div className="tour-overlay" role="dialog" aria-modal="true" aria-label="Vigil walkthrough">
-        <div className="tour-card"><p className="eyebrow">Welcome to Vigil · {tour+1} of {TOUR.length}</p>
-        <div className="tour-dots" aria-hidden="true">{TOUR.map((_,i)=><span key={i} className={i===tour?'on':''} />)}</div>
-        <h2>{TOUR[tour][0]}</h2><p className="sub">{TOUR[tour][1]}</p>
-        <div className="actions">
-          {tour>0&&<button className="btn ghost" onClick={()=>setTour(tour-1)}>Back</button>}
-          {tour<TOUR.length-1?<button className="btn" onClick={()=>setTour(tour+1)}>Next</button>
-          :<button className="btn" onClick={()=>{closeTour();setView('flags');}}>Start watching — get flagged</button>}
-          <button className="btn ghost" onClick={closeTour}>Skip</button>
-        </div></div></div>}
+{tour>=0&&tourRect&&(() => {
+        const pad = 8;
+        const spot = { top: Math.max(8, tourRect.top - pad), left: Math.max(8, tourRect.left - pad),
+          width: Math.min(tourRect.width + pad * 2, tourRect.vw - 16),
+          height: Math.min(tourRect.height + pad * 2, tourRect.vw <= 640 ? tourRect.vh - 320 : tourRect.vh - 400) };
+        const mobile = tourRect.vw <= 640;
+        const cardW = Math.min(360, tourRect.vw - 32);
+        const below = spot.top + spot.height + 16;
+        const placeBelow = below + 340 < tourRect.vh;
+        const cardStyle: any = mobile ? {} : {
+          width: cardW,
+          left: Math.min(Math.max(16, spot.left), tourRect.vw - cardW - 16),
+          top: placeBelow ? below : Math.max(16, spot.top - 356),
+        };
+        return <div className="spot-tour" role="dialog" aria-modal="true" aria-label={`Vigil walkthrough, step ${tour+1} of ${TOUR.length}: ${TOUR[tour].title}`}>
+          <div className="spot-ring" aria-hidden="true" style={spot} />
+          <div className="spot-card" style={cardStyle}>
+            <p className="eyebrow">Welcome to Vigil · {tour+1} of {TOUR.length}</p>
+            <div className="tour-dots" aria-hidden="true">{TOUR.map((_,i)=><span key={i} className={i===tour?'on':''} />)}</div>
+            <h2>{TOUR[tour].title}</h2><p className="sub">{TOUR[tour].body}</p>
+            <div className="actions">
+              {tour>0&&<button className="btn ghost" onClick={()=>goTour(tour-1)}>Back</button>}
+              {tour<TOUR.length-1
+                ? <button className="btn" autoFocus onClick={()=>goTour(tour+1)}>Next</button>
+                : <button className="btn" autoFocus onClick={()=>closeTour('flags')}>Start watching — get flagged</button>}
+              <button className="btn ghost" onClick={()=>closeTour()}>Skip</button>
+            </div>
+          </div>
+        </div>;
+      })()}
 {showAccount&&<div className="tour-overlay" role="dialog" aria-modal="true" aria-label="Your Vigil account">
         <div className="tour-card account-card">
           <p className="eyebrow">Your account · optional</p>
@@ -621,7 +683,7 @@ export default function Page() {
             <p className="small">Vigil checks the whole configuration, flags what blocks clearance, and ends in one decision: act, accept, or escalate.</p>
           </div>
           <div className="flag-strip-actions">
-            <div className="inv-row"><label className="sr-only" htmlFor="home-watch">Watch target</label>
+            <div className="inv-row" data-tour="watch"><label className="sr-only" htmlFor="home-watch">Watch target</label>
             <input id="home-watch" value={watchTarget} onChange={e=>setWatchTarget(e.target.value)} placeholder="Pool, protocol or contract (C…)" />
             <button className="btn" onClick={subscribe}>Watch — get flagged</button></div>
             {flagMsg&&<p className="note" aria-live="polite">{flagMsg}</p>}
@@ -630,7 +692,7 @@ export default function Page() {
             </div>
           </div>
         </div>
-        <div className="card home-flags">
+        <div className="card home-flags" data-tour="flags">
           <p className="eyebrow">Flags standing</p>
           <h2>{flags?.flags?.length ? `${flags.flags.length} standing flag${flags.flags.length===1?'':'s'}` : 'No standing flags'}</h2>
           <p className="small">Material changes only.</p>
@@ -842,7 +904,7 @@ export default function Page() {
         <Detail title="What counts as material"><p className="small">Admin changes, verdict changes, cap or collateral-factor moves, price-source moves of 10% or more, coverage crossing 2×, concentration jumps, and new damaging configurations.</p></Detail>
         {(d?.distinctive || distinctiveFallback)
           ? <DistinctivePanel data={d?.distinctive || distinctiveFallback} anchor="distinctive-flags" />
-          : <div className="card distinctive" id="distinctive-flags">
+          : <div className="card distinctive" id="distinctive-flags" data-tour="clearance">
               <p className="eyebrow">Pre-change clearance</p>
               <h2>Not cleared until you sign off</h2>
               <p className="sub">Load the live snapshot for the clearance decision and operator sign-off packet. Distance to danger, blast radius and what changed sit behind it.</p>
@@ -861,7 +923,7 @@ export default function Page() {
           {flags?.watchlist?.length>0&&<p className="small">Watching: {flags.watchlist.map((w:any)=>w.target).join(' · ')}</p>}
           {flags?.lastSnapshot&&<p className="small">Last snapshot: {flags.lastSnapshot.target} · {flags.lastSnapshot.verdict} · {flags.lastSnapshot.statusLabel} · coverage {flags.lastSnapshot.coverage}× · {fmtDate(flags.lastSnapshot.at)}</p>}
         </div>
-        <div className="card"><h2>Get flagged wherever you want</h2>
+        <div className="card" data-tour="delivery"><h2>Get flagged wherever you want</h2>
           <p className="sub">In-app, webhook, Discord, Slack, Telegram, email, RSS or API. Walletless, severity and pool filters, test flag before you rely on it.</p>
           <div className="inv-row">
             <label className="sr-only" htmlFor="d-channel">Channel</label>
