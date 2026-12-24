@@ -184,13 +184,13 @@ configuration, liquidity, oracle, concentration and admin state on a
 cron-compatible schedule (`/api/flags/recheck`, daily Vercel cron), flagging
 material changes only in a walletless in-app flags feed with severity,
 what changed, evidence and invalidation. Watchlist subscribe needs no
-wallet or account. No email/Telegram integration exists; none is claimed.
+wallet or account. Get flagged wherever you want: in-app, https webhook, Discord, Slack, RSS and API live with subscriber-supplied targets; Telegram needs a Vigil bot token and email needs a Resend sender (see DELIVERY_SETUP.md) — neither is claimed live until configured and test-sent.
 Flag history persists via Supabase migration `202612230003_aegis_flags.sql`
 when configured, otherwise a labelled in-memory feed.
 
 ## Flag API (walletless)
 - `GET /api/flags` — feed, public scoreboard, proof counters, action packets, baseline, share cards.
 - `POST /api/flags/watch` `{target}` — watch a pool, protocol or contract.
-- `POST /api/flags/webhook, Discord, Slack, Telegram, email, RSS` `{url, target}` — https webhook; new material flags POST as JSON with packet + pre-commit hash. Delivery attempts logged in the feed.
+- `POST /api/flags/subscribe` `{channel,target,pool,minSeverity}` — channels in-app, webhook, discord, slack, telegram, email, rss; `POST /api/flags/test` sends a labelled test flag; `DELETE /api/flags/subscribe` unsubscribes by token; `GET /api/flags/rss` RSS feed. Delivery attempts logged. Setup and honest limits: DELIVERY_SETUP.md.
 - `POST /api/flags/recheck` — scheduled recheck (daily cron), material changes only.
 Flags are hash pre-committed at raise time and graded confirmed/false only after the outcome; ungraded flags are never counted as hits.
