@@ -10,5 +10,5 @@ export async function GET(req:NextRequest){
     if(!report)return NextResponse.json({error:'No stored report for that hash in this session.'},{status:404});
     return NextResponse.json(report);
   }
-  return NextResponse.json({reports:listReports(),storage:(process.env.SUPABASE_URL&&process.env.SUPABASE_SERVICE_ROLE_KEY)?'Aegis Supabase Postgres + Storage':'Labelled in-memory/JSON fallback — Aegis Supabase project not provisioned yet'});
+  return NextResponse.json({reports:listReports(),storage:(process.env.SUPABASE_URL&&process.env.SUPABASE_SERVICE_ROLE_KEY)?'Vigil Supabase Postgres + Storage':'Labelled in-memory/JSON fallback — Vigil Supabase project not provisioned yet'});
 }
