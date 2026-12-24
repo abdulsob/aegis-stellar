@@ -636,36 +636,43 @@ export default function Page() {
           <div><div className="logo">VIGIL</div><div className="brand-caption">GET FLAGGED BEFORE IT BREAKS</div></div></div>
         <nav className="landing-links" aria-label="Landing">
           <a href="#problem">The problem</a><a href="#how">How it works</a>
-          <a href="#proof">Proof</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>
+          <a href="#proof">Proof</a><a href="#limits">Limits</a><a href="#faq">FAQ</a>
         </nav>
         <button className="btn small-btn" onClick={()=>document.getElementById('enter')?.scrollIntoView({behavior:'smooth'})}>Enter Vigil</button>
       </header>
 
       <section className="landing-hero">
         <div className="landing-hero-copy">
-          <p className="eyebrow">Pre-resume · pre-change clearance for Stellar DeFi</p>
-          <h1>The pool did not break.<br />The configuration became drainable.<br /><span>Nobody told the operator.</span></h1>
-          <p className="landing-lede">A cap is raised. A collateral factor moves. A market maker quietly withdraws. Borrowing resumes — and the first person to notice is the attacker.</p>
-          <p className="landing-lede"><b>Vigil tells you before that moment.</b> Before you resume, unfreeze or change a pool, get clearance — or get flagged, wherever you are.</p>
+          <p className="eyebrow">For the operator who must sign off</p>
+          <h1>Know if it can be drained.<br /><span>Before you turn borrowing back on.</span></h1>
+          <p className="landing-lede">You raise a cap. You move a collateral factor. A market maker quietly withdraws. Each change looks reasonable alone.</p>
+          <p className="landing-lede">Vigil rechecks them together — cap, factor, oracle, liquidity and admin state — and flags you if the combination can be drained. <b>Clearance, or a flag with the money exposed and the exact change that clears it.</b> No wallet to look.</p>
           <div className="landing-proofline">
             {flags?.flags?.length>0 && <span><b>{flags.flags.length}</b> flags standing now</span>}
             {flags?.scoreboard?.flagsRaised>0 && <span><b>{flags.scoreboard.flagsRaised}</b> flags raised and recorded</span>}
             <span><b>Live</b> Stellar pools rechecked</span>
             <span><b>Advisory only</b> — never enforcement</span>
           </div>
+          {flags?.flags?.[0] && <div className="landing-specimen">
+            <p className="eyebrow">Live flag · {flags.flags[0].target} · {flags.flags[0].severity}</p>
+            <b>{flags.flags[0].packet?.moneyConsequence || flags.flags[0].title}</b>
+            <p>{flags.flags[0].evidence}</p>
+            <p><span>Exact change:</span> {flags.flags[0].packet?.recommendedChange}</p>
+            <p className="small">Conditional configuration exposure. Not a claim of an active exploit. Advisory only.</p>
+          </div>}
         </div>
         <div id="enter">{entryChooser}</div>
       </section>
 
       <section className="landing-section" id="problem">
         <p className="eyebrow">The problem</p>
-        <h2>Guards watch one input. Damage comes from connected parts.</h2>
-        <p className="landing-body">An oracle can be honest and still be cheap to move. Liquidity can look deep and still be one maker. A cap can be reasonable and still exceed what the market can actually pay out. Each part passes its own check. Together, they drain.</p>
-        <p className="landing-body">That is the moment operators fear: flipping borrowing back on without proof it is safe — or freezing a pool for months because nobody can prove it either way. Vigil exists for that decision.</p>
+        <h2>Three questions before you sign off.</h2>
+        <p className="landing-body">A guard can watch one price and miss the drain. Vigil asks whether the parts still work together at the moment you resume, unfreeze or change the pool.</p>
+        
         <div className="landing-grid three">
-          <div className="landing-tile"><b>Distance to danger</b><p>Every standing check with its current value, danger line and margin. No opaque score to trust blindly.</p></div>
-          <div className="landing-tile"><b>Blast radius</b><p>The connected parts a bad configuration reaches, and the money exposed at each step.</p></div>
-          <div className="landing-tile"><b>Exact action</b><p>Not “risk detected”. The parameter to change, the value to change it to, and what clears the flag.</p></div>
+          <div className="landing-tile"><b>Can the price be moved for less than it unlocks?</b><p>Vigil compares manipulation cost with borrowable money. If moving the oracle is cheaper than what it releases, you are flagged.</p></div>
+          <div className="landing-tile"><b>Is the liquidity really there?</b><p>Depth can be one maker. Vigil shows concentration, coverage and how much can actually be paid out.</p></div>
+          <div className="landing-tile"><b>What exactly do you change?</b><p>Not “risk detected”. The parameter, the value, the margin to the danger line, and what clears the flag.</p></div>
         </div>
       </section>
 
@@ -692,15 +699,15 @@ export default function Page() {
         <p className="landing-body">Live today across Blend, Soroswap, Aquarius and Stellar classic markets, with coverage labelled honestly where a protocol is absent or history is partial. Unknown is never shown as safe.</p>
       </section>
 
-      <section className="landing-section" id="pricing">
-        <p className="eyebrow">Pricing hypothesis</p>
-        <h2>Free to check. Paid to never miss the change.</h2>
+      <section className="landing-section" id="limits">
+        <p className="eyebrow">Limits, plainly</p>
+        <h2>What Vigil will not claim.</h2>
         <div className="landing-grid three">
-          <div className="landing-tile"><b>Guest — free</b><p>Clearance checks, flags feed, investigations and evidence. No account, no wallet.</p></div>
-          <div className="landing-tile"><b>Operator — hypothesis</b><p>Per-pool monitoring with delivery wherever your team lives, sign-off packets and recorder history. Priced against one avoided freeze or reimbursement.</p></div>
-          <div className="landing-tile"><b>API / policy gate — hypothesis</b><p>Flags and clearance inside your own tooling, governance flow or agent. Contract pricing per integration.</p></div>
+          <div className="landing-tile"><b>Not enforcement</b><p>Vigil does not operate your pool, block transactions or secure contracts it does not control.</p></div>
+          <div className="landing-tile"><b>Not a safety score</b><p>Clear means the checks Vigil ran passed on current evidence. Unknown stays unknown, never safe.</p></div>
+          <div className="landing-tile"><b>Not a customer claim</b><p>No operator customers are claimed today. Vigil earns trust by recording flags first and grading them in public.</p></div>
         </div>
-        <p className="landing-body">No customers are claimed today. The hypothesis is simple: an operator who must sign off will pay for clearance and early warning. Vigil earns that by being right in public first.</p>
+        <p className="landing-body">Free to check as guest. If operators pay later, it will be per pool monitored and per sign-off packet — priced against one avoided freeze or reimbursement, not against a dashboard seat.</p>
       </section>
 
       <section className="landing-section" id="faq">

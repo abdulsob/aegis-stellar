@@ -385,3 +385,5 @@ footer{line-height:1.75}
   .landing-mobile-bar{display:flex;gap:10px;position:fixed;left:0;right:0;bottom:0;z-index:30;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);border-top:1px solid var(--line)}
   .landing-mobile-bar .btn{flex:1;min-height:54px;font-size:15px;padding:10px 8px}
 }
+
+.landing-specimen{margin-top:36px;background:#fff;border:1px solid var(--line);border-left:6px solid #d92d20;border-radius:20px;padding:28px;max-width:640px}.landing-specimen b{display:block;font-size:22px;line-height:1.45;margin:10px 0}.landing-specimen p{color:var(--muted);line-height:1.75;margin:0 0 12px}.landing-specimen span{color:var(--ink);font-weight:700}
