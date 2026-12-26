@@ -84,8 +84,9 @@ export async function investigate(query: string) {
     try { presence = await protocolPresence(); } catch(e:any){ presence={error:e.message}; }
   }
   return { kind: 'search', query: q, ...found, assets, ammPools, presence, adapters: ADAPTERS,
-    assessment: wantsBlend ? await liveAssessment() : null,
-    next: wantsBlend ? 'Blend assessment loaded below. Ask a follow-up without restarting.'
+    assessment: null,
+    next: wantsBlend
+      ? 'Blend Testnet discovery is shown above. Select a deployed Testnet pool to read its configuration; the Mainnet Orbit/YieldBlox specimen is not substituted into this Testnet investigation.'
       : 'Pick a target, paste a contract address, or run the generic configuration check for any protocol, pool or asset issuer.' };
 }
 
