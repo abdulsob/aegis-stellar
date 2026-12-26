@@ -184,3 +184,11 @@ test('persistence upsert is idempotent-shaped (on_conflict + merge-duplicates)',
   } finally { globalThis.fetch = realFetch;
     delete process.env.SUPABASE_URL; delete process.env.SUPABASE_SERVICE_ROLE_KEY; resetFlagsForTests(); }
 });
+
+test('Blend watchlist and empty-watchlist rechecks use Testnet discovery, not Mainnet assessment', async () => {
+  const fs=await import('node:fs');
+  const src=fs.readFileSync('lib/flags.ts','utf8');
+  assert.match(src,/blendTestnetPools\(\)/);
+  assert.match(src,/blendDiscovery\('testnet'\)/);
+  assert.doesNotMatch(src,/import\('\.\/live'\)\)\.liveAssessment/);
+});
