@@ -2,7 +2,9 @@
 
 *Formerly Aegis; renamed to avoid confusion with another Stellar hackathon project of that name. Internal identifiers, repository and contract names are unchanged.*
 
-**Before you resume, unfreeze or change a pool, get clearance — or get flagged.** Vigil is pre-resume and pre-change clearance for Stellar DeFi operators: it checks the whole connected configuration, flags what blocks clearance wherever the operator is, and ends in one sign-off decision — act, accept the risk, or escalate. Investigation, bug-hunting and on-chain evidence sit behind that decision.
+**Vigil is a preventive DeFi investigation and configuration-verification platform for Stellar.** It investigates how a lending pool, AMM, asset issuer or contract can fail, what that failure could cost, what must change, and whether a proposed safeguard changes the outcome when the same scenario is rerun — with evidence anyone can verify. **Get flagged before Stellar DeFi risk becomes reality.**
+
+Operator clearance is the lead use case: before you resume, unfreeze or change a pool, get clearance — or get flagged. Vigil checks the whole connected configuration, flags what blocks clearance wherever the operator is, and ends in one sign-off decision — act, accept the risk, or escalate.
 
 **Live app: https://vigil-stellar-abdulsobs-projects.vercel.app**
 
@@ -17,29 +19,32 @@ internal workings are not shown in the interface.
 
 **Repository: https://github.com/abdulsob/aegis-stellar**
 
-**Discover / Assess and verify / Prove.** Vigil is preventive DeFi security
-for Stellar: it answers, before funds are exposed, "should this collateral
-configuration be accepted, resumed or unfrozen — and what must change first?"
+**Discover / Investigate / Verify / Prove.** One shared investigation
+contract across protocol families, with protocol-specific economic models
+underneath — lending is never forced onto AMMs or issuers, discovery is
+never presented as investigation, and unknown is never safe.
 
 **Who it is for.** Stellar DeFi protocol and pool operators, asset issuers
 listing collateral, and risk, governance and audit teams. Wallets and
 exchanges can use the same evidence to evaluate exposure before supporting
-an asset. First wedge: Blend lending pools on Stellar (live today).
-Expansion path: other Stellar lending/DEX protocols, then other chains —
-the cross-layer method is chain-agnostic, Blend pools are discovered live; any other Stellar protocol, pool operator or asset issuer can check a configuration now in New Assessment — user-supplied parameters assessed against live Horizon order-book liquidity, labelled honestly where no live adapter exists (in that generic check,
-AMM liquidity is excluded and disclosed; dedicated Blend/Soroswap/
-Aquarius/classic-AMM adapters read AMM state directly). Why now: YieldBlox lost ~$10M in
+an asset. Supported today on Stellar Testnet: Blend lending, Soroswap and Aquarius
+AMMs, Stellar classic AMMs, asset issuers and unknown-contract
+classification (no invented verdict). Phoenix is absent/unverified on
+Testnet and labelled as such. A labelled generic simulation remains for
+proposed lending setups; it is not a live investigation. Why now: YieldBlox lost ~$10M in
 Feb 2026 to a configuration, not a contract bug; every new collateral
 listing, cap raise, oracle change or pool unfreeze re-opens the same
 question, and today it is answered by spreadsheets and audits that do not
 cross-check oracle price against executable market liquidity.
 
-**Innovation, plainly:** cross-layer oracle-to-liquidity exposure analysis.
+**Innovation, plainly:** configuration-level preventive verification.
 Audits check contracts, dashboards show prices, monitors alert after the
-fact. Vigil joins oracle mechanism + executable DEX depth + pool factors/
-caps/liquidity into one quantified simulation: cost to move and sustain a
-manipulated oracle price versus realistically extractable value, safeguard
-before/after retest, and a Soroban-recorded proof hash anyone can verify. Open it and it connects to Stellar Testnet (read-only),
+fact. Vigil connects a protocol's components, reasons about their
+interaction, quantifies exposure where defensible, reruns the original
+scenario with a proposed safeguard, and records evidence anyone can
+verify. Safeguard states are explicit: proposed, simulated,
+observed on-chain, same-scenario rerun, independently verified — a
+simulated rerun is never claimed as an observed on-chain change. Open it and it connects to Stellar Testnet (read-only),
 discovers Blend/Soroswap/Aquarius/classic AMM targets itself, investigates
 lending, AMM and issuer targets through one shared contract with explicit
 support levels, tests safeguards before/after on the same scenario, and
@@ -55,15 +60,15 @@ validation, not the main experience.
 ## Run (one command)
 ```bash
 npm install && npm run build && npm run start   # http://localhost:3000
-npm test                                        # 68 tests
+npm test
 npm run demo                                    # YieldBlox replay, offline CLI
 npm run demo:live                               # live Blend + Horizon CLI snapshot
 ```
-No wallet, account or API key needed. Live assessment runs on open.
+No wallet, account or API key needed. Homepage opens on the live Testnet landscape; choose a target to investigate.
 
 ## Live application
 Production: https://vigil-stellar-abdulsobs-projects.vercel.app
-(public, no wallet/account; live assessment on open).
+(public, no wallet/account; landscape first, investigation on selection).
 
 ## What it does
 1. **Discover** — open investigation of any protocol, pool, contract or
