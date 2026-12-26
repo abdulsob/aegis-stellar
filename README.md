@@ -24,8 +24,7 @@ configuration be accepted, resumed or unfrozen — and what must change first?"
 **Who it is for.** Stellar DeFi protocol and pool operators, asset issuers
 listing collateral, and risk, governance and audit teams. Wallets and
 exchanges can use the same evidence to evaluate exposure before supporting
-an asset. First wedge: Blend lending pools on Stellar Testnet. Current Testnet support is discovery and read-only configuration inspection; full cross-layer Blend economic assessment is not yet available on Testnet.
-Expansion path: other Stellar lending/DEX protocols, then other chains —
+an asset. Vigil is multi-protocol from the product boundary, not a Blend-only tool. Blend, Soroswap, Aquarius and Stellar classic AMMs have separate Testnet discovery/read adapters and pool-appropriate checks; Phoenix is explicitly marked absent/unverified. Support depth differs by adapter and is shown rather than hidden. Expansion beyond Stellar comes only after these adapters are validated —
 the cross-layer method is chain-agnostic, Blend pools are discovered live; any other Stellar protocol, pool operator or asset issuer can check a configuration now in New Assessment — user-supplied parameters assessed against live Horizon order-book liquidity, labelled honestly where no live adapter exists (in that generic check,
 AMM liquidity is excluded and disclosed; dedicated Blend/Soroswap/
 Aquarius/classic-AMM adapters read AMM state directly). Why now: YieldBlox lost ~$10M in
@@ -34,12 +33,7 @@ listing, cap raise, oracle change or pool unfreeze re-opens the same
 question, and today it is answered by spreadsheets and audits that do not
 cross-check oracle price against executable market liquidity.
 
-**Innovation, plainly:** cross-layer oracle-to-liquidity exposure analysis.
-Audits check contracts, dashboards show prices, monitors alert after the
-fact. Vigil joins oracle mechanism + executable DEX depth + pool factors/
-caps/liquidity into one quantified simulation: cost to move and sustain a
-manipulated oracle price versus realistically extractable value, safeguard
-before/after retest, and a Soroban-recorded proof hash anyone can verify. Vigil's operating network is Stellar Testnet. The former Mainnet Blend assessment is retained only as a historical regression specimen and is no longer served by the live endpoint. The live endpoint now fails closed until the cross-layer model is wired to verified Testnet pool and market data. Testnet discovery and read-only configuration inspection remain available; do not interpret discovery as a full economic assessment.
+**Innovation, plainly:** preventive configuration verification across protocol types. Vigil investigates the connected components and semantics of a lending pool, AMM, asset issuer or contract; identifies what can be observed, what remains unknown, and which financial/technical risks apply to that protocol type. It does not apply lending/oracle/liquidation assumptions to AMMs. Where supported, it quantifies cross-layer economic exposure, tests safeguards against the same scenario, and records verifiable evidence. Vigil's operating network is Stellar Testnet. The former Mainnet Blend assessment is retained only as a historical regression specimen and is no longer served by the live endpoint. The live Blend economic assessment is not yet wired to verified Testnet pool and market data. Multi-protocol discovery and adapter-specific Testnet inspection remain available; discovery is not a full economic assessment.
 
 YieldBlox (Feb 2026, ~$10M lost to a pool configuration, not a contract bug)
 is the research foundation and an engine test case/replay — supporting
@@ -52,7 +46,7 @@ npm test                                        # 60 tests
 npm run demo                                    # YieldBlox replay, offline CLI
 npm run demo:live                               # live Blend + Horizon CLI snapshot
 ```
-No wallet or visitor account is needed for read-only Testnet discovery. The full live economic assessment is currently unavailable on Testnet; the app explicitly reports this rather than substituting Mainnet data.
+No wallet or visitor account is needed for read-only Testnet discovery and supported adapter investigations. The full Blend cross-layer economic assessment is currently unavailable on Testnet; the app must not substitute Mainnet data. AMM adapters provide AMM-specific reserve/share analysis, not the Blend lending model.
 
 ## Live application
 Production: https://vigil-stellar-abdulsobs-projects.vercel.app
@@ -60,7 +54,7 @@ Production: https://vigil-stellar-abdulsobs-projects.vercel.app
 
 ## What it does
 1. **Discover** — open investigation of any protocol, pool, contract or
-   asset, walletless on Stellar testnet. Blend testnet enumeration is
+   asset, walletless on Stellar Testnet. Blend Testnet enumeration is
    complete: factory `deploy` event history (220 events scanned, 220 pools
    deployed, cursor-paginated, unioned with backstop `reward_zone()` + RPC
    retention events; detail-load bounded to the reward/retention subset,
@@ -78,11 +72,10 @@ Production: https://vigil-stellar-abdulsobs-projects.vercel.app
    history and mainnet LP concentration require a paid indexer and are
    **not claimed** (stellar.expert mainnet is paid; RPC retention ~7 days).
    Evidence: RESOLVE_LIMITS.md, RESOLVE_INDEXER.md.
-2. **Inspect** — collateral/liquidation factors, supply caps, oracle prices,
-   pool status, available borrowing liquidity.
-3. **Cross-check** — generic user-supplied configurations can be compared with Testnet Horizon order-book depth and recent trades; this is not a protocol-native Blend assessment.
-4. **Stress-test** — the deterministic Blend economic engine exists and is tested against fixtures/historical specimens, but is not currently wired to live Testnet Blend pools.
-5. **Expose** — Testnet pool configuration and adapter findings are reported with explicit limits; quantified Blend exploit economics are not claimed as live Testnet results.
+2. **Inspect** — each adapter reads only the fields supported by its protocol: Blend reserve/oracle/admin configuration; Soroswap pair tokens/reserves/LP supply; Aquarius pool tokens/reserves/shares; Stellar classic AMM reserves/fees/shares/trustlines; unknown contracts get existence/WASM classification only.
+3. **Cross-check** — supported generic configurations can be compared with Testnet Horizon order-book depth and recent trades; user-supplied values remain labelled and are not confused with protocol-native state.
+4. **Stress-test** — AMM-specific checks cover reserve depth, imbalance and LP concentration; the Blend economic engine exists and is tested against fixtures/historical specimens, but is not currently wired to live Testnet Blend pools.
+5. **Expose** — adapter findings and unknowns are reported with protocol-appropriate limits. Quantified Blend exploit economics are not claimed as live Testnet results.
    Headline: estimated cost to move+sustain oracle price vs realistically
    extractable value, assumptions/confidence disclosed. Not a score.
 6. **Policy verdict** — "Should this configuration be accepted, and what
