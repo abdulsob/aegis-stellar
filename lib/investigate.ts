@@ -62,6 +62,12 @@ export async function investigate(query: string) {
         return base;
       }
     }
+    if (contract.adapter === 'blend-testnet-reference' && contract.exists) {
+      base.contract = { ...contract, classification: 'Blend Testnet reference address (pool adapter read unavailable)',
+        capability: 'Contract instance exists on Testnet, but the Blend SDK pool read did not complete. No financial assessment is fabricated.' };
+      base.next = 'Retry the Testnet read later or use another discovered Blend Testnet pool address.';
+      return base;
+    }
     if ((contract.adapter === 'blend' || contract.adapter === 'blend-testnet-reference') && !contract.exists) {
       base.contract = { ...contract, classification: 'Known Blend registry address; not deployed/readable on Testnet',
         capability: 'This address is a known registry reference but is not readable on Testnet. Vigil does not substitute a Mainnet assessment for a Testnet investigation.' };
