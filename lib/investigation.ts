@@ -34,7 +34,9 @@ export interface Finding { id: string; severity: 'critical'|'high'|'medium'|'low
   invalidation: string; recommendation: string }
 export interface SafeguardTest { name: string; change: string; scenario: string;
   assumptionsPreserved: string[]; before: Record<string, any>; after: Record<string, any>;
-  verdictBefore: string; verdictAfter: string; rerun: string }
+  verdictBefore: string; verdictAfter: string; rerun: string;
+  state: { proposed: boolean; simulated: boolean; observedOnChain: boolean;
+    sameScenarioRerun: boolean; independentlyVerified: boolean; meaning: string } }
 
 const round = (n: number, dp = 6) => isFinite(n) ? +n.toFixed(dp) : null;
 
@@ -107,7 +109,9 @@ export function ammEconomicModel(input: { reserveA: number; reserveB: number;
   const assumptions = [
     `Constant-product model with fee ${input.feeBp ?? 30}bp${input.feeBp == null ? ' (assumed; fee not read for this pool type)' : ' (read live)'}.`,
     'Trade sizes are fractions of reserve A; price impact is unitless and does not need reserve decimals or USD prices.',
-    'Concentrated-liquidity pools are approximated as constant-product at current reserves and labelled as such.',
+    (input.poolType||'').includes('concentrat')
+      ? 'Concentrated-liquidity pool: constant-product figures are an approximation at current reserves only; tick/range depth is not read, so impact beyond the active range is unknown and labelled, with 50%/25% effective-depth stress below.'
+      : 'Constant-product pool type: model matches pool mathematics at current reserves (fee as labelled).',
     'LP withdrawal stress removes the top holder share of both reserves pro-rata.'];
   if (!(x > 0) || !(y > 0))
     return { kind: 'amm' as const, evaluated: false, assumptions,
@@ -137,7 +141,13 @@ export function ammEconomicModel(input: { reserveA: number; reserveB: number;
       trades: [0.001, 0.01, 0.05, 0.1].map(impact),
       inputToDoubleSpotPriceA: round(drainToDoublePriceA, 4),
       inputToDoubleSpotPricePctOfReserveA: round((Math.SQRT2 - 1) * 100, 2),
-      lpTop1Pct: top1, lpTop3Pct: input.lpTop3Pct ?? null, afterTopLpWithdrawal: afterTopWithdrawal } };
+      lpTop1Pct: top1, lpTop3Pct: input.lpTop3Pct ?? null, afterTopLpWithdrawal: afterTopWithdrawal,
+      modelApplicability: (input.poolType||'').includes('concentrat')
+        ? 'approximation — concentrated liquidity, active-range depth unknown'
+        : 'constant-product mathematics applies',
+      effectiveDepthStress: [0.5,0.25].map(f=>{ const xr=x*f, yr=y*f, dx=x*0.01, eff=dx*(1-fee);
+        const out=yr*eff/(xr+eff); return { effectiveDepthFraction:f,
+          impactAt1PctOfFullReserveA: round((1-(out/dx)/spot)*100,3) }; }) } };
 }
 
 // Issuer: control exposure — how much issued supply the issuer can still
@@ -145,7 +155,7 @@ export function ammEconomicModel(input: { reserveA: number; reserveB: number;
 export function issuerEconomicModel(input: { flags: { authRequired?: boolean;
     authRevocable?: boolean; authImmutable?: boolean; authClawbackEnabled?: boolean };
   assets: { code: string; amount: number; accounts: number }[];
-  signerCount: number; thresholds?: Record<string, number> | null }) {
+  signerCount: number; thresholds?: Record<string, number> | null; dependencies?: Record<string, any> }) {
   const f = input.flags;
   const totalSupply = input.assets.reduce((s, a) => s + (a.amount || 0), 0);
   const freezable = f.authRevocable && !f.authImmutable ? totalSupply : 0;
@@ -164,7 +174,7 @@ export function issuerEconomicModel(input: { flags: { authRequired?: boolean;
       canMintMore: !f.authImmutable, authRequired: !!f.authRequired,
       authRevocable: !!f.authRevocable, authImmutable: !!f.authImmutable,
       authClawbackEnabled: !!f.authClawbackEnabled,
-      signerCount: input.signerCount, thresholds: input.thresholds ?? null } };
+      signerCount: input.signerCount, thresholds: input.thresholds ?? null, dependencies: input.dependencies ?? null } };
 }
 
 // DEX order book: executable depth model.
@@ -197,6 +207,9 @@ export function safeguardRerun<T extends Record<string, any>>(input: {
     assumptionsPreserved: preserved,
     before: input.before, after: input.after,
     verdictBefore: input.verdict(input.before), verdictAfter: input.verdict(input.after),
+    state: { proposed: true, simulated: true, observedOnChain: false,
+      sameScenarioRerun: true, independentlyVerified: false,
+      meaning: 'Proposed and simulated in a same-scenario model rerun. Not observed on-chain and not independently verified; a report hash proves integrity, not that the safeguard was applied.' },
     rerun: `Same scenario and assumptions rerun with only this change: ${input.change}. ` +
       `Assumptions hash ${createHash('sha256').update(preserved.join('\n')).digest('hex').slice(0, 16)}.` };
 }

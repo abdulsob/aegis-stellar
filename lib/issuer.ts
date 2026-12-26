@@ -27,8 +27,16 @@ export async function investigateIssuer(account: string, assetCode?: string) {
   const flags = { authRequired: !!f.auth_required, authRevocable: !!f.auth_revocable,
     authImmutable: !!f.auth_immutable, authClawbackEnabled: !!f.auth_clawback_enabled };
   const signers = (acct.signers || []).map((s: any) => ({ key: s.key, weight: s.weight, type: s.type }));
+  const dependencies = { homeDomain: acct.home_domain || null,
+    stellarTomlFetched: false, signerKeys: signers.map((x:any)=>x.key),
+    singleKeyCanMeetHighThreshold: signers.some((x:any)=>x.weight >= (acct.thresholds?.high_threshold ?? Infinity)),
+    issuedAssetCount: assets.length,
+    holderAccountsTotal: assets.reduce((n:number,a:any)=>n+(a.accounts||0),0),
+    supplyInLiquidityPools: assets.map((a:any)=>({code:a.code, amount:a.liquidityPools})),
+    claimableBalances: assets.map((a:any)=>({code:a.code, amount:a.claimableBalances})),
+    note: 'Dependencies are issuer account, signers, home domain and issued-asset aggregates; per-holder and stellar.toml content not enumerated.' };
   const model = issuerEconomicModel({ flags, assets, signerCount: signers.length,
-    thresholds: acct.thresholds || null });
+    thresholds: acct.thresholds || null, dependencies });
   const m: any = model.metrics;
   const findings: Finding[] = [
     { id: 'issuer-freeze', severity: 'high',
@@ -94,7 +102,7 @@ export async function investigateIssuer(account: string, assetCode?: string) {
       limits: ['Per-holder balances not enumerated; exposure uses issued-supply aggregates',
         'stellar.toml content not fetched; home domain presence only'] },
     observations: { account, flags, signers, thresholds: acct.thresholds || null,
-      homeDomain: acct.home_domain || null, assets },
+      homeDomain: acct.home_domain || null, assets, dependencies },
     findings, economicModel: model,
     recommendations: findings.filter(x => x.status === 'triggered').map(x => x.recommendation),
     safeguardTests,
