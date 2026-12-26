@@ -1,5 +1,5 @@
 // Layer 1 — Stellar discovery. Finds and classifies targets; does not assess.
-// Sources verified keyless 23 Dec 2026: Horizon, Soroban RPC (mainnet.sorobanrpc.com).
+// Sources: Stellar Testnet Horizon and Soroban RPC, keyless read-only.
 // stellar.expert public API returned 402 Payment Required — not used.
 import { rpc, xdr } from '@stellar/stellar-sdk';
 // Testnet-only registry seed. Mainnet historical specimens must never appear
@@ -7,7 +7,7 @@ import { rpc, xdr } from '@stellar/stellar-sdk';
 const TESTNET_BLEND_REFERENCE = { name: 'Blend Testnet reference pool', id: 'CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF' };
 
 export const KNOWN_PROTOCOLS = [
-  { name: 'Blend', type: 'Lending', adapter: 'blend', note: 'Full adapter. Testnet complete deploy history via stellar.expert events (keyless) + reward_zone; mainnet curated registry auto-verified live (no bounded keyless complete history route).' },
+  { name: 'Blend', type: 'Lending', adapter: 'blend-testnet-reference', note: 'Testnet discovery and read-only pool configuration adapter. Full cross-layer economic assessment is not yet supported on Testnet.' },
   { name: 'Soroswap', type: 'AMM', adapter: 'soroswap', note: 'Live testnet adapter: factory enumeration all_pairs_length/all_pairs(i), pair reserves and LP supply via keyless RPC simulation.' },
   { name: 'Aquarius', type: 'AMM', adapter: 'aquarius', note: 'Live testnet adapter: router get_pools(sorted tokens), pool reserves and total shares via keyless RPC simulation.' },
   { name: 'Phoenix', type: 'AMM', adapter: 'generic', note: 'No published testnet deployment found — labelled absent/unverified. Generic configuration assessment only; no adapter claimed.' },
