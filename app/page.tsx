@@ -220,7 +220,7 @@ function InvestigationWorkspace({ inv }: { inv: any }) {
       <Detail title="Model assumptions"><ul className="assumptions">
         {inv.economicModel.assumptions.map((x: string) => <li key={x}>{x}</li>)}</ul></Detail></>}
     {inv.safeguardTests?.length > 0 && <><h3>Safeguard rerun — same scenario, preserved assumptions</h3>
-      {inv.safeguardTests.map((t: any) => <div key={t.name}>
+      {inv.safeguardTests.map((t: any) => <div key={t.name}><p className="small">Safeguard state: proposed {t.state?.proposed?'yes':'no'} · simulated {t.state?.simulated?'yes':'no'} · observed on-chain {t.state?.observedOnChain?'yes':'no — not claimed'} · same-scenario rerun {t.state?.sameScenarioRerun?'yes':'no'} · independently verified {t.state?.independentlyVerified?'yes':'no — report hash verifies integrity only'}</p>
         <p><b>{t.name}.</b> {t.change}</p>
         <div className="scroll"><table><tbody>
           <tr><th></th><th>Before</th><th>After safeguard</th></tr>
@@ -544,7 +544,7 @@ export default function Page() {
       if (!localStorage.getItem('vigil-tour-seen') && !window.location.hash.includes('access_token')) { setView('overview'); setTour(0); }
     }
     if (deepLink) setView(v as View);
-    loadLive();
+    // Landscape first: no /api/live Blend dependency on homepage load.
     fetch('/api/discover').then(r=>r.json()).then(setLandscape).catch(()=>{});
     fetch('/api/replay').then(r => r.json()).then(setReplay).catch(() => {});
     fetch('/api/reports').then(r => r.json()).then(setReports).catch(() => {});
@@ -569,6 +569,8 @@ export default function Page() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, live]);
+  const liveTried = useRef(false);
+  useEffect(() => { if (['results','verify','evidence'].includes(view) && !liveTried.current) { liveTried.current = true; loadLive(); } }, [view]);
   // Spotlight walkthrough: highlight the actual element, card beside it.
   useEffect(() => {
     if (tour < 0) return;
