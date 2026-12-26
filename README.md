@@ -39,10 +39,13 @@ Audits check contracts, dashboards show prices, monitors alert after the
 fact. Vigil joins oracle mechanism + executable DEX depth + pool factors/
 caps/liquidity into one quantified simulation: cost to move and sustain a
 manipulated oracle price versus realistically extractable value, safeguard
-before/after retest, and a Soroban-recorded proof hash anyone can verify. Open it and it connects to Stellar mainnet (read-only),
-discovers Blend pools itself, identifies potential exposures, explains the
-evidence and financial implications, tests safeguards before/after, and
-records the assessment hash on Soroban testnet. The judge does not need to
+before/after retest, and a Soroban-recorded proof hash anyone can verify. Open it and it connects to Stellar Testnet (read-only),
+discovers Blend/Soroswap/Aquarius/classic AMM targets itself, investigates
+lending, AMM and issuer targets through one shared contract with explicit
+support levels, tests safeguards before/after on the same scenario, and
+records the assessment hash on Soroban testnet. Mainnet Orbit/YieldBlox
+are labelled historical specimens only (`/api/live?specimen=historical-mainnet`),
+never substituted for Testnet data. The judge does not need to
 know which pool to examine.
 
 YieldBlox (Feb 2026, ~$10M lost to a pool configuration, not a contract bug)
@@ -52,7 +55,7 @@ validation, not the main experience.
 ## Run (one command)
 ```bash
 npm install && npm run build && npm run start   # http://localhost:3000
-npm test                                        # 60 tests
+npm test                                        # 68 tests
 npm run demo                                    # YieldBlox replay, offline CLI
 npm run demo:live                               # live Blend + Horizon CLI snapshot
 ```
@@ -76,9 +79,9 @@ Production: https://vigil-stellar-abdulsobs-projects.vercel.app
    to on-chain total supply/shares, otherwise labelled Partial; Aquarius
    concentrated positions are not fungible LP tokens and are labelled not
    enumerable. Phoenix has no published testnet deployment — labelled
-   absent/unverified, no adapter claimed. Mainnet Blend curated registry
-   (YieldBlox, Fixed, Fixed v2.1, Orbit) is auto-verified live per request
-   and labelled a historical regression specimen: complete mainnet Blend
+   absent/unverified, no adapter claimed. Mainnet Blend pools
+   (YieldBlox, Fixed, Fixed v2.1, Orbit) are labelled historical regression
+   specimens, served only on explicit request: complete mainnet Blend
    history and mainnet LP concentration require a paid indexer and are
    **not claimed** (stellar.expert mainnet is paid; RPC retention ~7 days).
    Evidence: RESOLVE_LIMITS.md, RESOLVE_INDEXER.md.
@@ -102,7 +105,7 @@ evidence). PASS = implemented tests passed under stated assumptions, never
 universally safe. Advisory + verification only; Vigil does not block
 transactions on pools it does not operate.
 
-## Live finding (22 Dec 2026, corrected after independent review)
+## Historical finding — Mainnet specimen (22 Dec 2026, corrected after independent review)
 Vigil identified a conditional configuration exposure in Blend's Orbit
 pool. If borrowing resumes and the concentrated USTRY ask liquidity
 withdraws, the model estimates approximately $160,277 in potential net
@@ -111,8 +114,8 @@ Admin Frozen, so this is not a claim of an active exploit. Vigil
 identifies the exposure at the configuration level and tests safeguards
 before borrowing can resume. After safeguards the verdict is WARN, not
 PASS: top-3 bids are 99.94% of depth and coverage is exactly 2.00x.
-Orbit is reassessed from fresh live data on every load; the finding is
-not hardcoded. Sustaining cost is live-derived and volatile (minimum
+The specimen is reassessed from fresh Mainnet data only when explicitly
+requested as a historical specimen; it is never Testnet evidence. Sustaining cost is live-derived and volatile (minimum
 print $0.1354 in the 22 Dec specimen); see METHODOLOGY.md.
 
 ## On-chain evidence (Soroban testnet)
