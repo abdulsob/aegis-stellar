@@ -1,57 +1,139 @@
-// Layer 3 — Investigation engine entry. Routes a question, search, or pasted
-// contract to discovery + the right adapter. Follow-up answers are
-// deterministic, drawn only from assessment data already computed.
-import { searchTargets, inspectContract, discoverAsset, isContractId } from './discovery';
-import { ADAPTERS } from './adapters';
-import { liveAssessment } from './live';
+// Layer 3 — Investigation entry. Routes a question, search, or pasted
+// address to discovery + the right adapter, always on Stellar Testnet.
+// Mainnet data is never substituted: historical specimens are labelled and
+// fail closed in a Testnet investigation. Every result carries the shared
+// investigation contract (lib/investigation.ts).
+import { searchTargets, inspectContract, discoverAsset, isContractId, isAccountId } from './discovery';
+import { ADAPTERS, ADAPTER_VERSIONS } from './adapters';
 import { discoverAmmPools, investigateAmmPool } from './amm';
-import { protocolPresence, soroswapPair, aquariusPool, TESTNET } from './protocols';
+import { protocolPresence, soroswapPair, aquariusPool } from './protocols';
 import { enrichHunt } from './bughunt';
 import { readContractAdmin, TESTNET_RPC } from './contract';
 import { Networks } from '@stellar/stellar-sdk';
+import { investigateBlendTestnetPool, BLEND_TESTNET_REFERENCE } from './blend-testnet';
+import { investigateIssuer } from './issuer';
+import { buildInvestigation, TESTNET, MAINNET_HISTORICAL } from './investigation';
+
+function unknownInvestigation(query: string, contract: any, contractAdmin: any) {
+  return buildInvestigation({
+    target: { query, id: contract.address, label: contract.classification, kind: 'unknown' },
+    network: contract.historicalSpecimen ? MAINNET_HISTORICAL : TESTNET,
+    discovery: { method: 'Direct contract address; Soroban Testnet RPC instance read',
+      coverage: contract.exists ? 'Instance readable on Testnet' : 'Not deployed/readable on Testnet',
+      complete: contract.exists },
+    identification: { classification: contract.classification, basis: contract.capability },
+    adapter: { id: 'unknown', version: ADAPTER_VERSIONS.unknown,
+      reads: ['Contract existence', 'Wasm hash', 'Admin/TTL where readable'],
+      limits: ['Financial semantics are not guessed; no safety verdict'] },
+    observations: { contract, contractAdmin },
+    findings: [{ id: 'unknown-semantics', severity: 'medium', status: 'unknown',
+      title: 'Contract semantics unknown',
+      evidence: contract.capability,
+      invalidation: 'A verified adapter reading this contract\u2019s semantics clears this.',
+      recommendation: 'Assess via the generic configuration check with user-supplied parameters, labelled as such.' }],
+    economicModel: null,
+    recommendations: ['Do not treat unknown as safe. Identify the protocol/adapter before relying on this contract.'],
+    safeguardTests: [],
+    sources: ['Soroban Testnet RPC getContractData (instance), keyless'],
+    reproduction: { endpoint: 'POST /api/investigate', request: { query },
+      steps: ['POST the contract address to /api/investigate.',
+        'Compare existence/wasm hash with Soroban Testnet RPC.'] },
+    supportReached: contract.exists ? 'classified' : 'identified' });
+}
 
 export async function investigate(query: string) {
   const q = (query || '').trim();
   if (!q) throw new Error('Describe what you want to investigate, search a protocol or pool, or paste a contract address.');
+  // Issuer: G account, or CODE:G... asset identifier.
+  const assetIssuer = q.match(/^([A-Za-z0-9]{1,12})[:\/](G[A-Z2-7]{55})$/);
+  if (isAccountId(q) || assetIssuer) {
+    const issuer = await investigateIssuer(assetIssuer ? assetIssuer[2] : q,
+      assetIssuer ? assetIssuer[1].toUpperCase() : undefined);
+    return { kind: 'issuer', query: q, ...issuer, adapters: ADAPTERS };
+  }
   if (isContractId(q)) {
     const contract = await inspectContract(q);
-    const base: any = { kind: 'contract', query: q, contract, adapters: ADAPTERS };
-    if (contract.adapter === 'blend') base.assessment = await liveAssessment();
-    else {
-      // Try verified Soroban AMM adapters before unknown classification.
-      try { base.pool = await soroswapPair(q); base.contract = {...contract, classification:'Soroswap pair (testnet)', adapter:'soroswap', capability:'Soroswap adapter: pair tokens, reserves and LP supply read live via keyless RPC simulation.'}; }
-      catch { try { base.pool = await aquariusPool(q); base.contract = {...contract, classification:'Aquarius pool (testnet)', adapter:'aquarius', capability:'Aquarius adapter: pool tokens, reserves and total shares read live via keyless RPC simulation.'}; }
-        catch {} }
+    const base: any = { kind: 'contract', query: q, contract, adapters: ADAPTERS,
+      network: 'Stellar Testnet' };
+    if (contract.historicalSpecimen && !contract.exists) {
+      base.investigation = unknownInvestigation(q, contract, null);
+      base.next = 'Known Blend Mainnet historical specimen; not deployed/readable on Testnet. Search for a deployed Testnet pool or paste a Testnet contract address. No Mainnet assessment is substituted.';
+      return base;
     }
-    if (!base.pool && contract.adapter !== 'blend') {
-      base.contractAdmin = await readContractAdmin(q, { rpcUrl: TESTNET_RPC, passphrase: Networks.TESTNET }).catch(() => null);
-      base.hunt = enrichHunt({ contract, contractAdmin: base.contractAdmin }).hunt;
+    if (contract.exists) {
+      // Blend Testnet first (pool layout), then Soroban AMM adapters.
+      try { const blend = await investigateBlendTestnetPool(q);
+        return { ...base, ...blend, contract: { ...contract,
+          classification: 'Blend lending pool (Stellar Testnet)', adapter: 'blend',
+          capability: 'Blend Testnet adapter: configuration, oracle, economic model, safeguard rerun, evidence.' } };
+      } catch { /* not a Blend pool; try AMM adapters */ }
+      try { base.pool = await soroswapPair(q); base.investigation = base.pool.investigation;
+        base.contract = { ...contract, classification: 'Soroswap pair (Stellar Testnet)', adapter: 'soroswap',
+          capability: 'Soroswap adapter: reserves, LP concentration, price-impact model, safeguard rerun.' };
+        return base;
+      } catch { try { base.pool = await aquariusPool(q); base.investigation = base.pool.investigation;
+        base.contract = { ...contract, classification: 'Aquarius pool (Stellar Testnet)', adapter: 'aquarius',
+          capability: 'Aquarius adapter: reserves, LP concentration, price-impact model, safeguard rerun.' };
+        return base;
+      } catch {} }
     }
-    if (!base.pool && contract.adapter !== 'blend') base.next = 'Use the generic configuration check (New Assessment) with this contract\u2019s parameters, labelled user-supplied, or ask a follow-up about what Vigil can and cannot read.';
+    base.contractAdmin = contract.exists
+      ? await readContractAdmin(q, { rpcUrl: TESTNET_RPC, passphrase: Networks.TESTNET }).catch(() => null) : null;
+    base.investigation = unknownInvestigation(q, contract, base.contractAdmin);
+    base.hunt = enrichHunt({ contract, contractAdmin: base.contractAdmin }).hunt;
+    base.next = contract.exists
+      ? 'Unknown contract: classified only, no safety verdict. Use the generic configuration check with user-supplied parameters, labelled as such.'
+      : 'Not deployed/readable on Stellar Testnet. No Mainnet data is substituted.';
     return base;
   }
-  if (/^[a-f0-9]{64}$/i.test(q)) return { query:q, ...(await investigateAmmPool(q)), adapters:ADAPTERS };
+  if (/^[a-f0-9]{64}$/i.test(q)) return { query: q, ...(await investigateAmmPool(q)), adapters: ADAPTERS };
   const found = searchTargets(q);
-  let ammPools:any[]=[];
-  if(/amm|liquidity pool|soroswap|aquarius|phoenix/i.test(q)){ try{ ammPools=await discoverAmmPools(); }catch{} }
+  let ammPools: any[] = [];
+  if (/amm|liquidity pool|soroswap|aquarius|phoenix/i.test(q)) { try { ammPools = await discoverAmmPools(); } catch {} }
   const assetMatch = q.match(/\b([A-Za-z0-9]{2,12})\b/);
   let assets: any[] = [];
   if (/asset|issuer|token/i.test(q) && assetMatch) {
     try { assets = await discoverAsset(assetMatch[1]); } catch {}
   }
   const wantsBlend = /blend|orbit|yieldblox|fixed|lending pool/i.test(q);
-  let presence:any=null;
+  let presence: any = null;
   if (/blend|soroswap|aquarius|phoenix|protocol|discover|find/i.test(q)) {
-    try { presence = await protocolPresence(); } catch(e:any){ presence={error:e.message}; }
+    try { presence = await protocolPresence(); } catch (e: any) { presence = { error: e.message }; }
+  }
+  // Blend search investigates the Testnet reference pool live; the Mainnet
+  // Orbit/YieldBlox specimen is never injected into a Testnet investigation.
+  let investigation: any = null; let blendError: string | null = null;
+  if (wantsBlend) {
+    try { investigation = (await investigateBlendTestnetPool(BLEND_TESTNET_REFERENCE, q)).investigation; }
+    catch (e: any) { blendError = `Blend Testnet reference pool read failed: ${e.message}. No Mainnet data is substituted.`; }
   }
   return { kind: 'search', query: q, ...found, assets, ammPools, presence, adapters: ADAPTERS,
-    assessment: wantsBlend ? await liveAssessment() : null,
-    next: wantsBlend ? 'Blend assessment loaded below. Ask a follow-up without restarting.'
-      : 'Pick a target, paste a contract address, or run the generic configuration check for any protocol, pool or asset issuer.' };
+    network: 'Stellar Testnet', investigation, blendError,
+    historicalSpecimen: wantsBlend
+      ? 'Orbit/YieldBlox are Mainnet historical regression specimens, labelled as such; they are not Testnet data and are not substituted here.' : null,
+    next: wantsBlend
+      ? 'Blend Testnet reference pool investigated above. Paste any deployed Testnet pool address to investigate it directly.'
+      : 'Pick a target, paste a contract/issuer address, or run the generic configuration check for any protocol, pool or asset issuer.' };
 }
 
 export function followUp(question: string, ctx: any) {
   const q = (question || '').toLowerCase();
+  const inv = ctx?.investigation || ctx?.assessment?.investigation;
+  if (inv) {
+    if (/support|level|cover|unknown|limit/.test(q))
+      return `Support reached: ${inv.support.level}. Achieved: ${inv.support.achieved.join(', ')}. Not achieved: ${inv.support.notAchieved.join(', ') || 'none'}. Network: ${inv.network.label}. Adapter: ${inv.adapter.id} ${inv.adapter.version}. Limits: ${inv.adapter.limits.join('; ')}.`;
+    if (/safeguard|fix|rerun|before|after/.test(q))
+      return inv.safeguardTests.length ? inv.safeguardTests.map((t: any) =>
+        `${t.name}: ${t.change}. Before: ${JSON.stringify(t.before)} (${t.verdictBefore}). After: ${JSON.stringify(t.after)} (${t.verdictAfter}). ${t.rerun}`).join('\n')
+        : 'No safeguard test was run for this target; that support level is not claimed.';
+    if (/finding|risk|flag|why/.test(q))
+      return inv.findings.map((f: any) => `[${f.severity}/${f.status}] ${f.title}: ${f.evidence} Invalidated by: ${f.invalidation}`).join('\n');
+    if (/evidence|hash|verify|reproduc|source/.test(q))
+      return `Network ${inv.network.label}; adapter ${inv.adapter.id} ${inv.adapter.version}; fetched ${inv.evidence.fetchedAt}; sources: ${inv.evidence.sources.join('; ')}. ${inv.verification.integrityClaim} Reproduce: ${inv.verification.reproduction.steps.join(' ')}`;
+    if (/economic|model|impact|extract|exposure|money/.test(q))
+      return inv.economicModel ? `${inv.economicModel.scenario || inv.economicModel.reason || ''} Metrics: ${JSON.stringify(inv.economicModel.metrics)}. Assumptions: ${inv.economicModel.assumptions.join(' ')}`
+        : 'No economic model was evaluated for this target; that support level is not claimed.';
+  }
   const a = ctx?.assessment || ctx;
   const b = a?.before, h = a?.headline;
   const money = (n: any) => n == null ? 'not available' : '$' + Number(n).toLocaleString('en-GB', { maximumFractionDigits: 4 });

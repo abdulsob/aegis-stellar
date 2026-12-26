@@ -7,6 +7,8 @@
 // live Stellar DEX liquidity.
 import { assess, recommend, type Config, type Market } from './engine';
 import { enrichHunt, issuerFlags } from './bughunt';
+import { buildInvestigation, dexEconomicModel, safeguardRerun, TESTNET } from './investigation';
+import { ADAPTER_VERSIONS } from './adapters';
 
 export interface GenericInput {
   protocol: string; pool: string; assetCode: string; assetIssuer: string;
@@ -66,7 +68,45 @@ export async function genericAssessment(input: GenericInput) {
   const before = assess(market, config);
   const rec = recommend(market, config, before);
   const after = assess(market, rec.revised);
-  return enrichHunt({ kind: 'generic', marketSnapshot: market, issuerFlags: input.assetIssuer ? await issuerFlags(input.assetIssuer,'testnet').catch(()=>null) : null, mode: 'generic', fetchedAt: new Date().toISOString(),
+  const dexModel = dexEconomicModel({ bids, asks, referencePrice: bids[0]?.price ?? null });
+  const investigation = buildInvestigation({
+    target:{ query:`${input.protocol} ${input.pool}`, id:`${input.assetCode}:${input.assetIssuer||'native'}`,
+      label:`${input.protocol} — ${input.pool} (user-supplied configuration)`, kind:'lending' },
+    network:TESTNET,
+    discovery:{ method:'User-supplied configuration; live Horizon Testnet order book/trades for the asset pair',
+      coverage:`${bids.length} bid / ${asks.length} ask levels observed`, complete:null },
+    identification:{ classification:'Generic lending configuration (user-supplied, labelled)',
+      basis:'Configuration values supplied by the user; market liquidity observed live on Testnet.' },
+    adapter:{ id:'generic', version:ADAPTER_VERSIONS.generic,
+      reads:['Horizon Testnet order book','Trailing 300s trades','Issuer flags'],
+      limits:['Configuration user-supplied','AMM liquidity excluded','No protocol contract state read'] },
+    observations:{ config, observed:{ bestBid:bids[0]??null, bestAsk:asks[0]??null,
+      bidLevels:bids.length, askLevels:asks.length, windowTrades:win.length, windowVolume },
+      dexDepth:dexModel.metrics },
+    findings:before.findings.map((f:any)=>({ id:f.id, severity:f.severity,
+      status:'triggered' as const, title:f.id, evidence:f.text,
+      invalidation:'Safeguards applied and reverified on fresh liquidity clears this.',
+      recommendation:rec.actions.join(' ') })),
+    economicModel:{ kind:'lending', evaluated:true, assumptions:before.confidence.assumptions,
+      scenario:`Oracle inflated ${before.scenario.targetMultiple}x against the supplied configuration`,
+      metrics:{ honestBorrowUsd:before.metrics.honestBorrow, grossExtractionUsd:before.metrics.effectiveBorrow,
+        potentialNetExtractionUsd:before.metrics.netExtractionUsd,
+        potentialNetLabel:'Potential net extraction after surrendered collateral, before unverified exit costs',
+        coverage:before.metrics.coverage, dexBidDepthUsd:dexModel.metrics.bidDepthUsd } },
+    recommendations:rec.actions,
+    safeguardTests:[safeguardRerun({ name:'Recommended safeguards, same market',
+      change:rec.actions.join(' '), scenario:`Oracle inflated ${before.scenario.targetMultiple}x, same observed market`,
+      assumptions:before.confidence.assumptions,
+      before:{ verdict:before.verdict, grossExtractionUsd:before.metrics.effectiveBorrow,
+        potentialNetExtractionUsd:before.metrics.netExtractionUsd, coverage:before.metrics.coverage },
+      after:{ verdict:after.verdict, grossExtractionUsd:after.metrics.effectiveBorrow,
+        potentialNetExtractionUsd:after.metrics.netExtractionUsd, coverage:after.metrics.coverage },
+      verdict:(v:any)=>v.verdict })],
+    sources:['Horizon Testnet /order_book','Horizon Testnet /trades','User-supplied configuration (labelled)'],
+    reproduction:{ endpoint:'POST /api/generic', request:input,
+      steps:['POST the same configuration to /api/generic.','Compare order book/trades with Horizon Testnet.'] },
+    supportReached:'independently verifiable' });
+  return enrichHunt({ kind: 'generic', investigation, marketSnapshot: market, issuerFlags: input.assetIssuer ? await issuerFlags(input.assetIssuer,'testnet').catch(()=>null) : null, mode: 'generic', fetchedAt: new Date().toISOString(),
     network: 'Stellar Testnet', protocol: input.protocol.trim(), pool: input.pool.trim(),
     asset: { code: input.assetCode, issuer: input.assetIssuer || null },
     quoteAsset: quote,

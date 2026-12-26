@@ -199,11 +199,14 @@ export const maxDevForAsset = (cfg: OracleConfig | null | undefined, assetId: st
 
 // Arbitrary Blend pool probe (unregistered contract): instance layout first,
 // then PoolV2 load on the network where the instance exists. Bounded.
-export async function readBlendPool(id: string): Promise<any | null> {
+export async function readBlendPool(id: string,
+  network: 'testnet' | 'mainnet-historical' = 'testnet'): Promise<any | null> {
   const { PoolV2 } = await import('@blend-capital/blend-sdk');
-  for (const net of [
-    { name: 'mainnet', rpc: MAINNET_RPC, passphrase: Networks.PUBLIC },
-    { name: 'testnet', rpc: TESTNET_RPC, passphrase: Networks.TESTNET }]) {
+  // Testnet by default; Mainnet only when explicitly requested as a
+  // labelled historical specimen. Never probe Mainnet first.
+  for (const net of [network === 'mainnet-historical'
+    ? { name: 'mainnet (historical specimen)', rpc: MAINNET_RPC, passphrase: Networks.PUBLIC }
+    : { name: 'testnet', rpc: TESTNET_RPC, passphrase: Networks.TESTNET }]) {
     const inst = await readInstanceStorage(id, net.rpc);
     if (!inst.exists || !('Config' in inst.storage) || !('Backstop' in inst.storage)) continue;
     try {

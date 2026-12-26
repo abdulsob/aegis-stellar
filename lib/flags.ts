@@ -13,6 +13,7 @@
 import { enrichHunt } from './bughunt.ts';
 import { scoreboard, actionPacket, baselinePercentile, shareCard, flagHash, deliverFlags, deliveryStatus } from './scoreboard.ts';
 import { deliverToSubscriptions, deliveryChannelsStatus } from './delivery.ts';
+import { materialChange, WATCHED_FIELDS } from './investigation.ts';
 
 export const MAX_RECHECK_TARGETS = 8;
 export const MAX_WATCHLIST = 50;
@@ -177,8 +178,10 @@ export function snapshotFromInvestigation(target: string, kind: string, label: s
     const reserves = (pool.reserves || []).map((x: any) => {
       const n = Number(x?.amount ?? x); return isFinite(n) ? n : null; });
     return { ...emptySnap(target, kind, label), at, checksTriggered: checks,
-      statusLabel: pool.statusLabel ?? null,
-      cap: pool.reserves?.[0]?.supplyCap ?? null, cFactor: pool.reserves?.[0]?.cFactor ?? null,
+      statusLabel: pool.statusLabel ?? (pool.status != null ? String(pool.status) : null),
+      cap: pool.reserves?.[0]?.supplyCap ?? null,
+      cFactor: pool.reserves?.[0]?.cFactor ?? pool.reserves?.[0]?.collateralFactor ?? null,
+      oraclePrice: pool.reserves?.[0]?.oraclePrice ?? null,
       reserves, lpTop1Pct: (r?.concentration || pool.concentration)?.top1Pct ?? null,
       top3Share: (r?.concentration || pool.concentration)?.top3Pct != null
         ? (r?.concentration || pool.concentration).top3Pct / 100 : null,
@@ -266,7 +269,8 @@ export function classifyWatchTarget(target: string): string {
   const t = (target || '').trim();
   if (/^[a-f0-9]{64}$/i.test(t)) return 'classic-amm';
   if (/^C[A-Z2-7]{55}$/.test(t)) return 'contract';
-  if (/^(blend|soroswap|aquarius|phoenix)$/i.test(t)) return 'protocol';
+  if (/^G[A-Z2-7]{55}$/.test(t) || /^[A-Za-z0-9]{1,12}[:/]G[A-Z2-7]{55}$/.test(t)) return 'issuer';
+  if (/^(blend|soroswap|aquarius|phoenix|classic amm|stellar amm)$/i.test(t)) return 'protocol';
   if (/orbit|yieldblox|fixed/i.test(t)) return 'blend-pool';
   return 'unresolved';
 }
@@ -278,16 +282,22 @@ export interface ResolveDeps { investigate?: (q: string) => Promise<any>;
 async function defaultProtocolSnapshot(name: string): Promise<any> {
   const p = await import('./protocols');
   if (/blend/i.test(name)) { const d = await p.blendDiscovery('testnet');
-    return { poolCount: d.pools.length, statusLabel: `Blend testnet: ${d.pools.length} pools discovered`,
+    return { poolCount: d.pools.length,
+      statusLabel: `Blend Testnet: ${d.pools.length} pool addresses discovered; detailed reads are bounded separately`,
       evidence: d.completeness }; }
   if (/soroswap/i.test(name)) { const d = await p.soroswapDiscovery(0);
-    return { poolCount: d.totalPairs, statusLabel: `Soroswap testnet: ${d.totalPairs} pairs`,
+    return { poolCount: d.totalPairs, statusLabel: `Soroswap Testnet: ${d.totalPairs} pairs`,
       evidence: d.enumeration }; }
   if (/aquarius/i.test(name)) { const d = await p.aquariusDiscovery();
     return { poolCount: d.samplePair.pools?.length ?? null,
-      statusLabel: `Aquarius testnet router ${d.contractName}`, evidence: d.enumeration }; }
-  return { poolCount: null, statusLabel: 'Phoenix: absent/unverified on testnet (no published deployment)',
-    evidence: 'No official testnet deployment addresses published; labelled absent, no adapter claimed.' };
+      statusLabel: `Aquarius Testnet router ${d.contractName}`, evidence: d.enumeration }; }
+  if (/classic|stellar amm/i.test(name)) { const amm = await import('./amm');
+    const d = await amm.discoverAmmPools();
+    return { poolCount: d.length,
+      statusLabel: `Stellar classic AMM Testnet: ${d.length} pools in current Horizon page`,
+      evidence: 'Horizon Testnet /liquidity_pools; current page only, not total-network enumeration.' }; }
+  return { poolCount: 0, statusLabel: 'Phoenix: absent/unverified on Testnet',
+    evidence: 'No official Testnet deployment address found; no adapter or safety assessment claimed.' };
 }
 export async function resolveWatchTarget(rawTarget: string, deps: ResolveDeps = {}): Promise<ResolvedTarget> {
   const target = (rawTarget || '').trim();
@@ -300,22 +310,27 @@ export async function resolveWatchTarget(rawTarget: string, deps: ResolveDeps = 
       snapshot: snapshotFromInvestigation(target, 'protocol', target, r),
       evidence: r.evidence || 'Protocol discovery read live.' };
   }
-  if (kindHint === 'blend-pool') { // Blend pool by name via live assessment pools
-    const live = deps.liveAssessment || (await import('./live')).liveAssessment;
-    const a = enrichHunt(await live());
-    const pool = (a.pools || []).find((p: any) => p.verifiedLive
-      && (p.name?.toLowerCase().includes(target.toLowerCase())
-        || p.registryName?.toLowerCase().includes(target.toLowerCase())));
+  if (kindHint === 'blend-pool') { // Blend pool by name via Testnet discovery only
+    const p = await import('./protocols');
+    const d = await p.blendTestnetPools();
+    const pool = (d.poolDetails || []).find((x: any) => x.verifiedLive
+      && (x.name?.toLowerCase().includes(target.toLowerCase())
+        || x.id?.toLowerCase() === target.toLowerCase()));
     if (!pool) return { target, kind: 'unresolved', label: target, checks: [],
-      snapshot: emptySnap(target, 'unresolved', target, 'Blend pool name not in verified registry'),
-      evidence: `No verified Blend pool matching "${target}" in the curated registry; labelled unresolved, not guessed.` };
-    const isFocus = a.focus?.poolId === pool.id;
-    const snap = isFocus ? snapshotFromAssessment(a, target)
-      : snapshotFromInvestigation(target, 'blend-pool', pool.name, { pool, hunt: a.hunt });
-    return { target, kind: 'blend-pool', label: `${pool.name} (Blend)`, snapshot: snap,
-      checks: a.hunt?.checks || [],
-      evidence: isFocus ? 'Blend focus pool: full live assessment snapshot.'
-        : 'Blend registry pool verified live; pool-level snapshot (full assessment is for the focus pool).' };
+      snapshot: emptySnap(target, 'unresolved', target, 'No matching verified Blend Testnet pool'),
+      evidence: `No verified Blend Testnet pool matching "${target}" in current deploy history. Orbit/YieldBlox/Fixed are Mainnet historical specimens; no Mainnet assessment is substituted. Labelled unresolved, not guessed.` };
+    const snap = snapshotFromInvestigation(target, 'blend-pool', pool.name, { pool });
+    return { target, kind: 'blend-pool', label: `${pool.name} (Blend Testnet)`, snapshot: snap,
+      checks: [], evidence: 'Blend pool configuration read live on Testnet.' };
+  }
+  if (kindHint === 'issuer') {
+    const r = await investigate(target);
+    const flagsLabel = r.flags ? `revocable=${r.flags.authRevocable} clawback=${r.flags.authClawbackEnabled} immutable=${r.flags.authImmutable}` : null;
+    return { target, kind: 'issuer', label: r.investigation?.target?.label || 'Asset issuer',
+      snapshot: { ...emptySnap(target, 'issuer', 'Asset issuer', flagsLabel),
+        admin: r.account || null,
+        checksTriggered: (r.investigation?.findings || []).filter((f: any) => f.status === 'triggered').map((f: any) => f.id) },
+      checks: [], evidence: r.evidence?.source || 'Issuer read live on Testnet.' };
   }
   const r = await investigate(target);
   if (r?.kind === 'amm-pool') return { target, kind: 'classic-amm', label: 'Stellar classic AMM pool',
@@ -327,19 +342,15 @@ export async function resolveWatchTarget(rawTarget: string, deps: ResolveDeps = 
       snapshot: snapshotFromInvestigation(target, kind, r.contract?.classification || kind, r),
       checks: r.pool.hunt?.checks || [], evidence: r.pool.evidence?.source || 'Adapter read live.' };
   }
-  if (r?.assessment) return { target, kind: 'blend-pool', label: r.contract?.classification || 'Blend pool',
-    snapshot: snapshotFromInvestigation(target, 'blend-pool', r.contract?.classification || 'Blend pool', r),
-    checks: r.assessment.hunt?.checks || [], evidence: 'Known Blend pool contract: live assessment snapshot.' };
-  if (kindHint === 'contract') { // arbitrary Blend pool contract probe before unknown label
-    const readBlendPool = deps.readBlendPool || (await import('./contract')).readBlendPool;
-    const blend = await readBlendPool(target).catch(() => null);
-    if (blend) return { target, kind: 'blend-pool', label: `${blend.name} (Blend, ${blend.network})`,
-      snapshot: snapshotFromInvestigation(target, 'blend-pool', blend.name, { pool: blend }),
-      checks: [], evidence: blend.evidence };
+  if (r?.kind === 'blend-pool') return { target, kind: 'blend-pool',
+    label: r.contract?.classification || 'Blend Testnet pool',
+    snapshot: snapshotFromInvestigation(target, 'blend-pool', r.pool?.name || 'Blend Testnet pool', r),
+    checks: r.hunt?.checks || [], evidence: 'Blend Testnet pool investigated live; snapshot from shared contract.' };
+  if (kindHint === 'contract') {
     return { target, kind: 'unknown-contract', label: r?.contract?.classification || 'Unknown contract',
       snapshot: snapshotFromInvestigation(target, 'unknown-contract', r?.contract?.classification || 'Unknown contract', r),
       checks: r?.hunt?.checks || [],
-      evidence: 'Unknown/unclassified contract: existence, wasm, admin/TTL watched; financial semantics not guessed, no safety verdict.' };
+      evidence: 'Unknown/unclassified contract: existence, wasm, admin/TTL watched on Testnet; financial semantics not guessed, no safety verdict.' };
   }
   return { target, kind: 'unresolved', label: target, checks: r?.hunt?.checks || [],
     snapshot: snapshotFromInvestigation(target, 'unresolved', target, r),
@@ -387,27 +398,23 @@ export async function subscribeWatch(target: string, label = '', owner?: { userI
 
 // Scheduled recheck (cron-compatible). Rechecks every watchlist target (or the
 // targets passed in), bounded and sequential, snapshot + material diff per
-// target. With no watchlist it preserves the legacy default: the live Blend
-// focus assessment. First run per target establishes the baseline and flags
+// target. With no watchlist, baseline every supported Testnet protocol
+// family. First run per target establishes the baseline and flags
 // standing critical checks; specimen=1 adds a LABELLED simulated change.
 export async function recheck(opts: { specimen?: boolean; targets?: string[];
   deps?: ResolveDeps; limit?: number } = {}) {
   await loadFlags().catch(() => null);
   const limit = Math.min(opts.limit || MAX_RECHECK_TARGETS, MAX_RECHECK_TARGETS);
-  let targets = [...new Set((opts.targets?.length ? opts.targets : memWatch.map(w => w.target))
+  let targets = [...new Set((opts.targets?.length ? opts.targets
+    : memWatch.length ? memWatch.map(w => w.target)
+    : ['blend', 'soroswap', 'aquarius', 'classic amm', 'phoenix'])
     .map(t => t.trim()).filter(Boolean))];
   const truncated = targets.length > limit;
   targets = targets.slice(0, limit);
   const results: any[] = []; const allFlags: Flag[] = [];
   const runOne = async (target: string | null) => {
-    let resolved: ResolvedTarget;
-    if (target === null) { // legacy default target
-      const live = opts.deps?.liveAssessment || (await import('./live')).liveAssessment;
-      const a = enrichHunt(await live());
-      const snap = snapshotFromAssessment(a);
-      resolved = { target: snap.target, kind: 'blend-pool', label: snap.label || snap.target,
-        snapshot: snap, checks: a.hunt?.checks || [], evidence: 'Default live Blend focus assessment (empty watchlist).' };
-    } else resolved = await resolveWatchTarget(target, opts.deps);
+    if (target === null) throw new Error('No default target: specify one or more Testnet protocols to recheck.');
+    const resolved: ResolvedTarget = await resolveWatchTarget(target, opts.deps);
     const snap = resolved.snapshot;
     const prev = lastSnapshots.get(resolved.target) || null;
     const standing: Flag[] = (resolved.checks || []).filter((c: any) => c.status === 'triggered' && c.severity === 'critical')
@@ -432,10 +439,19 @@ export async function recheck(opts: { specimen?: boolean; targets?: string[];
     if (!snapshotHistory.some(x => x.target === snap.target && x.at === snap.at)) snapshotHistory.push(snap);
     if (snapshotHistory.length > 200) snapshotHistory.splice(0, snapshotHistory.length - 200);
     allFlags.push(...flags);
+    const watchedKind = resolved.kind === 'blend-pool' ? 'lending'
+      : /amm|soroswap|aquarius/.test(resolved.kind) ? 'amm'
+      : resolved.kind === 'issuer' ? 'issuer'
+      : resolved.kind === 'protocol' ? 'protocol' : 'unknown';
+    const change = materialChange(prev as any, snap as any, WATCHED_FIELDS[watchedKind]);
     results.push({ target: resolved.target, kind: resolved.kind, label: resolved.label,
-      evidence: resolved.evidence, baseline: !prev, snapshot: snap, newFlags: flags });
+      network: 'Stellar Testnet',
+      evidence: resolved.evidence, baseline: !prev, snapshot: snap, newFlags: flags,
+      materialChange: change,
+      reInvestigation: change.reInvestigationRequired
+        ? `Re-investigate ${resolved.label} from fresh Testnet data: ${change.explanation}`
+        : change.explanation });
   };
-  if (!targets.length) await runOne(null);
   for (const t of targets) {
     try { await runOne(t); }
     catch (e: any) { results.push({ target: t, kind: classifyWatchTarget(t), label: t,

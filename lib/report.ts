@@ -1,5 +1,6 @@
 import { SDF_MAP, SDF_SOURCE, reportHash } from './evidence';
 import { persistReport, compareWithPrevious } from './repository';
+import { reportEnvelope } from './investigation';
 // Four-way honesty separation on every report.
 export function classify(before:any,observedText:string){
   return {
@@ -19,6 +20,11 @@ export async function finalize(report:any){
   const complete={...full,persistence,history};
   const hash=reportHash(complete);
   await persistReport(complete,hash);
-  return {...complete,reportHashSha256:hash};
+  const envelope=report.investigation?reportEnvelope(report.investigation,hash):{
+    network:report.networkIdentity||report.network||'labelled in report',
+    timestamp:report.fetchedAt||new Date().toISOString(),
+    methodology:'vigil-methodology/2 (shared contract, 26 Dec 2026)',
+    integrityClaim:'The SHA-256 report hash proves this report was not altered after recording. It does not prove the findings are true, complete, or that the target is safe.'};
+  return {...complete,reportHashSha256:hash,envelope};
 }
 

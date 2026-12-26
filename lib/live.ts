@@ -19,7 +19,7 @@ export const ASSETS:Record<string,string>={'CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ3
  'CBZPEXQLJCGUYTAQRQ4FGCXUV5O4TZER5WSOMCGNDNIIO4EJ4FU5GQNZ':'oUSD'};
 const USTRY={code:'USTRY',issuer:'GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC',sac:'CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR'};
 const USDC={code:'USDC',issuer:'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN'};
-const network={passphrase:'Public Global Stellar Network ; September 2015',rpc:process.env.STELLAR_RPC_URL||'https://mainnet.sorobanrpc.com'};
+const network={passphrase:'Public Global Stellar Network ; September 2015',rpc:process.env.STELLAR_MAINNET_RPC_URL||'https://mainnet.sorobanrpc.com'}; // historical specimen only; STELLAR_RPC_URL is the Testnet RPC and must not be reused here
 const STATUS:Record<number,string>={0:'Admin Active',1:'Active',2:'Admin On Ice',3:'On Ice',4:'Admin Frozen',5:'Frozen',6:'Setup'};
 export async function discoverPools(){
   const pools:any[]=[];
