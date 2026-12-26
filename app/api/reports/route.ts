@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { listReports, getReport } from '../../../lib/reports';
+import { listReports } from '../../../lib/reports';
+import { fetchStoredReport } from '../../../lib/repository';
 export const dynamic='force-dynamic';
 // GET /api/reports -> session report list. GET /api/reports?hash=... -> the
 // stored report JSON itself, so every listed report is openable.
 export async function GET(req:NextRequest){
   const hash=req.nextUrl.searchParams.get('hash');
   if(hash){
-    const report=getReport(hash);
+    const report=await fetchStoredReport(hash);
     if(!report)return NextResponse.json({error:'No stored report for that hash in this session.'},{status:404});
     return NextResponse.json(report);
   }
