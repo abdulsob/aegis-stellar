@@ -278,9 +278,9 @@ export interface ResolveDeps { investigate?: (q: string) => Promise<any>;
 async function defaultProtocolSnapshot(name: string): Promise<any> {
   const p = await import('./protocols');
   const amm = await import('./amm');
-  if (/blend/i.test(name)) { const d = await p.blendTestnetPools();
-    return { poolCount: d.pools.length, verifiedPoolCount: d.poolDetails.filter((x:any)=>x.verifiedLive).length,
-      statusLabel: `Blend Testnet: ${d.pools.length} discovered; ${d.poolDetails.filter((x:any)=>x.verifiedLive).length} detail reads verified`,
+  if (/blend/i.test(name)) { const d = await p.blendDiscovery('testnet');
+    return { poolCount: d.pools.length,
+      statusLabel: `Blend Testnet: ${d.pools.length} pool addresses discovered; detailed reads are bounded separately`,
       evidence: d.completeness }; }
   if (/soroswap/i.test(name)) { const d = await p.soroswapDiscovery(0);
     return { poolCount: d.totalPairs, statusLabel: `Soroswap Testnet: ${d.totalPairs} pairs`,
