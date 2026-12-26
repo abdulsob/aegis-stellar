@@ -155,3 +155,32 @@ test('AMM landscape search investigates a discovered pool, not discovery only', 
   assert.match(src, /aquariusPool\(poolId\)/);
   assert.match(src, /investigateAmmPool\(ammPools\[0\]\.id\)/);
 });
+
+test('safeguard states distinguish simulated from observed', () => {
+  const t = inv.safeguardRerun({ name:'x', change:'y', scenario:'z', assumptions:['a'],
+    before:{v:2}, after:{v:0}, verdict:(m)=>m.v>0?'FLAGGED':'CLEAR' });
+  assert.equal(t.state.proposed, true); assert.equal(t.state.simulated, true);
+  assert.equal(t.state.sameScenarioRerun, true);
+  assert.equal(t.state.observedOnChain, false);
+  assert.equal(t.state.independentlyVerified, false);
+});
+test('concentrated AMM labelled approximation with depth stress', () => {
+  const m = inv.ammEconomicModel({ reserveA:1000, reserveB:1000, assetA:'A', assetB:'B', poolType:'concentrated' });
+  assert.match(m.metrics.modelApplicability, /approximation/);
+  assert.equal(m.metrics.effectiveDepthStress.length, 2);
+  assert.ok(m.metrics.effectiveDepthStress[1].impactAt1PctOfFullReserveA >
+    m.metrics.effectiveDepthStress[0].impactAt1PctOfFullReserveA);
+  const cp = inv.ammEconomicModel({ reserveA:1000, reserveB:1000, assetA:'A', assetB:'B' });
+  assert.match(cp.metrics.modelApplicability, /constant-product mathematics applies/);
+});
+test('homepage has no /api/live dependency on load', () => {
+  const page = fs.readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8');
+  assert.ok(!/if \(deepLink\) setView\(v as View\);\s*\n\s*loadLive\(\)/.test(page));
+  assert.match(page, /Landscape first: no \/api\/live Blend dependency/);
+  assert.match(page, /Stellar Testnet landscape/);
+});
+test('issuer dependencies carried in model', () => {
+  const m = inv.issuerEconomicModel({ flags:{authRevocable:true}, assets:[{code:'X',amount:10,accounts:3}],
+    signerCount:1, dependencies:{ homeDomain:null, holderAccountsTotal:3 } });
+  assert.equal(m.metrics.dependencies.holderAccountsTotal, 3);
+});
