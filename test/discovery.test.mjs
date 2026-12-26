@@ -24,3 +24,12 @@ test('indexer coverage accounting fails closed', async () => {
   assert.match(src,/sum === denom/); assert.match(src,/Partial: holders sum/);
   assert.match(src,/Complete testnet deploy history/); assert.match(src,/pages > 50/);
 });
+
+test('Testnet contract investigation never substitutes the Mainnet Blend specimen', async () => {
+  const fs=await import('node:fs');
+  const src=fs.readFileSync('lib/investigate.ts','utf8');
+  assert.match(src,/PoolV2\.load\(\{ passphrase: Networks\.TESTNET, rpc: TESTNET_RPC \}/);
+  assert.match(src,/Known Blend Mainnet historical specimen; not deployed\/readable on Testnet/);
+  assert.match(src,/no Mainnet data is substituted/);
+  assert.doesNotMatch(src,/liveAssessment\(\)/);
+});
