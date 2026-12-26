@@ -136,3 +136,22 @@ test('report persistence tolerates investigation shape (no before/focus)', async
   assert.equal(repo.memoryReports().at(-1).verdict, 'FLAGGED');
   assert.equal(repo.compareWithPrevious(report).available, false);
 });
+
+test('homepage landscape selection and CI on main (external audit gaps)', () => {
+  const page = fs.readFileSync('app/page.tsx','utf8');
+  assert.match(page, /Stellar Testnet landscape/);
+  assert.match(page, /api\/discover/);
+  for (const q of ['Blend lending pool','Soroswap AMM','Aquarius AMM','classic AMM liquidity pool'])
+    assert.ok(page.includes(q), q);
+  assert.match(page, /Discovery is not investigation/);
+  assert.doesNotMatch(page, /Values start from the live/);
+  const ci = fs.readFileSync('.github/workflows/ci.yml','utf8');
+  assert.match(ci, /push:\s*\n\s*branches: \[main,/);
+});
+
+test('AMM landscape search investigates a discovered pool, not discovery only', () => {
+  const src = fs.readFileSync('lib/investigate.ts','utf8');
+  assert.match(src, /sampledPairs/);
+  assert.match(src, /aquariusPool\(poolId\)/);
+  assert.match(src, /investigateAmmPool\(ammPools\[0\]\.id\)/);
+});
