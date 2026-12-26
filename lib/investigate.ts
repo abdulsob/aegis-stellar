@@ -107,6 +107,21 @@ export async function investigate(query: string) {
     try { investigation = (await investigateBlendTestnetPool(BLEND_TESTNET_REFERENCE, q)).investigation; }
     catch (e: any) { blendError = `Blend Testnet reference pool read failed: ${e.message}. No Mainnet data is substituted.`; }
   }
+  // AMM landscape selection investigates a discovered pool directly —
+  // discovery alone is not investigation.
+  if (!investigation && /soroswap/i.test(q)) {
+    const pair = presence?.soroswap?.sampledPairs?.find((x:any)=>x?.investigation);
+    if (pair) investigation = pair.investigation;
+  }
+  if (!investigation && /aquarius/i.test(q)) {
+    const poolId = presence?.aquarius?.samplePair?.pools?.[0];
+    if (poolId) { try { investigation = (await aquariusPool(poolId)).investigation; }
+      catch (e:any) { blendError = `Aquarius pool read failed: ${e.message}. No substitute data used.`; } }
+  }
+  if (!investigation && /classic amm|stellar amm/i.test(q) && ammPools[0]?.id) {
+    try { investigation = (await investigateAmmPool(ammPools[0].id)).investigation; }
+    catch (e:any) { blendError = `Classic AMM pool read failed: ${e.message}. No substitute data used.`; }
+  }
   return { kind: 'search', query: q, ...found, assets, ammPools, presence, adapters: ADAPTERS,
     network: 'Stellar Testnet', investigation, blendError,
     historicalSpecimen: wantsBlend
