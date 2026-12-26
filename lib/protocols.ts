@@ -99,17 +99,18 @@ export async function blendTestnetPools(){
   return {...d,poolDetails:out};
 }
 
-export async function soroswapDiscovery(sample=5){
+export async function soroswapDiscovery(sample?:number){
   const f=TESTNET.soroswap.factory;
   const total=Number(await sim(f,'all_pairs_length'));
+  const limit=sample==null?Math.min(total,100):Math.min(sample,total);
   const pairs:any[]=[];
-  for(let i=0;i<Math.min(sample,total);i++){
+  for(let i=0;i<limit;i++){
     const id=String(await sim(f,'all_pairs',[nativeToScVal(i,{type:'u32'})]));
     pairs.push(await soroswapPair(id).catch((e:any)=>({id,error:e.message})));
   }
   return { protocol:'Soroswap', network:'testnet', factory:f, router:TESTNET.soroswap.router,
     totalPairs:total, sampledPairs:pairs,
-    enumeration:'factory all_pairs_length() + all_pairs(i), keyless RPC simulation; full enumeration available' };
+    enumeration:`factory all_pairs_length() + all_pairs(i), keyless RPC simulation; ${limit===total?'all pairs enumerated':'partial sample '+limit+' of '+total+' pairs'}`, complete:limit===total, nextIndex:limit<total?limit:null };
 }
 export async function soroswapPair(id:string){
   const [t0,t1,reserves,supply,name]=await Promise.all([
@@ -163,7 +164,7 @@ export async function aquariusPool(id:string){
 export async function protocolPresence(){
   const [blend,soroswap,aquarius]=await Promise.all([
     blendTestnetPools().catch((e:any)=>({protocol:'Blend',error:e.message})),
-    soroswapDiscovery(3).catch((e:any)=>({protocol:'Soroswap',error:e.message})),
+    soroswapDiscovery(100).catch((e:any)=>({protocol:'Soroswap',error:e.message})),
     aquariusDiscovery().catch((e:any)=>({protocol:'Aquarius',error:e.message}))]);
   return { network:'Stellar Testnet', fetchedAt:new Date().toISOString(), blend, soroswap, aquarius,
     phoenix:{protocol:'Phoenix',present:false,
