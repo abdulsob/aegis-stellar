@@ -473,6 +473,7 @@ export default function Page() {
   const [flags, setFlags] = useState<any>(null); const [watchTarget, setWatchTarget] = useState(''); const [flagMsg, setFlagMsg] = useState(''); const [followSrc, setFollowSrc] = useState(''); const [dForm,setDForm]=useState({channel:'discord',target:'',pool:'*',minSeverity:'high',botToken:''}); const [dSub,setDSub]=useState<any>(null);
   async function loadFlags(){ try{ const r=await fetch('/api/flags'); setFlags(await r.json()); }catch{} }
   const [distinctiveFallback, setDistinctiveFallback] = useState<any>(null);
+  const [landscape, setLandscape] = useState<any>(null);
   async function loadDistinctive(){ setBusy('distinctive');
     try{ const r=await fetch('/api/distinctive'); const j=await r.json();
       if(!r.ok) throw new Error(j.detail||j.error||'Distinctive load failed'); setDistinctiveFallback(j);
@@ -544,6 +545,7 @@ export default function Page() {
     }
     if (deepLink) setView(v as View);
     loadLive();
+    fetch('/api/discover').then(r=>r.json()).then(setLandscape).catch(()=>{});
     fetch('/api/replay').then(r => r.json()).then(setReplay).catch(() => {});
     fetch('/api/reports').then(r => r.json()).then(setReports).catch(() => {});
     loadFlags();
@@ -957,6 +959,17 @@ export default function Page() {
             </div>
           </div>
         </div>
+        <div className="card"><p className="eyebrow">Stellar Testnet landscape · discover, then investigate</p>
+          <h2>Choose what to investigate</h2>
+          <p className="small">Discovery is not investigation: each target states its support level, adapter and limits. Unknown is never safe.</p>
+          <div className="actions">
+            <button className="btn ghost" onClick={()=>{setView('investigations');runInvestigate('Blend lending pool');}}>Blend lending{landscape?.presence?.blend?.pools?` · ${landscape.presence.blend.pools.length} pools discovered`:''}</button>
+            <button className="btn ghost" onClick={()=>{setView('investigations');runInvestigate('Soroswap AMM');}}>Soroswap AMM{landscape?.presence?.soroswap?.totalPairs?` · ${landscape.presence.soroswap.totalPairs} pairs`:''}</button>
+            <button className="btn ghost" onClick={()=>{setView('investigations');runInvestigate('Aquarius AMM');}}>Aquarius AMM</button>
+            <button className="btn ghost" onClick={()=>{setView('investigations');runInvestigate('classic AMM liquidity pool');}}>Stellar classic AMM</button>
+            <button className="btn ghost" onClick={()=>setView('investigations')}>Asset issuer or contract — paste address</button>
+          </div>
+          <p className="small">Phoenix: absent/unverified on Testnet — no adapter or safety assessment claimed.</p></div>
         {d?.investigation && <div className="card">
           <p className="eyebrow">Live investigation · {d.investigation.network.label}</p>
           <h2>{d.investigation.target.label}</h2>
@@ -979,9 +992,9 @@ export default function Page() {
       </section>}
 
       {view === 'assess' && <section><h1>New Assessment</h1>
-        <p className="sub">Test a proposed setup before approval. Values start from the live {d?.focus?.pool || 'focus'} condition — change them to test safeguards.</p>
-        <Detail title="What this form does"><p className="small">It replays your values against a known-failure reconstruction market so setups can be compared. It does not re-run the live {d?.focus?.pool || 'focus'} market; the live before-and-after is on Verification.</p></Detail>
-        <div className="card form-card"><h2>Test the live setup with safeguards</h2>
+        <p className="sub">Test a proposed lending setup before approval. This is a labelled simulation against a known-failure reconstruction market — not a live pool read. For a live target, use Investigations.</p>
+        <Detail title="What this form does"><p className="small">It replays your values against a known-failure reconstruction market so setups can be compared. It does not re-run any live market; live investigations and safeguard reruns are in Investigations.</p></Detail>
+        <div className="card form-card"><h2>Test a proposed lending setup with safeguards (simulation)</h2>
           <div className="chain">{['Collateral asset', 'Stellar DEX liquidity', 'Oracle price', 'Blend valuation', 'Borrowing capacity', 'Liquidation exit'].map((n, i) =>
             <span className="chainitem" key={n}><span className="node">{n}</span>{i < 5 && <span className="arrow">→</span>}</span>)}</div>
           <label htmlFor="cap">Supply cap — maximum units accepted as collateral</label>
