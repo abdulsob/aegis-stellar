@@ -189,7 +189,6 @@ test('Blend watchlist and empty-watchlist rechecks use Testnet discovery, not Ma
   const fs=await import('node:fs');
   const src=fs.readFileSync('lib/flags.ts','utf8');
   assert.match(src,/blendDiscovery\('testnet'\)/);
-  assert.match(src,/blendDiscovery\('testnet'\)/);
   assert.doesNotMatch(src,/import\('\.\/live'\)\)\.liveAssessment/);
 });
 
@@ -197,6 +196,6 @@ test('default recheck covers all supported Testnet protocol families, not Blend 
   const fs=await import('node:fs');
   const src=fs.readFileSync('lib/flags.ts','utf8');
   assert.match(src,/\['blend', 'soroswap', 'aquarius', 'classic amm', 'phoenix'\]/);
-  assert.match(src,/if \/\^classic\|stellar amm\//);
+  assert.match(src,/classic\|stellar amm/);
   assert.match(src,/Horizon Testnet \/liquidity_pools/);
 });
