@@ -1,12 +1,11 @@
 import { classicLpConcentration } from './indexer';
 import { enrichHunt } from './bughunt';
-// Stellar classic AMM adapter (Horizon liquidity pools, keyless, live).
-// Soroswap/Aquarius Soroban pools: no verified keyless pools API confirmed
-// (Soroswap aggregator requires API key) — not claimed. Classic AMM pools
-// are discovered and investigated with pool-appropriate analysis: reserves,
-// fee, shares, trustlines. No lending/oracle/liquidation assumptions.
+// Stellar classic AMM adapter (Horizon Testnet liquidity pools, keyless).
+// Soroswap and Aquarius have separate Soroban adapters in protocols.ts.
+// Each pool family receives pool-appropriate analysis; lending/oracle/
+// liquidation assumptions are never applied to AMMs.
 export async function discoverAmmPools(reservesParam?: string) {
-  const q = reservesParam ? `?reserves=${encodeURIComponent(reservesParam)}&limit=10` : '?limit=10&order=desc';
+  const q = reservesParam ? `?reserves=${encodeURIComponent(reservesParam)}&limit=200` : '?limit=200&order=desc';
   const r = await fetch(`https://horizon-testnet.stellar.org/liquidity_pools${q}`, { cache: 'no-store' });
   if (!r.ok) throw new Error(`Horizon liquidity pool discovery failed (${r.status}).`);
   const j = await r.json();
