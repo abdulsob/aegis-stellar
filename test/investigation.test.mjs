@@ -123,3 +123,16 @@ test('report envelope separates integrity from findings claim', () => {
   assert.match(env.integrityClaim, /not altered/);
   assert.match(env.integrityClaim, /does not prove/);
 });
+
+test('report persistence tolerates investigation shape (no before/focus)', async () => {
+  delete process.env.SUPABASE_URL; delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const repo = await import('../lib/repository.ts');
+  const report = { reportId:'aegis-x', mode:'live-testnet',
+    investigation:{ findings:[{status:'triggered'}] } };
+  const st = await repo.persistReport(report, 'a'.repeat(64));
+  assert.equal(st.persisted, false); // unconfigured: labelled fallback, no throw
+  assert.equal(await repo.fetchStoredReport('a'.repeat(64)), report);
+  assert.equal(await repo.fetchStoredReport('not-a-hash'), null);
+  assert.equal(repo.memoryReports().at(-1).verdict, 'FLAGGED');
+  assert.equal(repo.compareWithPrevious(report).available, false);
+});
