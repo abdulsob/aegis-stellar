@@ -6,30 +6,41 @@ import { ADAPTERS } from './adapters';
 import { discoverAmmPools, investigateAmmPool } from './amm';
 import { protocolPresence, soroswapPair, aquariusPool, TESTNET } from './protocols';
 import { enrichHunt } from './bughunt';
-import { readContractAdmin, TESTNET_RPC } from './contract';
+import { readContractAdmin, readOracleConfig, maxDevForAsset, TESTNET_RPC } from './contract';
 import { Networks } from '@stellar/stellar-sdk';
 import { PoolV2 } from '@blend-capital/blend-sdk';
 
 async function inspectTestnetBlendPool(id: string) {
   try {
     const p: any = await PoolV2.load({ passphrase: Networks.TESTNET, rpc: TESTNET_RPC } as any, id);
-    const reserves = [...p.reserves.entries()].map(([assetId, r]: any) => ({
+    const oracle = p.metadata.oracle ? await p.loadOracle().catch(() => null) : null;
+    const oracleConfig = p.metadata.oracle
+      ? await readOracleConfig(p.metadata.oracle, { rpcUrl: TESTNET_RPC,
+          bridgeAssetIds: [...p.reserves.keys()] }).catch(() => null)
+      : null;
+    const reserves = [...p.reserves.entries()].map(([assetId, r]: any) => {
+      const px = oracle?.prices?.get ? oracle.prices.get(assetId) : oracle?.prices?.[assetId];
+      const maxDev = maxDevForAsset(oracleConfig, assetId);
+      return {
       assetId,
       decimals: r.config.decimals,
       supplyCap: Number(BigInt(r.config.supply_cap)) / 10 ** r.config.decimals,
       collateralFactor: Number(r.config.c_factor) / 1e7,
       liquidationFactor: Number(r.config.l_factor) / 1e7,
+      oraclePrice: px == null ? null : Number(px.price ?? px) / 10 ** (oracle?.decimals ?? 7),
+      oracleMaxDeviationPct: maxDev?.maxDevPct ?? null,
+      oracleGuardDisabled: maxDev?.guardDisabled ?? null,
       supplied: Number(BigInt(r.data.bSupply) * BigInt(r.data.bRate) / 1000000000000n) / 10 ** r.config.decimals,
       borrowed: Number(BigInt(r.data.dSupply) * BigInt(r.data.dRate) / 1000000000000n) / 10 ** r.config.decimals,
     }));
     return {
       id, network: 'Stellar Testnet', protocol: 'Blend',
-      name: p.metadata.name, status: p.metadata.status, oracle: p.metadata.oracle,
+      name: p.metadata.name, status: p.metadata.status, oracle: p.metadata.oracle, oracleConfig,
       admin: p.metadata.admin, backstop: p.metadata.backstop, wasmHash: p.metadata.wasmHash,
       reserves, supportLevel: 'supported',
       assessmentStatus: 'configuration-read-only',
       limitation: 'Pool configuration is read live on Testnet. Cross-layer oracle-to-executable-liquidity economics and safeguard retesting are not available for this Testnet pool; no Mainnet data is substituted.',
-      evidence: { source: 'Blend SDK PoolV2.load via Soroban Testnet RPC simulation', fetchedAt: new Date().toISOString() },
+      evidence: { source: 'Blend SDK PoolV2.load + loadOracle and oracle instance storage via Soroban Testnet RPC simulation', fetchedAt: new Date().toISOString() },
     };
   } catch { return null; }
 }
