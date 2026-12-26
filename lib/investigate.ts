@@ -32,7 +32,8 @@ async function inspectTestnetBlendPool(id: string) {
       oracleGuardDisabled: maxDev?.guardDisabled ?? null,
       supplied: Number(BigInt(r.data.bSupply) * BigInt(r.data.bRate) / 1000000000000n) / 10 ** r.config.decimals,
       borrowed: Number(BigInt(r.data.dSupply) * BigInt(r.data.dRate) / 1000000000000n) / 10 ** r.config.decimals,
-    }));
+      };
+    });
     return {
       id, network: 'Stellar Testnet', protocol: 'Blend',
       name: p.metadata.name, status: p.metadata.status, oracle: p.metadata.oracle, oracleConfig,
