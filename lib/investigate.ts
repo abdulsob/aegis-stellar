@@ -62,9 +62,9 @@ export async function investigate(query: string) {
         return base;
       }
     }
-    if (contract.adapter === 'blend' && !contract.exists) {
-      base.contract = { ...contract, classification: 'Known Blend Mainnet historical specimen; not deployed/readable on Testnet',
-        capability: 'This address belongs to the Mainnet regression specimen registry, but it is not readable on Testnet. Vigil does not substitute a Mainnet assessment for a Testnet investigation.' };
+    if ((contract.adapter === 'blend' || contract.adapter === 'blend-testnet-reference') && !contract.exists) {
+      base.contract = { ...contract, classification: 'Known Blend registry address; not deployed/readable on Testnet',
+        capability: 'This address is a known registry reference but is not readable on Testnet. Vigil does not substitute a Mainnet assessment for a Testnet investigation.' };
       base.next = 'Search for a deployed Testnet pool or paste a Testnet contract address. Mainnet historical specimens are separate from this Testnet investigation.';
       return base;
     }
