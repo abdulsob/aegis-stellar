@@ -387,3 +387,117 @@ footer{line-height:1.75}
 }
 
 .landing-specimen{margin-top:36px;background:#fff;border:1px solid var(--line);border-left:6px solid #d92d20;border-radius:20px;padding:28px;max-width:640px}.landing-specimen b{display:block;font-size:22px;line-height:1.45;margin:10px 0}.landing-specimen p{color:var(--muted);line-height:1.75;margin:0 0 12px}.landing-specimen span{color:var(--ink);font-weight:700}
+
+/* ============================================================
+   Vigil design system — explicit, premium, modelled on winners
+   (Harvo proof-first / Outpost one promise / Ranger app density /
+   Glass Box hairline tables). This layer is the single source of
+   truth; earlier rules are component history it normalises.
+   Colour: pale ground, ink navy, ONE accent royal blue.
+   Amber/red/green semantic only. Dark navy = flag/clearance only.
+   Type: Inter display (tight tracking) + body, IBM Plex Mono labels.
+   Zalando Sans was trialled 26 Dec and removed: rendered stretched.
+   Scale: 12 label · 14 small · 15.5 body · 17 lede · 20 card title
+   24 section · 34–44 view · 42–66 landing. Weights 400/550/650/700.
+   Spacing: 4 8 12 16 24 32 48. Radius: 12 tile · 16 panel-inner
+   20 card · 24 entry/modal · 28 hero · 999 pill/control.
+   No gradients, no glow, hairline borders, gist before detail.
+   ============================================================ */
+:root{
+  --ink-deep:#0b1230;--ink-panel:#121c42;--ink-line:#26336b;
+  --ink-text:#c7d2f5;--ink-faint:#9fb0e8;--amber-bright:#f5b84c;
+  --red-bright:#e5484d;--accent-hover:#1733b8;
+  --r-tile:12px;--r-inner:16px;--r-card:20px;--r-modal:24px;--r-hero:28px;--r-pill:999px;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;
+  --shadow-card:0 1px 2px rgba(11,18,48,.04),0 12px 32px rgba(11,18,48,.05);
+  --shadow-modal:0 30px 80px rgba(5,10,35,.35);
+}
+/* Display face actually used: it was loaded but never referenced. */
+h1,h2,.logo,.pool-name,.transform-verdict,.hero-number,.stat-tile b,
+.landing-tile b,.entry-card h2,.tour-card h2,.spot-card h2,.flag-strip h2{
+  font-family:var(--font-inter),system-ui,sans-serif;font-weight:650}
+h1{font-size:clamp(34px,3.4vw,44px);line-height:1.06;letter-spacing:-.025em}
+h2{font-size:24px;line-height:1.22;letter-spacing:-.018em}
+.logo{font-weight:700}
+.eyebrow{color:var(--accent);font-weight:500}
+.flag-strip .eyebrow,.landing-section.dark .eyebrow{color:var(--amber-bright)}
+/* One card treatment everywhere */
+.card,.detail,.landing-tile,.pool-tile{border-radius:var(--r-card);box-shadow:var(--shadow-card)}
+.card{padding:var(--s6);margin:0 0 var(--s5)}
+.detail{box-shadow:none;margin:0 0 var(--s5)}
+.check,.part,.stat-tile,.node,.timeline li,.stage-rail,.viz,.account-grid>div,
+.signoff-item,.blast-node,.journey-step,.judge-steps li{border-radius:var(--r-inner)}
+.hashline code,.condition-banner,.note{border-radius:var(--r-tile)}
+.entry-card,.tour-card{border-radius:var(--r-modal);box-shadow:var(--shadow-modal)}
+.spot-card{border-radius:var(--r-modal);box-shadow:var(--shadow-modal)}
+.spot-ring{border-radius:var(--r-card);border-color:var(--amber-bright)}
+.flag-strip,.proof-card,.landing-section.dark .landing-tile{border-radius:var(--r-hero)}
+.landing-section.dark .landing-tile{border-radius:var(--r-card)}
+.btn,input,select,.tag,.verdict,.status-chip{border-radius:var(--r-pill)}
+.btn{transition:background .15s ease,border-color .15s ease,color .15s ease}
+.btn:hover{background:var(--accent-hover)}
+.btn.ghost:hover{background:var(--tile)}
+input:focus,select:focus{border-color:var(--accent);outline:2px solid var(--tile);outline-offset:0}
+/* Dark surfaces from tokens, not scattered hex */
+.flag-strip,.landing-section.dark{background:var(--ink-deep)}
+.journey-step,.landing-section.dark .landing-tile{background:var(--ink-panel);border-color:var(--ink-line)}
+.flag-strip .small,.landing-body.light,.landing-section.dark .landing-tile p,.proof-strip{color:var(--ink-text)}
+.journey-step small{color:var(--ink-faint)}
+.journey-arrow,.journey-step span{color:var(--amber-bright)}
+.proof-strip{border-top-color:var(--ink-line)}
+.landing-specimen{border-left-color:var(--red);border-radius:var(--r-card);box-shadow:var(--shadow-card)}
+.judges-card{border-color:var(--amber-bright)}
+/* Topbar hierarchy: current view named, actions right, status last */
+.topbar{gap:var(--s5);padding:var(--s3) var(--s6)}
+.topbar-heading{display:flex;flex-direction:column;gap:2px;margin-right:auto}
+.topbar-title{font-family:var(--font-inter),sans-serif;font-size:20px;font-weight:600;letter-spacing:-.015em;line-height:1.15}
+.topbar-kicker{font-size:9.5px}
+.topbar-actions{margin-left:auto}
+/* Sidebar: status honest colour, no ugly wrap */
+.sidebar{gap:var(--s5)}
+.sidebar-bottom{border-radius:var(--r-inner);font-size:10px;line-height:1.6;letter-spacing:.08em}
+.network-idle{color:var(--amber);font-weight:700}
+.sidebar-account{border-radius:var(--r-inner)}
+.side-nav button{border-radius:var(--r-tile);transition:background .15s ease,color .15s ease}
+/* Overview hero: form column aligned to headline, no dead space */
+.home-hero{padding:var(--s7);align-items:center}
+.flag-strip-actions{gap:var(--s4)}
+.flag-strip-actions .inv-row{margin:0}
+.flag-strip-actions .inv-row input{flex:1 1 100%}
+.flag-strip-actions .inv-row .btn{flex:1 1 auto}
+.flag-strip-actions .actions{margin-top:0}
+.flag-strip-actions .actions .btn{width:100%}
+.home-flags{padding:var(--s6)}
+/* Landing rhythm on the spacing scale */
+.landing-hero{padding:64px var(--s7) 56px}
+.landing-section{padding:64px var(--s7)}
+.landing-tile{padding:var(--s6)}
+.entry-card{padding:var(--s6)}
+/* Tables and findings: winner hairline density */
+th,td{padding:14px var(--s3)}
+.check{padding:var(--s5);margin:0 0 var(--s4)}
+/* Mobile: same system, single column, full-width taps */
+@media(max-width:900px){
+  .topbar{padding:var(--s3) var(--s5)}
+  .home-hero{padding:var(--s6) var(--s5)}
+  .landing-hero,.landing-section{padding:48px var(--s6)}
+}
+@media(max-width:640px){
+  h1{font-size:32px}
+  h2{font-size:22px}
+  .card,.investigate-card{padding:var(--s5) 20px}
+  .home-hero{padding:var(--s6) var(--s5)}
+  .flag-strip h2{font-size:32px}
+  .landing-hero{padding:36px 18px 28px}
+  .landing-section{padding:44px 18px}
+  .entry-card{padding:var(--s5) 20px}
+  .topbar{padding:var(--s3) var(--s4)}
+  .topbar-kicker{display:none}
+  .topbar-title{font-size:18px}
+  .proof-card{border-radius:var(--r-card)}
+}
+@media(prefers-reduced-motion:reduce){.btn,.side-nav button{transition:none}}
+.sidebar-bottom{padding:12px;font-size:9.5px;white-space:nowrap}
+@media(max-width:640px){.topbar-heading{display:none}.topbar-actions{margin-left:0;width:100%}}
+.sidebar-bottom{white-space:normal}
+.sidebar-bottom .network-live,.sidebar-bottom .network-idle{display:block;margin-left:15px}

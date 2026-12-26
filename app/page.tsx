@@ -858,11 +858,11 @@ export default function Page() {
         : <><b>No account needed</b><span className="small">Sign in with email to save your watchlist, delivery and flags. Wallet optional.</span>
           <button className="btn ghost small-btn" onClick={()=>setShowAccount(true)}>Sign in / create account</button></>}
       </div>
-      <div className="sidebar-bottom" aria-live="polite"><span className={`status-dot ${connectionClass}`} /> STELLAR TESTNET <span className="network-live">{connectionLabel}</span></div>
+      <div className="sidebar-bottom" aria-live="polite"><span className={`status-dot ${connectionClass}`} /> STELLAR TESTNET <span className={d ? "network-live" : "network-idle"}>{connectionLabel}</span></div>
     </aside>
     <div className="workspace">
       <header className="topbar">
-        <div><div className="topbar-kicker">VIGIL / GET FLAGGED BEFORE IT BREAKS</div></div>
+        <div className="topbar-heading"><div className="topbar-kicker">VIGIL / GET FLAGGED BEFORE IT BREAKS</div><div className="topbar-title">{LABELS[view]}</div></div>
         <div className="topbar-actions">
           <button className="help-btn" onClick={()=>goTour(0)} title="Replay introduction" aria-label="Replay introduction">?</button>
           <button className="btn ghost small-btn" onClick={connectFreighter}>{account?.walletAddress ? 'Wallet ' + shortAddr(account.walletAddress) : 'Connect wallet'}</button>
