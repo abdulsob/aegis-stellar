@@ -184,6 +184,103 @@ function NextStep({ text, onClick }: { text: string; onClick: () => void }) {
 }
 
 
+
+// Protocol-neutral investigation workspace: sections adapt per target kind
+// (lending / AMM / issuer / DEX / unknown). No Blend fields for AMM/issuer.
+function InvestigationWorkspace({ inv }: { inv: any }) {
+  if (!inv) return null;
+  const m = inv.economicModel?.metrics || {};
+  const scalars = Object.entries(m).filter(([, v]) => v == null || ['string','number','boolean'].includes(typeof v));
+  const fmt = (v: any) => v == null ? 'unknown' : typeof v === 'number' ? v.toLocaleString('en-GB', { maximumFractionDigits: 6 }) : String(v);
+  return <div className="card investigation-workspace">
+    <div className="cardhead"><h2>{inv.target.label}</h2>
+      <span className="tag obs">{inv.network.label}{inv.network.historical ? ' · HISTORICAL' : ''}</span></div>
+    <p className="small">{inv.identification.classification} · Adapter {inv.adapter.id} {inv.adapter.version} ·
+      Support reached: <b>{inv.support.level}</b> · {fmtDate(inv.evidence.fetchedAt)}</p>
+    <p className="small" aria-label="Support levels">{inv.support.achieved.map((l: string) =>
+      <span key={l} className="tag obs" style={{marginRight:4}}>{l}</span>)}
+      {inv.support.notAchieved.map((l: string) =>
+      <span key={l} className="tag med" style={{marginRight:4}}>{l} — not reached</span>)}</p>
+    <p className="small">Workspace: {inv.workspace.sections.join(' → ')}</p>
+    <p className="small">Discovery: {inv.discovery.method}. Coverage: {inv.discovery.coverage}.</p>
+    <h3>Findings</h3>
+    {inv.findings.map((f: any) => <p key={f.id}>
+      <span className={`tag ${f.severity === 'critical' ? 'crit' : f.severity === 'high' ? 'high' : 'med'}`}>{f.severity.toUpperCase()}/{f.status.toUpperCase()}</span>{' '}
+      <b>{f.title}.</b> {f.evidence}<br /><span className="small">Cleared by: {f.invalidation}</span></p>)}
+    {inv.economicModel && <><h3>Economic model — {inv.economicModel.kind}</h3>
+      <p className="sub">{inv.economicModel.scenario || inv.economicModel.reason || ''}</p>
+      {scalars.length > 0 && <div className="scroll"><table><tbody>
+        {scalars.map(([k, v]: any) => <tr key={k}><td>{k}</td><td className="num">{fmt(v)}</td></tr>)}
+      </tbody></table></div>}
+      {Array.isArray(m.trades) && <div className="scroll"><table><thead><tr>
+        <th>Trade (% of reserve A)</th><th className="num">Input A</th><th className="num">Output B</th><th className="num">Price impact</th></tr></thead>
+        <tbody>{m.trades.map((t: any) => <tr key={t.tradeFractionOfReserveA}>
+          <td>{t.tradeFractionOfReserveA * 100}%</td><td className="num">{fmt(t.inputA)}</td>
+          <td className="num">{fmt(t.outputB)}</td><td className="num">{t.priceImpactPct}%</td></tr>)}</tbody></table></div>}
+      <Detail title="Model assumptions"><ul className="assumptions">
+        {inv.economicModel.assumptions.map((x: string) => <li key={x}>{x}</li>)}</ul></Detail></>}
+    {inv.safeguardTests?.length > 0 && <><h3>Safeguard rerun — same scenario, preserved assumptions</h3>
+      {inv.safeguardTests.map((t: any) => <div key={t.name}>
+        <p><b>{t.name}.</b> {t.change}</p>
+        <div className="scroll"><table><tbody>
+          <tr><th></th><th>Before</th><th>After safeguard</th></tr>
+          {Object.keys(t.before).map(k => <tr key={k}><td>{k}</td>
+            <td className="num">{fmt(t.before[k])}</td><td className="num">{fmt(t.after[k])}</td></tr>)}
+          <tr><td>Verdict</td><td>{t.verdictBefore}</td><td>{t.verdictAfter}</td></tr>
+        </tbody></table></div>
+        <p className="small">{t.rerun}</p></div>)}</>}
+    {inv.recommendations?.length > 0 && <><h3>Recommendations</h3>
+      {inv.recommendations.map((r: string) => <p key={r}>• {r}</p>)}</>}
+    <Detail title="Evidence, reproduction and integrity">
+      <p className="small">Network {inv.network.label} · Adapter {inv.adapter.id} {inv.adapter.version} ·
+        Methodology {inv.evidence.methodology} · Fetched {fmtDate(inv.evidence.fetchedAt)}</p>
+      <p className="small">Sources: {inv.evidence.sources.join('; ')}</p>
+      <p className="small">Adapter limits: {inv.adapter.limits.join('; ')}</p>
+      <p className="small">Reproduce: {inv.verification.reproduction.steps.join(' ')}</p>
+      <p className="small">{inv.verification.integrityClaim} {inv.verification.findingsClaim}</p>
+    </Detail>
+  </div>;
+}
+
+function ClearancePanel({ data, anchor }: { data: any; anchor: string }) {
+  const [decision, setDecision] = useState('');
+  const [checked, setChecked] = useState<Record<string, boolean>>({});
+  const [copied, setCopied] = useState(false);
+  if (!data?.clearance) return null;
+  const c = data.clearance, packet = data.signOffPacket;
+  const toggle = (id: string) => setChecked(x => ({ ...x, [id]: !x[id] }));
+  function exportText() {
+    let text = packet.text;
+    for (const d of packet.decisions)
+      if (decision === d.id) text = text.replace(`- [ ] ${d.label.split(' — ')[0]}`, `- [x] ${d.label.split(' — ')[0]}`);
+    return text;
+  }
+  return <div className="card distinctive" id={anchor}>
+    <p className="eyebrow">Pre-change clearance · {c.network.label}</p>
+    <h2>{c.decision}. Sign off before you resume or change.</h2>
+    <p className="small"><b>{c.target.label}</b> · support {c.supportLevel} · snapshot {fmtDate(c.fetchedAt)} ·
+      {' '}<a href="/api/distinctive" target="_blank" rel="noreferrer">API JSON</a></p>
+    <p className="small">{c.boundary}</p>
+    <InvestigationWorkspace inv={data.investigation} />
+    <div data-tour="clearance"><h3 className="dist-h">Operator sign-off — act, accept, or escalate</h3>
+    <div className="signoff-decisions" role="radiogroup" aria-label="Operator decision">
+      {packet.decisions.map((d: any) => <label key={d.id} className="signoff-item">
+        <input type="radio" name={`decision-${anchor}`} checked={decision === d.id}
+          onChange={() => setDecision(d.id)} /> <span>{d.label}</span></label>)}
+    </div>
+    <h4>Act checklist</h4>
+    {packet.actItems.map((i: any) => <label key={i.id} className="signoff-item">
+      <input type="checkbox" checked={!!checked[i.id]} onChange={() => toggle(i.id)} /> <span>{i.text}</span></label>)}
+    <h4>Accept checklist — only if accepting the risk</h4>
+    {packet.acceptItems.map((i: any) => <label key={i.id} className="signoff-item">
+      <input type="checkbox" checked={!!checked[i.id]} onChange={() => toggle(i.id)} /> <span>{i.text}</span></label>)}
+    <div className="actions">
+      <button className="btn" onClick={async () => { try { await navigator.clipboard.writeText(exportText()); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { setCopied(false); } }}>
+        {copied ? 'Packet copied' : 'Copy sign-off packet'}</button>
+    </div></div>
+  </div>;
+}
+
 function DistinctivePanel({ data, anchor }: { data: any; anchor: string }) {
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const [decision, setDecision] = useState('');
@@ -465,7 +562,7 @@ export default function Page() {
   // Clearance loads itself when the operator opens Flags — no extra click.
   const distinctiveTried = useRef(false);
   useEffect(() => {
-    if (view === 'flags' && !distinctiveTried.current && !live?.distinctive) {
+    if (view === 'flags' && !distinctiveTried.current) {
       distinctiveTried.current = true; loadDistinctive();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -559,13 +656,13 @@ export default function Page() {
   }
   async function runFollow(){
     if(!followQ.trim())return;
-    const r=await fetch('/api/investigate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question:followQ,context:inv?.assessment||d||{}})});
+    const r=await fetch('/api/investigate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question:followQ,context:inv||d||{}})});
     const j=await r.json(); setFollowA(j.answer||j.detail||'No answer available.'); setFollowSrc(j.source||'');
   }
   async function verify(kind: 'genuine' | 'tamper') {
     if (!d) return;
-    const copy = JSON.parse(JSON.stringify(d)); delete copy.reportHashSha256;
-    if (kind === 'tamper') copy.before.verdict = copy.before.verdict === 'PASS' ? 'FAIL' : 'PASS';
+    const copy = JSON.parse(JSON.stringify(d)); delete copy.reportHashSha256; delete copy.envelope;
+    if (kind === 'tamper') { if (copy.before) copy.before.verdict = copy.before.verdict === 'PASS' ? 'FAIL' : 'PASS'; else if (copy.investigation) copy.investigation.target.label += ' (tampered)'; }
     const r = await fetch('/api/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ report: copy, hash: d.reportHashSha256 }) });
     const j = await r.json();
     if (kind === 'genuine') setGenuine(j); else setTamper(j);
@@ -599,7 +696,7 @@ export default function Page() {
     return base;
   })() : '';
 
-  const conditionalWording = d && b.verdict !== 'PASS' ? `Vigil identified a conditional configuration exposure in Blend's ${d.focus.pool} pool. If borrowing resumes and the concentrated USTRY ask liquidity withdraws, the model estimates approximately ${$(d.headline.netExtractionUsd)} in potential net extraction before unverified ${d.borrowAsset?.asset || 'borrowed-asset'} exit costs. The pool is currently ${d.focus.statusLabel}, so this is not a claim of an active exploit. Vigil identifies the exposure at the configuration level and tests safeguards before borrowing can resume. If the configuration changes, the pool unfreezes, or liquidity improves, Vigil reassesses from fresh live data — this finding is not hardcoded.` : '';
+  const conditionalWording = d && b && b.verdict !== 'PASS' ? `Vigil identified a conditional configuration exposure in Blend's ${d.focus.pool} pool. If borrowing resumes and the concentrated USTRY ask liquidity withdraws, the model estimates approximately ${$(d.headline.netExtractionUsd)} in potential net extraction before unverified ${d.borrowAsset?.asset || 'borrowed-asset'} exit costs. The pool is currently ${d.focus.statusLabel}, so this is not a claim of an active exploit. Vigil identifies the exposure at the configuration level and tests safeguards before borrowing can resume. If the configuration changes, the pool unfreezes, or liquidity improves, Vigil reassesses from fresh live data — this finding is not hardcoded.` : '';
 
   if (!entered) {
     const entryChooser = (
@@ -860,6 +957,14 @@ export default function Page() {
             </div>
           </div>
         </div>
+        {d?.investigation && <div className="card">
+          <p className="eyebrow">Live investigation · {d.investigation.network.label}</p>
+          <h2>{d.investigation.target.label}</h2>
+          <p className="small">Support: {d.investigation.support.level} · Adapter {d.investigation.adapter.id} {d.investigation.adapter.version} ·
+            {d.investigation.findings.filter((f:any)=>f.status==='triggered').length} triggered finding(s),
+            {d.investigation.findings.filter((f:any)=>f.status==='unknown').length} unknown.</p>
+          <div className="actions"><button className="btn" onClick={()=>setView('investigations')}>Open investigation workspace →</button></div>
+        </div>}
         <div className="card home-flags" data-tour="flags">
           <p className="eyebrow">Flags standing</p>
           <h2>{flags?.flags?.length ? `${flags.flags.length} standing flag${flags.flags.length===1?'':'s'}` : 'No standing flags'}</h2>
@@ -877,7 +982,7 @@ export default function Page() {
         <p className="sub">Test a proposed setup before approval. Values start from the live {d?.focus?.pool || 'focus'} condition — change them to test safeguards.</p>
         <Detail title="What this form does"><p className="small">It replays your values against a known-failure reconstruction market so setups can be compared. It does not re-run the live {d?.focus?.pool || 'focus'} market; the live before-and-after is on Verification.</p></Detail>
         <div className="card form-card"><h2>Test the live setup with safeguards</h2>
-          <div className="chain">{['Collateral asset · USTRY', 'Stellar DEX liquidity', 'Oracle price', 'Blend valuation', 'Borrowing capacity', 'Liquidation exit'].map((n, i) =>
+          <div className="chain">{['Collateral asset', 'Stellar DEX liquidity', 'Oracle price', 'Blend valuation', 'Borrowing capacity', 'Liquidation exit'].map((n, i) =>
             <span className="chainitem" key={n}><span className="node">{n}</span>{i < 5 && <span className="arrow">→</span>}</span>)}</div>
           <label htmlFor="cap">Supply cap — maximum units accepted as collateral</label>
           <input id="cap" type="number" min="1" max="10000000" value={cap} onChange={e => setCap(+e.target.value)} />
@@ -932,7 +1037,9 @@ export default function Page() {
 
       {view === 'results' && <section><h1>Assessment Results</h1>
         {liveGate}
-        {d && <>
+        {d?.investigation && <InvestigationWorkspace inv={d.investigation} />}
+        {generic?.investigation && <InvestigationWorkspace inv={generic.investigation} />}
+        {d && b && <>
           <div className="card">
             <div className="cardhead"><h2>Live focus: {d.focus.pool} · USTRY</h2><span className={`verdict ${displayVerdict}`}>{displayVerdict}</span></div>
             {poolFrozen && b.verdict !== 'PASS' && <div className="condition-banner"><span className="condition-pill">POOL FROZEN</span><div><b>Conditional configuration exposure</b><p>Borrowing is currently unavailable. This is not an active-exploit finding.</p></div></div>}
@@ -1004,8 +1111,47 @@ export default function Page() {
       </section>}
 
       {view === 'investigations' && <section><h1>Investigations</h1>
+        <p className="sub">One workspace for every target on Stellar Testnet — lending pool, AMM pair, asset issuer, classic market or unknown contract. Support level, network, adapter and limits are stated on every investigation; unknown is never shown as safe.</p>
+        <div className="card"><h2>Investigate a target</h2>
+          <div className="inv-row">
+            <label className="sr-only" htmlFor="inv-query">Investigation target</label>
+            <input id="inv-query" value={invQuery} onChange={e=>setInvQuery(e.target.value)}
+              placeholder="Blend · Soroswap · contract (C…) · issuer (G…) · CODE:G… · AMM pool id" />
+            <button className="btn" onClick={()=>runInvestigate()} disabled={busy==='investigate'}>
+              {busy==='investigate'?'Investigating live…':'Investigate'}</button>
+          </div>
+          <div className="actions">
+            {['Blend','Soroswap','Aquarius','Phoenix'].map(q =>
+              <button key={q} className="btn ghost small-btn" onClick={()=>{setInvQuery(q);runInvestigate(q);}}>{q}</button>)}
+          </div>
+          {invErr && <p className="note" role="alert">{invErr}</p>}
+          {inv?.next && <p className="small">{inv.next}</p>}
+          {inv?.historicalSpecimen && <p className="small">{inv.historicalSpecimen}</p>}
+          {inv?.blendError && <p className="note">{inv.blendError}</p>}
+          {inv?.presence && <p className="small">Discovery coverage — Blend Testnet pools: {inv.presence.blend?.pools?.length ?? 'unread'} ·
+            Soroswap pairs: {inv.presence.soroswap?.totalPairs ?? 'unread'} ({inv.presence.soroswap?.enumeration || ''}) ·
+            Aquarius router: {inv.presence.aquarius?.contractName || 'unread'} ·
+            Phoenix: absent/unverified on Testnet, no adapter claimed.</p>}
+          {inv?.assets?.length > 0 && inv.assets.map((a:any) =>
+            <p className="small" key={a.code+a.issuer}>{a.code} · issuer {a.issuer} · accounts {a.accounts}
+              {' '}<button className="btn ghost small-btn" onClick={()=>runInvestigate(a.issuer)}>Investigate issuer</button></p>)}
+          {inv?.ammPools?.length > 0 && inv.ammPools.slice(0,5).map((pool:any) =>
+            <p className="small" key={pool.id}>Classic AMM {pool.id.slice(0,12)}… · {pool.reserves.map((r:any)=>`${r.amount} ${r.asset}`).join(' / ')}
+              {' '}<button className="btn ghost small-btn" onClick={()=>runInvestigate(pool.id)}>Investigate pool</button></p>)}
+        </div>
+        {(inv?.investigation || inv?.pool?.investigation) &&
+          <InvestigationWorkspace inv={inv.investigation || inv.pool.investigation} />}
+        {inv && <div className="card"><h2>Ask a follow-up</h2>
+          <div className="inv-row">
+            <label className="sr-only" htmlFor="follow-q">Follow-up question</label>
+            <input id="follow-q" value={followQ} onChange={e=>setFollowQ(e.target.value)}
+              placeholder="Support level? Safeguard rerun? Findings? Evidence?" />
+            <button className="btn ghost" onClick={runFollow}>Ask</button>
+          </div>
+          {followA && <p className="small" style={{whiteSpace:'pre-wrap'}}>{followA}{followSrc ? ` (${followSrc})` : ''}</p>}
+        </div>}
         {liveGate}
-        {d && <>
+        {d && b && <>
           <div className="card"><h2>Conditions worth examining, ranked by Vigil</h2>
             {d.conditions.map((c: any, i: number) =>
               <p className="rank-row" key={c.poolId + c.asset}><span className="rank-num">#{i + 1}</span> <b>{c.pool}</b> · {c.asset} · c-factor {c.cFactor} · cap {c.supplyCap.toLocaleString('en-GB')} · oracle {price(c.oraclePrice)} · {c.statusLabel}<br />
@@ -1031,7 +1177,8 @@ export default function Page() {
       {view === 'verify' && <section><h1>Verification</h1>
         <p className="sub">Prevention demonstrated: safeguards applied to the live {d?.focus?.pool || 'focus'} configuration, same scenario retested, before and after.</p>
         {liveGate}
-        {d && <>
+        {d?.investigation && <InvestigationWorkspace inv={d.investigation} />}
+        {d && b && <>
           <div className="card">
             {poolFrozen && b.verdict !== 'PASS' && <div className="condition-banner"><span className="condition-pill">POOL FROZEN</span><div><b>Conditional configuration exposure</b><p>FAIL describes the configuration if borrowing resumes. Borrowing is currently unavailable; this is not an active-exploit finding.</p></div></div>}
             <div className="transform" aria-label="Verdict transformation with safeguards">
@@ -1070,7 +1217,9 @@ export default function Page() {
       {view === 'flags' && <section><h1>Clearance before you change it</h1>
         <p className="sub">Before resuming, unfreezing or changing a configuration, get clearance — or get flagged. Then sign off: act, accept, or escalate.</p>
         <Detail title="What counts as material"><p className="small">Admin changes, verdict changes, cap or collateral-factor moves, price-source moves of 10% or more, coverage crossing 2×, concentration jumps, and new damaging configurations.</p></Detail>
-        {(d?.distinctive || distinctiveFallback)
+        {(distinctiveFallback?.clearance)
+          ? <ClearancePanel data={distinctiveFallback} anchor="distinctive-flags" />
+          : (d?.distinctive || distinctiveFallback)
           ? <DistinctivePanel data={d?.distinctive || distinctiveFallback} anchor="distinctive-flags" />
           : <div className="card distinctive" id="distinctive-flags" data-tour="clearance">
               <p className="eyebrow">Pre-change clearance</p>
@@ -1146,8 +1295,9 @@ export default function Page() {
 <p className="sub">Every check produces a report with a fingerprint, so anyone can tell if it was altered.</p>
           {d && <>
             <table><tbody>
-              <tr><td>Live report</td><td>{d.focus.pool} · <b className={b.verdict}>{b.verdict}</b> · {fmtDate(d.fetchedAt)}</td></tr>
-              <tr><td>Method</td><td>version {b.methodVersion}</td></tr>
+              <tr><td>Live report</td><td>{d.investigation ? `${d.investigation.target.label} · ${d.investigation.network.label} · support ${d.investigation.support.level}` : `${d.focus?.pool} · ${b?.verdict}`} · {fmtDate(d.fetchedAt)}</td></tr>
+              <tr><td>Method</td><td>{d.envelope?.methodology || `version ${b?.methodVersion}`}</td></tr>
+              {d.envelope && <tr><td>Integrity claim</td><td>{d.envelope.integrityClaim}</td></tr>}
             </tbody></table>
             <HashRow label="Live report fingerprint" value={d.reportHashSha256} />
             <div className="actions">
