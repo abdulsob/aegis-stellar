@@ -1,9 +1,10 @@
 import test from 'node:test'; import assert from 'node:assert';
 // Adapter/discovery contract tests (offline): support levels + unknown handling.
 test('support levels ordered', async () => {
-  const src = await import('node:fs').then(fs=>fs.readFileSync('lib/adapters.ts','utf8'));
-  assert.match(src,/discovered.*identified.*classified.*supported.*fully investigated/s);
-  assert.match(src,/never receive a generic safety assessment/);
+  const fs = await import('node:fs');
+  const src = fs.readFileSync('lib/investigation.ts','utf8');
+  assert.match(src,/discovered.*identified.*classified.*supported.*investigated.*economically evaluated.*safeguard tested.*independently verifiable/s);
+  assert.match(fs.readFileSync('lib/adapters.ts','utf8'),/never receive a safety assessment/);
 });
 test('unknown contract gets no verdict', async () => {
   const fs=await import('node:fs'); const src=fs.readFileSync('lib/discovery.ts','utf8');
