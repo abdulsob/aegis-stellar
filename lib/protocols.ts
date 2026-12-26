@@ -86,7 +86,7 @@ export async function blendDiscovery(network:'testnet'|'mainnet'='testnet'){
 export async function blendTestnetPools(){
   const d=await blendDiscovery('testnet');
   const out:any[]=[];
-  for(const id of [...new Set([...d.rewardZone,...d.deployEventsInRetention])]){
+  for(const id of [...new Set([...(d.pools||[]),...d.rewardZone,...d.deployEventsInRetention])]){
     try{
       const p:any=await PoolV2.load({passphrase:Networks.TESTNET,rpc:RPC_T} as any,id);
       out.push({id,name:p.metadata.name,status:p.metadata.status,oracle:p.metadata.oracle,
