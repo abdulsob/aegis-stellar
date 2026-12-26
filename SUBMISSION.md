@@ -37,7 +37,7 @@ Judging alignment:
 Links: live https://vigil-stellar-abdulsobs-projects.vercel.app,
 
 **Standard product, no friction.** First visit opens a short walkthrough
-(dismissible, replayable from the top bar). No account or wallet is ever
+(dismissible, replayable from the ? help button). No account or wallet is ever
 required: watch pools, get flagged and investigate walletless. Optional
 email magic-link account (no password) saves your watchlist, delivery
 subscriptions and flags across visits; an optional Freighter wallet can be

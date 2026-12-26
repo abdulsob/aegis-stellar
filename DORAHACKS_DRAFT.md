@@ -61,7 +61,7 @@ methodology v1, honest limits, RLS storage.
 Links: Live https://vigil-stellar-abdulsobs-projects.vercel.app ·
 
 **Standard product, no friction.** First visit opens a short walkthrough
-(dismissible, replayable from the top bar). No account or wallet is ever
+(dismissible, replayable from the ? help button). No account or wallet is ever
 required: watch pools, get flagged and investigate walletless. Optional
 email magic-link account (no password) saves your watchlist, delivery
 subscriptions and flags across visits; an optional Freighter wallet can be
@@ -132,3 +132,14 @@ with an operator action packet. Advisory and verification only, never prevention
 Full Orbit mapping: Blend collateral configurations; Reflector/other price sources
 vs executable liquidity; Soroban Testnet evidence; MCP/API/RSS flag feed for agents
 and operators; walletless first, optional email account and Freighter label.
+
+## FINAL paste-ready fields (founder submits early)
+Project name: Vigil
+Tagline: Get flagged before Stellar DeFi risk becomes reality.
+Description: Before you resume, unfreeze or change a Stellar DeFi configuration, get clearance — or get flagged. Vigil rechecks caps, collateral factors, oracles, executable liquidity, admin and issuer controls together across Blend, Soroswap, Aquarius and Stellar classic markets, flags what blocks clearance wherever the operator is, and ends in one sign-off decision: act, accept the risk, or escalate. Live finding, conditional: Blend Orbit is Admin Frozen; if borrowing resumes and concentrated ask liquidity withdraws, potential net extraction is read live in the app, before unverified oUSD exit costs — not an active-exploit claim. Advisory and verification only; Vigil does not block transactions.
+Live: https://vigil-stellar-abdulsobs-projects.vercel.app
+Repo: https://github.com/abdulsob/aegis-stellar
+Soroban testnet contract: CCNSA73PPIKJL4NTMLPZYAZIP2NRYQSXASOIWIFHMTHKSX7VEMNIELT2
+Record tx: 428b51836bc3a5e2c770c027681cf2863f144f9a525b5eedb777f4473aa6c1df
+Demo video: [paste founder recording link]
+Run: npm install && npm run build && npm run start; npm test (60 tests)

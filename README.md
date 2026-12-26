@@ -7,7 +7,7 @@
 **Live app: https://vigil-stellar-abdulsobs-projects.vercel.app**
 
 **Standard product, no friction.** First visit opens a short walkthrough
-(dismissible, replayable from the top bar). No account or wallet is ever
+(dismissible, replayable from the ? help button). No account or wallet is ever
 required: watch pools, get flagged and investigate walletless. Optional
 email magic-link account (no password) saves your watchlist, delivery
 subscriptions and flags across visits; an optional Freighter wallet can be
@@ -142,7 +142,7 @@ Blend SDK + Stellar RPC + Horizon · Supabase Postgres/Storage ·
 Soroban testnet evidence. Env: see `.env.example` (no secrets in repo).
 
 Methodology: METHODOLOGY.md. Submission prep: SUBMISSION.md.
-Demo: DEMO_SCRIPT.md (one story, 2:30, live numbers read from screen) +
+Demo: DEMO_SCRIPT.md (90 seconds, live numbers read from screen) +
 RECORDING_CHECKLIST.md.
 
 ## Judging alignment (Stellar Hacks: Full Orbit)
