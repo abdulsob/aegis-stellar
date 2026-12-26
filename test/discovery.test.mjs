@@ -33,3 +33,18 @@ test('Testnet contract investigation never substitutes the Mainnet Blend specime
   assert.match(src,/no Mainnet data is substituted/);
   assert.doesNotMatch(src,/liveAssessment\(\)/);
 });
+
+test('Testnet discovery never imports the Mainnet historical pool registry', async () => {
+  const fs=await import('node:fs');
+  const src=fs.readFileSync('lib/discovery.ts','utf8');
+  assert.doesNotMatch(src,/from ['"]\.\/live['"]/);
+  assert.match(src,/TESTNET_BLEND_REFERENCE/);
+  assert.match(src,/Testnet reference address/);
+});
+test('the live assessment endpoint fails closed instead of serving Mainnet data', async () => {
+  const fs=await import('node:fs');
+  const src=fs.readFileSync('app/api/live/route.ts','utf8');
+  assert.match(src,/status: 'not-yet-supported'/);
+  assert.match(src,/status: 503/);
+  assert.doesNotMatch(src,/liveAssessment/);
+});
