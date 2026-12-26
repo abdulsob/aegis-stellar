@@ -300,22 +300,19 @@ export async function resolveWatchTarget(rawTarget: string, deps: ResolveDeps = 
       snapshot: snapshotFromInvestigation(target, 'protocol', target, r),
       evidence: r.evidence || 'Protocol discovery read live.' };
   }
-  if (kindHint === 'blend-pool') { // Blend pool by name via live assessment pools
-    const live = deps.liveAssessment || (await import('./live')).liveAssessment;
-    const a = enrichHunt(await live());
-    const pool = (a.pools || []).find((p: any) => p.verifiedLive
-      && (p.name?.toLowerCase().includes(target.toLowerCase())
-        || p.registryName?.toLowerCase().includes(target.toLowerCase())));
+  if (kindHint === 'blend-pool') {
+    const p = await import('./protocols');
+    const d = await p.blendTestnetPools();
+    const pool = (d.poolDetails || []).find((x: any) => x.verifiedLive
+      && (x.name?.toLowerCase().includes(target.toLowerCase())
+        || x.id?.toLowerCase() === target.toLowerCase()));
     if (!pool) return { target, kind: 'unresolved', label: target, checks: [],
-      snapshot: emptySnap(target, 'unresolved', target, 'Blend pool name not in verified registry'),
-      evidence: `No verified Blend pool matching "${target}" in the curated registry; labelled unresolved, not guessed.` };
-    const isFocus = a.focus?.poolId === pool.id;
-    const snap = isFocus ? snapshotFromAssessment(a, target)
-      : snapshotFromInvestigation(target, 'blend-pool', pool.name, { pool, hunt: a.hunt });
-    return { target, kind: 'blend-pool', label: `${pool.name} (Blend)`, snapshot: snap,
-      checks: a.hunt?.checks || [],
-      evidence: isFocus ? 'Blend focus pool: full live assessment snapshot.'
-        : 'Blend registry pool verified live; pool-level snapshot (full assessment is for the focus pool).' };
+      snapshot: emptySnap(target, 'unresolved', target, 'No matching verified Blend Testnet pool'),
+      evidence: `No verified Blend Testnet pool matching "${target}" in current deploy history; labelled unresolved, not guessed.` };
+    const snap = snapshotFromInvestigation(target, 'blend-pool', pool.name, { pool });
+    return { target, kind: 'blend-pool', label: `${pool.name} (Blend Testnet)`, snapshot: snap,
+      checks: [],
+      evidence: 'Blend pool configuration read live on Testnet. No economic verdict or exploitability assessment is claimed.' };
   }
   const r = await investigate(target);
   if (r?.kind === 'amm-pool') return { target, kind: 'classic-amm', label: 'Stellar classic AMM pool',
@@ -401,12 +398,14 @@ export async function recheck(opts: { specimen?: boolean; targets?: string[];
   const results: any[] = []; const allFlags: Flag[] = [];
   const runOne = async (target: string | null) => {
     let resolved: ResolvedTarget;
-    if (target === null) { // legacy default target
-      const live = opts.deps?.liveAssessment || (await import('./live')).liveAssessment;
-      const a = enrichHunt(await live());
-      const snap = snapshotFromAssessment(a);
-      resolved = { target: snap.target, kind: 'blend-pool', label: snap.label || snap.target,
-        snapshot: snap, checks: a.hunt?.checks || [], evidence: 'Default live Blend focus assessment (empty watchlist).' };
+    if (target === null) {
+      const p = await import('./protocols');
+      const d = await p.blendDiscovery('testnet');
+      const snap = snapshotFromInvestigation('Blend Testnet', 'protocol', 'Blend Testnet', {
+        poolCount: d.pools.length, statusLabel: `Blend Testnet: ${d.pools.length} pools discovered`,
+        fetchedAt: new Date().toISOString() });
+      resolved = { target: 'Blend Testnet', kind: 'protocol', label: 'Blend Testnet',
+        snapshot: snap, checks: [], evidence: d.completeness };
     } else resolved = await resolveWatchTarget(target, opts.deps);
     const snap = resolved.snapshot;
     const prev = lastSnapshots.get(resolved.target) || null;
