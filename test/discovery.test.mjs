@@ -48,3 +48,13 @@ test('the live assessment endpoint fails closed instead of serving Mainnet data'
   assert.match(src,/status: 503/);
   assert.doesNotMatch(src,/liveAssessment/);
 });
+
+test('Testnet Blend inspection reads live oracle state and deviation configuration', async () => {
+  const fs=await import('node:fs');
+  const src=fs.readFileSync('lib/investigate.ts','utf8');
+  assert.match(src,/p\.loadOracle\(\)/);
+  assert.match(src,/readOracleConfig\(p\.metadata\.oracle/);
+  assert.match(src,/oraclePrice:/);
+  assert.match(src,/oracleMaxDeviationPct:/);
+  assert.match(src,/oracleGuardDisabled:/);
+});
