@@ -266,7 +266,7 @@ export function classifyWatchTarget(target: string): string {
   const t = (target || '').trim();
   if (/^[a-f0-9]{64}$/i.test(t)) return 'classic-amm';
   if (/^C[A-Z2-7]{55}$/.test(t)) return 'contract';
-  if (/^(blend|soroswap|aquarius|phoenix)$/i.test(t)) return 'protocol';
+  if (/^(blend|soroswap|aquarius|phoenix|classic amm|stellar amm)$/i.test(t)) return 'protocol';
   if (/orbit|yieldblox|fixed/i.test(t)) return 'blend-pool';
   return 'unresolved';
 }
@@ -277,17 +277,22 @@ export interface ResolveDeps { investigate?: (q: string) => Promise<any>;
   protocolSnapshot?: (name: string) => Promise<any> }
 async function defaultProtocolSnapshot(name: string): Promise<any> {
   const p = await import('./protocols');
-  if (/blend/i.test(name)) { const d = await p.blendDiscovery('testnet');
-    return { poolCount: d.pools.length, statusLabel: `Blend testnet: ${d.pools.length} pools discovered`,
+  const amm = await import('./amm');
+  if (/blend/i.test(name)) { const d = await p.blendTestnetPools();
+    return { poolCount: d.pools.length, verifiedPoolCount: d.poolDetails.filter((x:any)=>x.verifiedLive).length,
+      statusLabel: `Blend Testnet: ${d.pools.length} discovered; ${d.poolDetails.filter((x:any)=>x.verifiedLive).length} detail reads verified`,
       evidence: d.completeness }; }
   if (/soroswap/i.test(name)) { const d = await p.soroswapDiscovery(0);
-    return { poolCount: d.totalPairs, statusLabel: `Soroswap testnet: ${d.totalPairs} pairs`,
+    return { poolCount: d.totalPairs, statusLabel: `Soroswap Testnet: ${d.totalPairs} pairs`,
       evidence: d.enumeration }; }
   if (/aquarius/i.test(name)) { const d = await p.aquariusDiscovery();
     return { poolCount: d.samplePair.pools?.length ?? null,
-      statusLabel: `Aquarius testnet router ${d.contractName}`, evidence: d.enumeration }; }
-  return { poolCount: null, statusLabel: 'Phoenix: absent/unverified on testnet (no published deployment)',
-    evidence: 'No official testnet deployment addresses published; labelled absent, no adapter claimed.' };
+      statusLabel: `Aquarius Testnet router ${d.contractName}`, evidence: d.enumeration }; }
+  if (/classic|stellar amm/i.test(name)) { const d = await amm.discoverAmmPools();
+    return { poolCount: d.length, statusLabel: `Stellar classic AMM Testnet: ${d.length} pools in current Horizon page`,
+      evidence: 'Horizon Testnet /liquidity_pools; current page only, not total-network enumeration.' }; }
+  return { poolCount: 0, statusLabel: 'Phoenix: absent/unverified on Testnet',
+    evidence: 'No official Testnet deployment address found; no adapter or safety assessment claimed.' };
 }
 export async function resolveWatchTarget(rawTarget: string, deps: ResolveDeps = {}): Promise<ResolvedTarget> {
   const target = (rawTarget || '').trim();
@@ -384,29 +389,24 @@ export async function subscribeWatch(target: string, label = '', owner?: { userI
 
 // Scheduled recheck (cron-compatible). Rechecks every watchlist target (or the
 // targets passed in), bounded and sequential, snapshot + material diff per
-// target. With no watchlist it preserves the legacy default: the live Blend
-// focus assessment. First run per target establishes the baseline and flags
+// target. With no watchlist, baseline every supported Testnet protocol adapter.
+// First run per target establishes the baseline and flags
 // standing critical checks; specimen=1 adds a LABELLED simulated change.
 export async function recheck(opts: { specimen?: boolean; targets?: string[];
   deps?: ResolveDeps; limit?: number } = {}) {
   await loadFlags().catch(() => null);
   const limit = Math.min(opts.limit || MAX_RECHECK_TARGETS, MAX_RECHECK_TARGETS);
-  let targets = [...new Set((opts.targets?.length ? opts.targets : memWatch.map(w => w.target))
+  let targets = [...new Set((opts.targets?.length ? opts.targets
+    : memWatch.length ? memWatch.map(w => w.target)
+    : ['blend', 'soroswap', 'aquarius', 'classic amm', 'phoenix'])
     .map(t => t.trim()).filter(Boolean))];
   const truncated = targets.length > limit;
   targets = targets.slice(0, limit);
   const results: any[] = []; const allFlags: Flag[] = [];
   const runOne = async (target: string | null) => {
     let resolved: ResolvedTarget;
-    if (target === null) {
-      const p = await import('./protocols');
-      const d = await p.blendDiscovery('testnet');
-      const snap = snapshotFromInvestigation('Blend Testnet', 'protocol', 'Blend Testnet', {
-        poolCount: d.pools.length, statusLabel: `Blend Testnet: ${d.pools.length} pools discovered`,
-        fetchedAt: new Date().toISOString() });
-      resolved = { target: 'Blend Testnet', kind: 'protocol', label: 'Blend Testnet',
-        snapshot: snap, checks: [], evidence: d.completeness };
-    } else resolved = await resolveWatchTarget(target, opts.deps);
+    if (target === null) throw new Error('No default target: specify one or more Testnet protocols to recheck.');
+    else resolved = await resolveWatchTarget(target, opts.deps);
     const snap = resolved.snapshot;
     const prev = lastSnapshots.get(resolved.target) || null;
     const standing: Flag[] = (resolved.checks || []).filter((c: any) => c.status === 'triggered' && c.severity === 'critical')
