@@ -188,7 +188,15 @@ test('persistence upsert is idempotent-shaped (on_conflict + merge-duplicates)',
 test('Blend watchlist and empty-watchlist rechecks use Testnet discovery, not Mainnet assessment', async () => {
   const fs=await import('node:fs');
   const src=fs.readFileSync('lib/flags.ts','utf8');
-  assert.match(src,/blendTestnetPools\(\)/);
+  assert.match(src,/blendDiscovery\('testnet'\)/);
   assert.match(src,/blendDiscovery\('testnet'\)/);
   assert.doesNotMatch(src,/import\('\.\/live'\)\)\.liveAssessment/);
+});
+
+test('default recheck covers all supported Testnet protocol families, not Blend alone', async () => {
+  const fs=await import('node:fs');
+  const src=fs.readFileSync('lib/flags.ts','utf8');
+  assert.match(src,/\['blend', 'soroswap', 'aquarius', 'classic amm', 'phoenix'\]/);
+  assert.match(src,/if \/\^classic\|stellar amm\//);
+  assert.match(src,/Horizon Testnet \/liquidity_pools/);
 });
