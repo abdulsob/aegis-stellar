@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { validateHttpsUrl, discordPayload, slackPayload, telegramPayload, emailPayload, rssFeed,
-  subscribeDelivery, unsubscribeDelivery, testDelivery, deliverToSubscriptions, resetDeliveryForTests } from '../lib/delivery.ts';
+  subscribeDelivery, unsubscribeDelivery, testDelivery, deliverToSubscriptions, resetDeliveryForTests, handleTelegramUpdate } from '../lib/delivery.ts';
 const flag={id:'f1',target:'Orbit',at:new Date().toISOString(),severity:'critical',title:'Standing critical',
   whatChanged:'x',evidence:'ev',invalidation:'inv'};
 test('SSRF protection',()=>{
@@ -86,4 +86,19 @@ test('telegram/discord/slack/email payloads via fake fetch, labelled not live-se
     assert.equal(sent[3].body.to,'user@example.com');
   }finally{ for(const k of ['TELEGRAM_BOT_TOKEN','RESEND_API_KEY','VIGIL_EMAIL_FROM'])
     saved[k]===undefined?delete process.env[k]:process.env[k]=saved[k]; resetDeliveryForTests(); }
+});
+
+test('telegram 401/chat-not-found explained, username rejected, /start replies chat id',async()=>{
+  resetDeliveryForTests(); const saved=process.env.TELEGRAM_BOT_TOKEN;
+  process.env.TELEGRAM_BOT_TOKEN='123456789:'+'A'.repeat(35);
+  try{
+    await assert.rejects(()=>subscribeDelivery({channel:'telegram',target:'someuser'}),/personal usernames cannot/);
+    const s=await subscribeDelivery({channel:'telegram',target:'123456789'});
+    const fake401=async()=>({ok:false,status:401,json:async()=>({description:'Unauthorized'})});
+    const t=await testDelivery(s.subscribed.id,s.unsubscribeToken,fake401);
+    assert.equal(t.test.ok,false); assert.match(t.test.note,/invalid or was revoked/);
+    let sent=null; const fakeOk=async(url,init)=>{sent={url:String(url),body:JSON.parse(init.body)};return{ok:true,status:200};};
+    const h=await handleTelegramUpdate({message:{chat:{id:987654321},text:'/start'}},fakeOk);
+    assert.equal(h.handled,true); assert.equal(sent.body.chat_id,987654321); assert.match(sent.body.text,/987654321/);
+  }finally{ saved===undefined?delete process.env.TELEGRAM_BOT_TOKEN:process.env.TELEGRAM_BOT_TOKEN=saved; resetDeliveryForTests(); }
 });
