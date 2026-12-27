@@ -155,7 +155,7 @@ RECORDING_CHECKLIST.md.
 
 ## Judging alignment (Stellar Hacks: Full Orbit)
 - **Working product (30)** — live production app above, walletless testnet
-  operating environment, one-command run, 75 tests, open investigation
+  operating environment, one-command run, 76 tests, open investigation
   across Blend (220 testnet pools enumerated complete) / Soroswap /
   Aquarius / classic AMM with LP concentration, 18-check bug hunt,
   proactive flags, deployed Soroban evidence registry with recorded hash.
@@ -243,4 +243,3 @@ with an operator action packet. Advisory and verification only, never prevention
 Full Orbit mapping: Blend collateral configurations; Reflector/other price sources
 vs executable liquidity; Soroban Testnet evidence; MCP/API/RSS flag feed for agents
 and operators; walletless first, optional email account and Freighter label.
-> **Delivery configured:** Delivery is configured for the live app.

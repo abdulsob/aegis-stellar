@@ -20,7 +20,7 @@ labelled historical regression specimens; YieldBlox replay is supporting
 validation only.
 Judging alignment:
 - Working product (30): live app, walletless testnet, one-command run,
-  75 tests, open investigation + bug-hunt + flags, deployed Soroban
+  76 tests, open investigation + bug-hunt + flags, deployed Soroban
   registry with recorded hash (contract/tx below).
 - Innovation (25): preventive cross-layer investigator — connected-parts
   map, 18-check bug hunt, LP concentration verified sum==supply,

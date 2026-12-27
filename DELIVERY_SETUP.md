@@ -20,7 +20,7 @@ it would send Vigil flags under the Tailproof identity, so it is not used.
    `vigil_stellar_bot` (must end in `bot`; pick any free name).
 2. BotFather returns a token. Paste it only into Vercel:
    Project `vigil-stellar` → Settings → Environment Variables →
-   `TELEGRAM_BOT_TOKEN` = that token, Production, Sensitive.
+   `TELEGRAM_BOT_TOKEN` = that token, Production, Sensitive. Also set `TELEGRAM_WEBHOOK_SECRET` to a long random value, redeploy, then call Telegram `setWebhook` with url `https://vigil-stellar-abdulsobs-projects.vercel.app/api/telegram/webhook` and the same secret_token. Pressing Start then replies with the user's numeric chat id; personal @usernames cannot receive bot messages. A 401 delivery means the saved token is invalid or was revoked/rotated — replace it and redeploy.
 3. Optional but recommended, set `DELIVERY_ENCRYPTION_KEY` (below) so
    subscribers may alternatively use their own bot token, stored
    AES-256-GCM encrypted.
@@ -80,6 +80,7 @@ subscribe (channel Slack). Send test flag.
 | Name | Needed for | Source |
 |---|---|---|
 | `TELEGRAM_BOT_TOKEN` | Vigil Telegram bot | BotFather new Vigil bot |
+| `TELEGRAM_WEBHOOK_SECRET` | /start chat-id reply webhook | long random value; same value in setWebhook secret_token |
 | `DELIVERY_ENCRYPTION_KEY` | subscribers' own bot tokens | `openssl rand -base64 32` |
 | `RESEND_API_KEY` | email sending | Resend, sending-access key |
 | `VIGIL_EMAIL_FROM` | email to subscribers | verified Resend domain |
