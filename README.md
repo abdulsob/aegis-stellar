@@ -243,3 +243,4 @@ with an operator action packet. Advisory and verification only, never prevention
 Full Orbit mapping: Blend collateral configurations; Reflector/other price sources
 vs executable liquidity; Soroban Testnet evidence; MCP/API/RSS flag feed for agents
 and operators; walletless first, optional email account and Freighter label.
+> **Delivery configured:** Delivery is configured for the live app.
