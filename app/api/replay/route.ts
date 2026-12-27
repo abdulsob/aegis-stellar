@@ -5,6 +5,8 @@ import { classify, finalize } from '../../../lib/report';
 export async function POST(req:NextRequest){
   const body=await req.json().catch(()=>({}));
   const config={...proposedConfig,...(body.config??{})};
+  if(!Number.isFinite(config.cap)||config.cap<=0||config.cap>1e9||!Number.isFinite(config.cFactor)||config.cFactor<0||config.cFactor>1||!Number.isFinite(config.lFactor)||config.lFactor<=0||config.lFactor>1||!['dex-vwap','multi-source'].includes(config.oracleType)||!['previous-window','reference','none'].includes(config.guardType))
+    return NextResponse.json({error:'Invalid simulation config: cap positive, factors 0-1, recognised oracle/guard types.'},{status:400});
   const before=assess(replayMarket,config);
   const rec=recommend(replayMarket,config,before);
   const after=assess(replayMarket,rec.revised);
