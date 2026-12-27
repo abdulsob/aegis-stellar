@@ -501,3 +501,21 @@ th,td{padding:14px var(--s3)}
 @media(max-width:640px){.topbar-heading{display:none}.topbar-actions{margin-left:0;width:100%}}
 .sidebar-bottom{white-space:normal}
 .sidebar-bottom .network-live,.sidebar-bottom .network-idle{display:block;margin-left:15px}
+
+/* Help-first landing: one promise, one action, generous spacing */
+.landing-hero{align-items:center;padding-top:64px;padding-bottom:72px}
+.landing-hero h1{max-width:11ch}
+.landing-lede{max-width:52ch}
+.entry-card{padding:36px}
+.entry-card h2{font-size:30px;line-height:1.15;margin:8px 0 12px}
+.entry-guest{width:100%;min-height:60px;font-size:18px;margin-top:8px}
+.landing-section{padding-top:80px;padding-bottom:80px}
+.landing-body{max-width:62ch}
+@media(max-width:640px){
+ .landing-hero{padding:28px 18px 36px;gap:28px}
+ .landing-hero h1{font-size:40px;max-width:12ch}
+ .entry-card{padding:24px 20px}
+ .entry-card h2{font-size:26px}
+ .landing-section{padding:52px 18px}
+ .landing-mobile-bar .btn:first-child{flex:1.4}
+}
