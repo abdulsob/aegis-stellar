@@ -52,7 +52,7 @@ concentrated positions are labelled not enumerable; Telegram/email sending needs
 never universally safe.
 
 Judging alignment: Working product (30) live walletless app, open
-investigation, 18-check bug hunt, flags, Soroban proof, 60 tests ·
+investigation, 18-check bug hunt, flags, Soroban proof, 75 tests ·
 Innovation (25) preventive cross-layer investigator, not dashboard/
 audit/replay · Market fit (25) operators, issuers, risk/governance
 teams above · Code quality (20) deterministic server-side engine,
@@ -74,7 +74,7 @@ CCNSA73PPIKJL4NTMLPZYAZIP2NRYQSXASOIWIFHMTHKSX7VEMNIELT2 · Record tx
 428b51836bc3a5e2c770c027681cf2863f144f9a525b5eedb777f4473aa6c1df ·
 Demo video: pending founder recording (DEMO_SCRIPT.md,
 RECORDING_CHECKLIST.md).
-Run: npm install && npm run build && npm run start; npm test (60 tests).
+Run: npm install && npm run build && npm run start; npm test (75 tests).
 
 ## Bug-hunt layer and proactive flagging
 
@@ -142,4 +142,4 @@ Repo: https://github.com/abdulsob/aegis-stellar
 Soroban testnet contract: CCNSA73PPIKJL4NTMLPZYAZIP2NRYQSXASOIWIFHMTHKSX7VEMNIELT2
 Record tx: 428b51836bc3a5e2c770c027681cf2863f144f9a525b5eedb777f4473aa6c1df
 Demo video: [paste founder recording link]
-Run: npm install && npm run build && npm run start; npm test (60 tests)
+Run: npm install && npm run build && npm run start; npm test (75 tests)
