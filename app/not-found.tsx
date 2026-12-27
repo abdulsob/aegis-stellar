@@ -1,0 +1,1 @@
+export default function NotFound(){return <main><p className="eyebrow">VIGIL</p><h1>That page is not here.</h1><p className="sub">The clearance check and evidence are still available.</p><div className="actions"><a className="btn" href="/">Run a clearance check</a><a className="btn ghost" href="/privacy">Privacy</a></div></main>}

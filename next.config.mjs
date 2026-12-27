@@ -1,2 +1,3 @@
 /** @type {import('next').NextConfig} */
-export default {};
+const headers=[['Strict-Transport-Security','max-age=63072000; includeSubDomains; preload'],['X-Content-Type-Options','nosniff'],['X-Frame-Options','DENY'],['Referrer-Policy','strict-origin-when-cross-origin'],['Permissions-Policy','camera=(), microphone=(), geolocation=(), payment=()'],['Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"]].map(([key,value])=>({key,value}));
+export default {compress:true,images:{formats:['image/avif','image/webp']},async headers(){return [{source:'/:path*',headers}]}}

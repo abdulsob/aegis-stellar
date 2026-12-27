@@ -1,0 +1,6 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
+const read=p=>fs.readFileSync(p,'utf8');
+test('legal metadata discovery routes exist',()=>{for(const p of ['app/privacy/page.tsx','app/terms/page.tsx','app/sitemap.ts','app/robots.ts','app/not-found.tsx','app/opengraph-image.tsx','app/twitter-image.tsx','app/icon.svg','app/manifest.ts'])assert.ok(fs.existsSync(p),p);assert.match(read('app/layout.tsx'),/Vigil/);assert.match(read('app/layout.tsx'),/openGraph/)});
+test('security headers and analytics safeguards',()=>{const c=read('next.config.mjs');for(const h of ['Strict-Transport-Security','Content-Security-Policy','X-Content-Type-Options','Permissions-Policy'])assert.match(c,new RegExp(h));assert.match(read('app/api/analytics/route.ts'),/Rate limited/);assert.match(read('app/site-chrome.tsx'),/essential cookies only/i)});
+test('form honeypot validation rate limits',()=>{assert.match(read('app/page.tsx'),/website/);assert.match(read('app/api/replay/route.ts'),/validConfig/);assert.match(read('app/api/replay/route.ts'),/rateLimited/);assert.match(read('app/api/verify/route.ts'),/Report too large/)});
+test('no obvious frontend secrets',()=>{const src=['app/page.tsx','app/layout.tsx','app/site-chrome.tsx'].map(read).join('\n');assert.doesNotMatch(src,/(gsk_|sk-[A-Za-z0-9]{20,}|[0-9]{8,}:[A-Za-z0-9_-]{30,})/)});

@@ -1,0 +1,3 @@
+import {ImageResponse} from 'next/og';
+export const runtime='edge'; export const size={width:1200,height:630}; export const contentType='image/png'; export const alt='Vigil Stellar DeFi clearance';
+export default function Image(){return new ImageResponse(<div style={{width:'100%',height:'100%',display:'flex',flexDirection:'column',justifyContent:'center',padding:80,background:'#0d1219',color:'#e8eef4',fontFamily:'sans-serif'}}><div style={{fontSize:92,fontWeight:800,color:'#35c4d8'}}>Vigil</div><div style={{fontSize:44,lineHeight:1.25,marginTop:24}}>Get flagged before Stellar DeFi configuration risk becomes reality.</div><div style={{fontSize:28,color:'#9db0c0',marginTop:28}}>Preventive verification · Advisory clearance · Unknown is not safe</div></div>,size)}
