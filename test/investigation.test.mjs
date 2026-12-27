@@ -139,11 +139,11 @@ test('report persistence tolerates investigation shape (no before/focus)', async
 
 test('homepage landscape selection and CI on main (external audit gaps)', () => {
   const page = fs.readFileSync('app/page.tsx','utf8');
-  assert.match(page, /Stellar Testnet landscape/);
+  assert.match(page, /What do you want to check/);
   assert.match(page, /api\/discover/);
   for (const q of ['Blend lending pool','Soroswap AMM','Aquarius AMM','classic AMM liquidity pool'])
     assert.ok(page.includes(q), q);
-  assert.match(page, /Discovery is not investigation/);
+  assert.match(page, /never safe by default/);
   assert.doesNotMatch(page, /Values start from the live/);
   const ci = fs.readFileSync('.github/workflows/ci.yml','utf8');
   assert.match(ci, /push:\s*\n\s*branches: \[main,/);
@@ -177,7 +177,7 @@ test('homepage has no /api/live dependency on load', () => {
   const page = fs.readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8');
   assert.ok(!/if \(deepLink\) setView\(v as View\);\s*\n\s*loadLive\(\)/.test(page));
   assert.match(page, /Landscape first: no \/api\/live Blend dependency/);
-  assert.match(page, /Stellar Testnet landscape/);
+  assert.match(page, /What do you want to check/);
 });
 test('issuer dependencies carried in model', () => {
   const m = inv.issuerEconomicModel({ flags:{authRevocable:true}, assets:[{code:'X',amount:10,accounts:3}],
