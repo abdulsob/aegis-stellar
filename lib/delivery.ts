@@ -42,8 +42,11 @@ function validateTarget(channel:Channel,target:string){
       throw new Error('Discord target must be a discord.com/api/webhooks/… URL.'); return u.toString();}
   if(channel==='slack'){const u=validateHttpsUrl(t);
     if(u.hostname!=='hooks.slack.com') throw new Error('Slack target must be a hooks.slack.com webhook URL.'); return u.toString();}
-  if(channel==='telegram'){ if(!/^-?\d{5,20}$/.test(t)&&!/^@[A-Za-z0-9_]{5,32}$/.test(t))
-      throw new Error('Telegram target must be a numeric chat id or @channel.'); return t;}
+  if(channel==='telegram'){ const n=t.replace(/^https?:\/\/t\.me\//i,'').replace(/^t\.me\//i,'');
+    if(/^-?\d{5,20}$/.test(n)) return n;
+    if(/^@[A-Za-z0-9_]{5,32}$/.test(n)) return n;
+    if(/^[A-Za-z0-9_]{5,32}$/.test(n)) throw new Error('Telegram personal usernames cannot receive bot messages. Press Start in the Vigil bot, copy the numeric chat id it replies with, and paste that here. @name works only for a public channel/supergroup.');
+    throw new Error('Telegram target must be your numeric chat id (press Start in the Vigil bot to get it) or a public @channel.');}
   if(channel==='email'){ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)) throw new Error('Email target must be a valid email address.'); return t.toLowerCase();}
   throw new Error('Unknown channel.');
 }
@@ -165,7 +168,12 @@ async function sendOne(s:Sub,f:any,fetchFn:typeof fetch){
   const post=async(url:string,body:any,headers:any={})=>{
     const r=await fetchFn(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
       headers:{'content-type':'application/json',...headers},body:JSON.stringify(body)});
-    return {ok:r.ok,status:r.status};};
+    let note:string|undefined;
+    if(!r.ok){ try{const d:any=await r.json(); note=String(d?.description||d?.message||'').slice(0,240)||undefined;}catch{} }
+    if(url.includes('api.telegram.org')&&r.status===401) note='Telegram rejected the Vigil bot token (401 Unauthorized): token is invalid or was revoked/rotated. Save the current BotFather token in Vercel TELEGRAM_BOT_TOKEN and redeploy.';
+    if(url.includes('api.telegram.org')&&r.status===400&&/chat not found/i.test(note||'')) note='Telegram chat not found: personal @usernames cannot receive bot messages. Press Start in the Vigil bot and subscribe with the numeric chat id it replies with; @name works only for public channels/supergroups.';
+    if(url.includes('api.telegram.org')&&/bot was blocked/i.test(note||'')) note='Telegram bot was blocked by this chat. Unblock the Vigil bot, press Start, then send the test again.';
+    return {ok:r.ok,status:r.status,note};};
   if(s.channel==='webhook') return post(s.target,webhookPayload(f));
   if(s.channel==='discord') return post(s.target,discordPayload(f));
   if(s.channel==='slack') return post(s.target,slackPayload(f));
@@ -222,4 +230,17 @@ export async function subscriptionsForUser(userId:string){
     minSeverity:s.minSeverity,at:s.at,
     target:s.channel==='email'||s.channel==='telegram'?s.target
       :s.channel==='in-app'||s.channel==='rss'?s.channel:new URL(s.target).host}));
+}
+
+export async function handleTelegramUpdate(update:any,fetchFn:typeof fetch=fetch){
+  const msg=update?.message||update?.edited_message; const chatId=msg?.chat?.id; const text=String(msg?.text||'').trim();
+  if(!chatId||!/^\/(start|help)(@\w+)?(\s|$)/.test(text)) return {handled:false};
+  const token=telegramTokenOk(process.env.TELEGRAM_BOT_TOKEN)?process.env.TELEGRAM_BOT_TOKEN!.trim():null;
+  if(!token) return {handled:false,note:'Telegram bot token not configured or invalid format'};
+  const reply=`🚩 Vigil is watching.\n\nYour Telegram chat id is ${chatId}.\n\nPaste that number in Vigil → Flags → Get flagged wherever you want → Telegram, subscribe, then Send test flag. Personal @usernames cannot receive bot messages.`;
+  const r=await fetchFn(`https://api.telegram.org/bot${token}/sendMessage`,{method:'POST',signal:AbortSignal.timeout(8000),
+    headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:chatId,text:reply,disable_web_page_preview:true})});
+  let note:string|undefined; if(!r.ok){try{const d:any=await r.json();note=String(d?.description||'').slice(0,240);}catch{}}
+  if(r.status===401) note='Telegram rejected the Vigil bot token (401 Unauthorized): invalid or revoked/rotated.';
+  return {handled:r.ok,status:r.status,note};
 }
