@@ -56,7 +56,7 @@ const LABELS: Record<View, string> = {
   investigations: 'Check something', flags: 'Alerts', verify: 'Safeguard test', reports: 'Reports', evidence: 'Proof',
 };
 const STAGES = [
-  'Loading the labelled historical example…',
+  'Reading the live Testnet pool…',
   'Finding Blend pools live…',
   'Checking the price source and market liquidity…',
   'Stress-testing the setup…',
@@ -191,7 +191,10 @@ function InvestigationWorkspace({ inv }: { inv: any }) {
   if (!inv) return null;
   const m = inv.economicModel?.metrics || {};
   const scalars = Object.entries(m).filter(([, v]) => v == null || ['string','number','boolean'].includes(typeof v));
-  const fmt = (v: any) => v == null ? 'unknown' : typeof v === 'number' ? v.toLocaleString('en-GB', { maximumFractionDigits: 6 }) : String(v);
+  const fmt = (v: any, k?: string) => v == null ? 'unknown'
+    : typeof v === 'number' && k && /usd$/i.test(k) ? $(v)
+    : typeof v === 'number' && k === 'supplyCap' && v > 1e15 ? 'effectively uncapped'
+    : typeof v === 'number' ? v.toLocaleString('en-GB', { maximumFractionDigits: 6 }) : String(v);
   return <div className="card investigation-workspace">
     <div className="cardhead"><h2>{inv.target.label}</h2>
       <span className="tag obs">{inv.network.label}{inv.network.historical ? ' · HISTORICAL' : ''}</span></div>
@@ -210,7 +213,7 @@ function InvestigationWorkspace({ inv }: { inv: any }) {
     {inv.economicModel && <><h3>Economic model — {inv.economicModel.kind}</h3>
       <p className="sub">{inv.economicModel.scenario || inv.economicModel.reason || ''}</p>
       {scalars.length > 0 && <div className="scroll"><table><tbody>
-        {scalars.map(([k, v]: any) => <tr key={k}><td>{k}</td><td className="num">{fmt(v)}</td></tr>)}
+        {scalars.map(([k, v]: any) => <tr key={k}><td>{k}</td><td className="num">{fmt(v, k)}</td></tr>)}
       </tbody></table></div>}
       {Array.isArray(m.trades) && <div className="scroll"><table><thead><tr>
         <th>Trade (% of reserve A)</th><th className="num">Input A</th><th className="num">Output B</th><th className="num">Price impact</th></tr></thead>
@@ -225,7 +228,7 @@ function InvestigationWorkspace({ inv }: { inv: any }) {
         <div className="scroll"><table><tbody>
           <tr><th></th><th>Before</th><th>After safeguard</th></tr>
           {Object.keys(t.before).map(k => <tr key={k}><td>{k}</td>
-            <td className="num">{fmt(t.before[k])}</td><td className="num">{fmt(t.after[k])}</td></tr>)}
+            <td className="num">{fmt(t.before[k], k)}</td><td className="num">{fmt(t.after[k], k)}</td></tr>)}
           <tr><td>Verdict</td><td>{t.verdictBefore}</td><td>{t.verdictAfter}</td></tr>
         </tbody></table></div>
         <p className="small">{t.rerun}</p></div>)}</>}
@@ -1166,7 +1169,6 @@ export default function Page() {
           </div>
           {followA && <p className="small" style={{whiteSpace:'pre-wrap'}}>{followA}{followSrc ? ` (${followSrc})` : ''}</p>}
         </div>}
-        {liveGate}
         {d && b && <>
           <div className="card"><h2>Most important checks first</h2>
             {d.conditions.map((c: any, i: number) =>
