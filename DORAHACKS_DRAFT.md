@@ -72,8 +72,10 @@ internal workings are not shown in the interface.
 Repo https://github.com/abdulsob/aegis-stellar · Soroban contract
 CCNSA73PPIKJL4NTMLPZYAZIP2NRYQSXASOIWIFHMTHKSX7VEMNIELT2 · Record tx
 428b51836bc3a5e2c770c027681cf2863f144f9a525b5eedb777f4473aa6c1df ·
-Demo video: pending founder recording (DEMO_SCRIPT.md,
-RECORDING_CHECKLIST.md).
+Demo video: pending founder recording. 90-second product story
+(problem → investigation → evidence → safeguard test → verification),
+one live Blend Testnet investigation throughout; script and rehearsed
+click-through in DEMO_SCRIPT.md and RECORDING_CHECKLIST.md.
 Run: npm install && npm run build && npm run start; npm test (76 tests).
 
 ## Bug-hunt layer and proactive flagging
@@ -112,12 +114,19 @@ when configured, otherwise a labelled in-memory feed.
 Flags are hash pre-committed at raise time and graded confirmed/false only after the outcome; ungraded flags are never counted as hits.
 
 ## Judges start here — 60 seconds
-Open https://vigil-stellar-abdulsobs-projects.vercel.app (no wallet, no account):
-1. Walkthrough (first visit, replayable). 2. Clearance: not-cleared decision, money, operator sign-off packet.
-3. Recheck now: live recheck flags material changes. 4. Get flagged your way:
-webhook, Discord, Slack, Telegram, email, RSS, API, or MCP for agents (`POST /api/mcp`,
-tools `vigil_flags`, `vigil_scoreboard`, `vigil_flag_card`, `vigil_watch`, `vigil_recheck`).
-5. Evidence: verify the recorded fingerprint yourself.
+Open https://vigil-stellar-abdulsobs-projects.vercel.app (no wallet, no account).
+Central innovation: Vigil investigates DeFi risks before they become
+exploitable, then lets you test whether proposed safeguards actually
+reduce those risks — same exposure, same scenario, safeguard changed,
+investigation rerun, results compared.
+1. Check now — free: protocol landscape (Blend, Soroswap, Aquarius,
+classic Stellar pools). 2. Check Blend now: one live Blend Testnet
+investigation — findings, economic model, unknowns labelled.
+3. Safeguard rerun: before/after table under preserved assumptions
+(simulated, not observed on-chain; CLEAR under this scenario is not a
+safety claim). 4. Reports: live report fingerprint and stored copy.
+5. Proof: verify the genuine report yourself (hash proves integrity,
+not that the finding is correct); tampered report must fail.
 Named user: the Blend pool operator who must sign off before resuming, unfreezing or changing a configuration. Money outcome: clearance, or a flag with the exact change to test, before the configuration can be used.
 
 ## Real, simulated, not yet
