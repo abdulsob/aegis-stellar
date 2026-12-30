@@ -748,10 +748,9 @@ export default function Page() {
 
       <section className="landing-hero">
         <div className="landing-hero-copy">
-          <p className="eyebrow">Stellar DeFi safety check</p>
-          <h1>Can this pool be drained?<br /><span>Know before you change it.</span></h1>
-          <p className="landing-lede">One small change can make a safe pool drainable: a higher cap, a new price source, an admin unfreeze, or liquidity quietly leaving.</p>
-          <p className="landing-lede">Vigil checks everything together and tells you plainly: <b>clear, or not clear — with the money at risk and the exact change that fixes it.</b></p>
+          <p className="eyebrow">Before you resume, unfreeze or change it</p>
+          <h1>Get clearance.<br /><span>Or get flagged.</span></h1>
+          <p className="landing-lede">Vigil investigates whether a Stellar DeFi configuration can be drained <b>before</b> it becomes exploitable — then lets you test whether your safeguard actually removes the exposure. Same exposure. Same scenario. Safeguard changed. Investigation rerun.</p>
           <div className="landing-proofline">
             {flags?.flags?.length>0 && <span><b>{flags.flags.length}</b> flags standing now</span>}
             {flags?.scoreboard?.flagsRaised>0 && <span><b>{flags.scoreboard.flagsRaised}</b> flags raised and recorded</span>}
@@ -767,6 +766,18 @@ export default function Page() {
           </div>}
         </div>
         <div id="enter">{entryChooser}</div>
+      </section>
+
+      <section className="landing-section dark" id="drill">
+        <p className="eyebrow">Live drill — try it yourself, no wallet</p>
+        <h2>One pool. One scenario. Flagged, then cleared.</h2>
+        <div className="landing-grid three">
+          <div className="landing-tile"><span className="landing-step">1</span><b>Investigate Blend live</b><p>Press Check now, then Check Blend now. Vigil reads the live Testnet pool — reserves, oracle, admin controls — on camera, not a screenshot.</p></div>
+          <div className="landing-tile"><span className="landing-step">2</span><b>See the money exposed</b><p>Findings separate observed facts from assumptions. In the recorded drill the safeguard rerun moved exposure from $2,178,188 to $1,089,094.</p></div>
+          <div className="landing-tile"><span className="landing-step">3</span><b>Test the safeguard</b><p>Before: ⚑ FLAGGED. After the proposed safeguard: ✓ CLEAR — under this scenario only, simulated, not on-chain. Then verify the evidence hash yourself.</p></div>
+        </div>
+        <p className="landing-body light"><span className="tag obs">✓ CHECKED BY VIGIL</span> A checked pool can show this badge with its report fingerprint and date. It means Vigil ran its checks and the evidence verifies — advisory only. It never means secured, enforced, or guaranteed safe.</p>
+        <button className="btn landing-final-btn" onClick={()=>enterApp('guest')}>Run the live drill →</button>
       </section>
 
       <section className="landing-section" id="problem">
@@ -989,7 +1000,7 @@ export default function Page() {
           <h2>{flags?.flags?.length ? `${flags.flags.length} alert${flags.flags.length===1?'':'s'}` : 'No alerts'}</h2>
           <p className="small">Material changes only.</p>
           <p className="small">{flags?.proof?.lastRecheck ? `Last recheck ${fmtDate(flags.proof.lastRecheck)}.` : 'Rechecks run on schedule.'}</p>
-          {flags?.scoreboard && <p className="small recorder-line">Recorder:{' '}{flags.scoreboard.flagsRaised}{' '}flag{flags.scoreboard.flagsRaised===1?'':'s'}{' '}raised · {flags.scoreboard.graded}{' '}graded after outcome · false-flag rate{' '}{flags.scoreboard.falseFlagRate==null?'not yet measurable — history starts now, ungraded flags never count as hits':flags.scoreboard.falseFlagRate+'%'}.</p>}
+          {flags?.scoreboard && <p className="small recorder-line">Recorder: {flags.scoreboard.flagsRaised} flag{flags.scoreboard.flagsRaised===1?'':'s'} raised · {flags.scoreboard.graded} graded after outcome · false-flag rate {flags.scoreboard.falseFlagRate==null?'not yet measurable — history starts now, ungraded flags never count as hits':flags.scoreboard.falseFlagRate+'%'}.</p>}
           <div className="actions">
             <button className="btn" onClick={()=>setView('flags')}>See alerts →</button>
             <button className="btn ghost" onClick={()=>runRecheck(false)} disabled={busy==='recheck'}>{busy==='recheck'?'Rechecking…':'Recheck now'}</button>
@@ -1267,10 +1278,10 @@ export default function Page() {
               <option value="slack">Slack</option><option value="telegram">Telegram</option><option value="email">Email</option><option value="rss">RSS</option>
             </select>
             <label className="sr-only" htmlFor="d-target">Delivery target</label>
-            <input id="d-target" value={dForm.target} onChange={e=>setDForm({...dForm,target:e.target.value})} placeholder={dForm.channel==='telegram'?'Numeric Telegram chat id or public @channel':dForm.channel==='email'?'you@example.com':dForm.channel==='in-app'?'No address needed for in-app alerts':'https webhook URL'} />
+            <input id="d-target" value={dForm.target} onChange={e=>setDForm({...dForm,target:e.target.value})} placeholder={dForm.channel==='telegram'?'Numeric Telegram chat id or public @channel':dForm.channel==='email'?'you@example.com':'https webhook URL'} />
             <button className="btn" onClick={subscribeDelivery}>Subscribe and send test</button>
           </div>
-          {dForm.channel==='telegram'&&<p className="small">Open <a href="https://t.me/vigil_stellar_bot" target="_blank" rel="noreferrer">@vigil_stellar_bot</a>, press Start, copy the number it replies with, paste it here.</p>}
+          {dForm.channel==='telegram'&&<p className="small">Open the Vigil bot, press Start, copy the number it replies with, paste it here.</p>}
           <Detail title="Only some pools or serious alerts"><div className="inv-row"><label htmlFor="d-pool">Pool</label><input id="d-pool" value={dForm.pool} onChange={e=>setDForm({...dForm,pool:e.target.value})} placeholder="Pool name, or * for all" /><label htmlFor="d-sev">Alert level</label><select id="d-sev" value={dForm.minSeverity} onChange={e=>setDForm({...dForm,minSeverity:e.target.value})}><option value="medium">Medium and above</option><option value="high">High and above</option><option value="critical">Critical only</option></select></div><p className="small">Defaults already work: all pools, high and above.</p></Detail>
           {dForm.channel==='telegram'&&<div className="inv-row"><label className="sr-only" htmlFor="d-token">Your bot token (optional)</label>
             <input id="d-token" type="password" value={dForm.botToken} onChange={e=>setDForm({...dForm,botToken:e.target.value})} placeholder="Your bot token (optional, encrypted server-side, never shown)" /></div>}
