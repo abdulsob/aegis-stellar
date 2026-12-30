@@ -757,6 +757,17 @@ export default function Page() {
             <span><b>Live</b> Blend, Soroswap, Aquarius, classic pools</span>
             <span><b>Advisory only</b> — never enforcement</span>
           </div>
+          <div className="verdict-banner" role="img" aria-label="Recorded live drill verdict: before safeguard flagged, exposure 2,178,188 dollars; after safeguard clear under this scenario, exposure 1,089,094 dollars, simulated not on-chain">
+            <div className="verdict-side flagged"><span>BEFORE SAFEGUARD</span><b>⚑ FLAGGED</b><strong>$2,178,188</strong><small>exposure in recorded drill</small></div>
+            <div className="verdict-arrow">→</div>
+            <div className="verdict-side clear"><span>AFTER SAFEGUARD</span><b>✓ CLEAR</b><strong>$1,089,094</strong><small>under this scenario only · simulated, not on-chain</small></div>
+          </div>
+          <div className="proof-numbers">
+            <span><b>229</b> Blend pools discovered live</span>
+            <span><b>1,565</b> Soroswap pairs</span>
+            <span><b>76</b> tests passing</span>
+            <span><b>1</b> Soroban evidence contract on Testnet</span>
+          </div>
           {flags?.flags?.[0] && <div className="landing-specimen">
             <p className="eyebrow">Example live alert · {flags.flags[0].target}</p>
             <b>{flags.flags[0].packet?.moneyConsequence || flags.flags[0].title}</b>

@@ -519,3 +519,15 @@ th,td{padding:14px var(--s3)}
  .landing-section{padding:52px 18px}
  .landing-mobile-bar .btn:first-child{flex:1.4}
 }
+.verdict-banner{display:flex;align-items:stretch;gap:14px;margin-top:34px;max-width:680px}
+.verdict-side{flex:1;border-radius:20px;padding:22px;border:1px solid var(--line);background:#fff}
+.verdict-side span{display:block;font-size:11px;letter-spacing:.14em;font-weight:800;color:var(--muted)}
+.verdict-side b{display:block;font-size:34px;line-height:1.1;margin:8px 0}
+.verdict-side strong{display:block;font-size:24px}
+.verdict-side small{display:block;color:var(--muted);margin-top:6px;line-height:1.5}
+.verdict-side.flagged{border-top:6px solid #d92d20}.verdict-side.flagged b{color:#d92d20}
+.verdict-side.clear{border-top:6px solid #067647}.verdict-side.clear b{color:#067647}
+.verdict-arrow{align-self:center;font-size:28px;font-weight:800}
+.proof-numbers{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:22px;color:var(--muted);font-size:14px}
+.proof-numbers b{color:var(--ink);font-size:22px;margin-right:6px}
+@media(max-width:640px){.verdict-banner{flex-direction:column}.verdict-arrow{transform:rotate(90deg)}}
